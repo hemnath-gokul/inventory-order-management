@@ -11,6 +11,7 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
 import jakarta.persistence.Version;
+import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
@@ -62,6 +63,7 @@ public class Product extends BaseEntity {
     private BigDecimal costPrice;
 
     @Builder.Default
+    @Setter(AccessLevel.NONE)
     @Column(name = "quantity", nullable = false)
     private Integer quantity = 0;
 
@@ -70,10 +72,22 @@ public class Product extends BaseEntity {
     private Integer reorderLevel = 10;
 
     @Builder.Default
+    @Column(name = "low_stock_alerted", nullable = false)
+    private Boolean lowStockAlerted = false;
+
+    @Builder.Default
     @Column(name = "active", nullable = false)
     private Boolean active = true;
 
     @Version
     @Column(name = "version", nullable = false)
     private Long version;
+
+    // Intended exclusively for InventoryService so all stock mutations are audited and version-checked.
+    public void applyStockQuantity(int newQuantity) {
+        if (newQuantity < 0) {
+            throw new IllegalArgumentException("Stock quantity cannot be negative");
+        }
+        this.quantity = newQuantity;
+    }
 }

@@ -9,6 +9,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.util.List;
 import java.util.Optional;
 
 @Repository
@@ -60,4 +61,45 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
             @Param("active") Boolean active,
             @Param("lowStockOnly") boolean lowStockOnly,
             Pageable pageable);
+
+    @Query(
+            value = """
+                    SELECT p FROM Product p
+                    JOIN FETCH p.category
+                    WHERE p.active = true
+                      AND (:search IS NULL OR :search = ''
+                           OR LOWER(p.name) LIKE LOWER(CONCAT('%', :search, '%'))
+                           OR LOWER(p.sku) LIKE LOWER(CONCAT('%', :search, '%')))
+                      AND (:categoryId IS NULL OR p.category.id = :categoryId)
+                      AND (:status IS NULL
+                           OR (:status = 'OUT_OF_STOCK' AND p.quantity <= 0)
+                           OR (:status = 'LOW' AND p.quantity > 0 AND p.quantity <= p.reorderLevel)
+                           OR (:status = 'IN_STOCK' AND p.quantity > p.reorderLevel))
+                    """,
+            countQuery = """
+                    SELECT COUNT(p) FROM Product p
+                    WHERE p.active = true
+                      AND (:search IS NULL OR :search = ''
+                           OR LOWER(p.name) LIKE LOWER(CONCAT('%', :search, '%'))
+                           OR LOWER(p.sku) LIKE LOWER(CONCAT('%', :search, '%')))
+                      AND (:categoryId IS NULL OR p.category.id = :categoryId)
+                      AND (:status IS NULL
+                           OR (:status = 'OUT_OF_STOCK' AND p.quantity <= 0)
+                           OR (:status = 'LOW' AND p.quantity > 0 AND p.quantity <= p.reorderLevel)
+                           OR (:status = 'IN_STOCK' AND p.quantity > p.reorderLevel))
+                    """
+    )
+    Page<Product> searchInventory(
+            @Param("search") String search,
+            @Param("categoryId") Long categoryId,
+            @Param("status") String status,
+            Pageable pageable);
+
+    @Query("""
+            SELECT p FROM Product p
+            WHERE p.active = true
+              AND p.lowStockAlerted = false
+              AND p.quantity <= p.reorderLevel
+            """)
+    List<Product> findLowStockProductsNeedingAlert();
 }
