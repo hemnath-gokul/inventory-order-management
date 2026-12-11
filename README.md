@@ -6,6 +6,14 @@ Full-stack inventory ledger, POS order fulfillment, low-stock alerting, and anal
 
 ---
 
+## Live Demo
+
+- **Frontend (Vercel):** `https://<your-vercel-app>.vercel.app` *(placeholder — replace after deploying `/frontend`)*
+- **Backend API (Railway):** `https://<your-railway-backend>.up.railway.app` *(placeholder — replace after deploying `/backend`; free-tier backends may take ~30–60s to wake on first request)*
+- **Deployment Guide:** See [docs/deployment.md](docs/deployment.md) for Railway + Vercel setup steps.
+
+---
+
 ## Screenshots
 
 | Dashboard & Analytics (`ADMIN`) | POS Order Creation |
