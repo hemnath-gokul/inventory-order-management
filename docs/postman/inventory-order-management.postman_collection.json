@@ -1,0 +1,310 @@
+{
+  "info": {
+    "name": "Inventory & Order Management System API",
+    "_postman_id": "d8f4f5c1-5e4d-4c8d-a921-100000000001",
+    "description": "End-to-end API collection for StockLedger backend (Auth, Catalog, Inventory, Notifications, Orders, Purchase Orders, Dashboard & Reports).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      { "key": "token", "value": "{{jwtToken}}", "type": "string" }
+    ]
+  },
+  "item": [
+    {
+      "name": "Health & Observability",
+      "item": [
+        {
+          "name": "API Health",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "url": "{{baseUrl}}/api/health"
+          }
+        },
+        {
+          "name": "Actuator Health",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "url": "{{baseUrl}}/actuator/health"
+          }
+        },
+        {
+          "name": "Actuator Info",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "url": "{{baseUrl}}/actuator/info"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Auth & Users",
+      "item": [
+        {
+          "name": "Login (Saves JWT)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json.accessToken) { pm.environment.set('jwtToken', json.accessToken); }"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{adminEmail}}\",\n  \"password\": \"{{adminPassword}}\"\n}"
+            },
+            "url": "{{baseUrl}}/api/auth/login"
+          }
+        },
+        {
+          "name": "Current User (/me)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/auth/me"
+          }
+        },
+        {
+          "name": "List Users (ADMIN)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/users?page=0&size=20&sort=id,asc"
+          }
+        },
+        {
+          "name": "Create Employee (ADMIN)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Warehouse Clerk\",\n  \"email\": \"clerk@inventory.local\",\n  \"password\": \"Clerk1234\",\n  \"role\": \"EMPLOYEE\"\n}"
+            },
+            "url": "{{baseUrl}}/api/users"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Catalog (Categories, Suppliers, Products)",
+      "item": [
+        {
+          "name": "List Categories",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/categories?page=0&size=20&sort=name,asc" }
+        },
+        {
+          "name": "Create Category (ADMIN)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Audio Gear\",\n  \"description\": \"Headsets, microphones, and speakers\"\n}"
+            },
+            "url": "{{baseUrl}}/api/categories"
+          }
+        },
+        {
+          "name": "List Suppliers",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/suppliers?page=0&size=20&sort=name,asc" }
+        },
+        {
+          "name": "List Products (Search & Low Stock Filter)",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/products?page=0&size=20&sort=name,asc&lowStockOnly=false" }
+        },
+        {
+          "name": "Create Product (ADMIN)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sku\": \"AUD-100\",\n  \"name\": \"USB Studio Microphone\",\n  \"description\": \"Cardioid condenser desk microphone\",\n  \"categoryId\": {{categoryId}},\n  \"supplierId\": {{supplierId}},\n  \"unitPrice\": 89.99,\n  \"costPrice\": 48.00,\n  \"quantity\": 15,\n  \"reorderLevel\": 5\n}"
+            },
+            "url": "{{baseUrl}}/api/products"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Inventory & Notifications",
+      "item": [
+        {
+          "name": "Inventory Overview",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/inventory?page=0&size=20&sort=name,asc" }
+        },
+        {
+          "name": "Receive Stock",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"productId\": {{productId}},\n  \"quantity\": 20,\n  \"reason\": \"Restock shipment\"\n}"
+            },
+            "url": "{{baseUrl}}/api/inventory/receive"
+          }
+        },
+        {
+          "name": "Adjust Stock (ADMIN)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"productId\": {{productId}},\n  \"delta\": -2,\n  \"reason\": \"Cycle count adjustment\"\n}"
+            },
+            "url": "{{baseUrl}}/api/inventory/adjust"
+          }
+        },
+        {
+          "name": "Product Movement History",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/inventory/{{productId}}/movements?page=0&size=20&sort=createdAt,desc" }
+        },
+        {
+          "name": "Unread Notifications Count",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/notifications/unread-count" }
+        },
+        {
+          "name": "List Notifications",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/notifications?unreadOnly=false&page=0&size=20" }
+        },
+        {
+          "name": "Mark All Notifications Read",
+          "request": { "method": "PATCH", "url": "{{baseUrl}}/api/notifications/read-all" }
+        }
+      ]
+    },
+    {
+      "name": "Customers & Orders",
+      "item": [
+        {
+          "name": "List Customers",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/customers?page=0&size=20&sort=name,asc" }
+        },
+        {
+          "name": "Create Customer",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Acme Retail Corp\",\n  \"email\": \"purchasing@acmeretail.example\",\n  \"phone\": \"+1-555-0199\",\n  \"address\": \"100 Commerce Way\"\n}"
+            },
+            "url": "{{baseUrl}}/api/customers"
+          }
+        },
+        {
+          "name": "Create Order",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json.id) { pm.environment.set('orderId', json.id); }"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"customerId\": {{customerId}},\n  \"items\": [{ \"productId\": {{productId}}, \"quantity\": 2 }],\n  \"discount\": 5.00,\n  \"notes\": \"Postman sample order\"\n}"
+            },
+            "url": "{{baseUrl}}/api/orders"
+          }
+        },
+        {
+          "name": "List Orders",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/orders?page=0&size=20&sort=createdAt,desc" }
+        },
+        {
+          "name": "Get Order by ID",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/orders/{{orderId}}" }
+        },
+        {
+          "name": "Complete Order",
+          "request": { "method": "PATCH", "url": "{{baseUrl}}/api/orders/{{orderId}}/complete" }
+        },
+        {
+          "name": "Cancel Order",
+          "request": { "method": "PATCH", "url": "{{baseUrl}}/api/orders/{{orderId}}/cancel" }
+        }
+      ]
+    },
+    {
+      "name": "Purchase Orders",
+      "item": [
+        {
+          "name": "List Purchase Orders",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/purchase-orders?page=0&size=20&sort=createdAt,desc" }
+        },
+        {
+          "name": "Supplier Reorder Suggestions",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/suppliers/{{supplierId}}/reorder-suggestions" }
+        },
+        {
+          "name": "Create Purchase Order (ADMIN)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"supplierId\": {{supplierId}},\n  \"items\": [{ \"productId\": {{productId}}, \"quantityOrdered\": 25, \"unitCost\": 30.00 }],\n  \"notes\": \"Quarterly restock\"\n}"
+            },
+            "url": "{{baseUrl}}/api/purchase-orders"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Dashboard & Reports",
+      "item": [
+        {
+          "name": "Dashboard Summary",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/dashboard/summary" }
+        },
+        {
+          "name": "Sales Report (ADMIN)",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/reports/sales?groupBy=DAY" }
+        },
+        {
+          "name": "Sales Report CSV Export (ADMIN)",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/reports/sales/export?groupBy=DAY" }
+        },
+        {
+          "name": "Top Products Report (ADMIN)",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/reports/top-products?limit=10" }
+        },
+        {
+          "name": "Sales by Category Report (ADMIN)",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/reports/sales-by-category" }
+        },
+        {
+          "name": "Low Stock Report",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/reports/low-stock?page=0&size=20" }
+        },
+        {
+          "name": "Inventory Valuation Report (ADMIN)",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/reports/inventory-valuation?page=0&size=20" }
+        }
+      ]
+    }
+  ]
+}
