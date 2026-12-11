@@ -18,10 +18,14 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Set;
 
 @Service
 @RequiredArgsConstructor
 public class NotificationService {
+
+    private static final Set<String> ALLOWED_SORT_FIELDS = Set.of(
+            "id", "type", "read", "createdAt");
 
     private final NotificationRepository notificationRepository;
     private final ProductRepository productRepository;
@@ -58,8 +62,9 @@ public class NotificationService {
 
     @Transactional(readOnly = true)
     public PageResponse<NotificationResponse> list(boolean unreadOnly, Pageable pageable) {
+        Pageable safePageable = QueryUtils.sanitizePageable(pageable, ALLOWED_SORT_FIELDS, "createdAt");
         Page<NotificationResponse> page = notificationRepository
-                .findNotifications(unreadOnly, QueryUtils.capPageSize(pageable))
+                .findNotifications(unreadOnly, safePageable)
                 .map(inventoryMapper::toNotificationResponse);
         return PageResponse.from(page);
     }

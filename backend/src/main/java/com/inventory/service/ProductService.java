@@ -24,12 +24,15 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Locale;
+import java.util.Set;
 
 @Service
 @RequiredArgsConstructor
 public class ProductService {
 
     private static final int DEFAULT_REORDER_LEVEL = 10;
+    private static final Set<String> ALLOWED_SORT_FIELDS = Set.of(
+            "id", "sku", "name", "unitPrice", "costPrice", "quantity", "reorderLevel", "active", "createdAt", "updatedAt");
 
     private final ProductRepository productRepository;
     private final CategoryRepository categoryRepository;
@@ -88,6 +91,7 @@ public class ProductService {
             Boolean active,
             boolean lowStockOnly,
             Pageable pageable) {
+        Pageable safePageable = QueryUtils.sanitizePageable(pageable, ALLOWED_SORT_FIELDS, "name");
         Page<ProductResponse> page = productRepository
                 .searchProducts(
                         QueryUtils.trimToNull(search),
@@ -95,7 +99,7 @@ public class ProductService {
                         supplierId,
                         active,
                         lowStockOnly,
-                        QueryUtils.capPageSize(pageable))
+                        safePageable)
                 .map(catalogMapper::toProductResponse);
         return PageResponse.from(page);
     }

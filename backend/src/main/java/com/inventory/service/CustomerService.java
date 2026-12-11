@@ -16,10 +16,14 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Locale;
+import java.util.Set;
 
 @Service
 @RequiredArgsConstructor
 public class CustomerService {
+
+    private static final Set<String> ALLOWED_SORT_FIELDS = Set.of(
+            "id", "name", "email", "active", "createdAt", "updatedAt");
 
     private final CustomerRepository customerRepository;
     private final OrderMapper orderMapper;
@@ -44,8 +48,9 @@ public class CustomerService {
 
     @Transactional(readOnly = true)
     public PageResponse<CustomerResponse> list(String search, Boolean active, Pageable pageable) {
+        Pageable safePageable = QueryUtils.sanitizePageable(pageable, ALLOWED_SORT_FIELDS, "name");
         Page<CustomerResponse> page = customerRepository
-                .searchCustomers(QueryUtils.trimToNull(search), active, QueryUtils.capPageSize(pageable))
+                .searchCustomers(QueryUtils.trimToNull(search), active, safePageable)
                 .map(orderMapper::toCustomerResponse);
         return PageResponse.from(page);
     }

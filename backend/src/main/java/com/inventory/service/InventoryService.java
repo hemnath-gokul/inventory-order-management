@@ -17,18 +17,25 @@ import com.inventory.repository.UserRepository;
 import com.inventory.util.InventoryMapper;
 import com.inventory.util.QueryUtils;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.Set;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class InventoryService {
 
     private static final String DEFAULT_MANUAL_REF = "MANUAL";
+    private static final Set<String> INVENTORY_ALLOWED_SORT_FIELDS = Set.of(
+            "id", "sku", "name", "quantity", "reorderLevel", "unitPrice", "createdAt", "updatedAt");
+    private static final Set<String> MOVEMENT_ALLOWED_SORT_FIELDS = Set.of(
+            "id", "type", "quantity", "createdAt");
 
     private final ProductRepository productRepository;
     private final StockMovementRepository stockMovementRepository;
@@ -118,6 +125,8 @@ public class InventoryService {
         int before = currentQuantity(product);
 
         if (before < quantity) {
+            log.warn("Insufficient stock: sku={} available={} requested={} refType={} refId={}",
+                    product.getSku(), before, quantity, referenceType, referenceId);
             throw new InsufficientStockException(
                     String.format("Insufficient stock for product '%s'. Available: %d, requested: %d",
                             product.getSku(), before, quantity));
@@ -140,12 +149,13 @@ public class InventoryService {
             StockStatus status,
             Pageable pageable) {
         String statusFilter = status != null ? status.name() : null;
+        Pageable safePageable = QueryUtils.sanitizePageable(pageable, INVENTORY_ALLOWED_SORT_FIELDS, "name");
         Page<InventoryItemResponse> page = productRepository
                 .searchInventory(
                         QueryUtils.trimToNull(search),
                         categoryId,
                         statusFilter,
-                        QueryUtils.capPageSize(pageable))
+                        safePageable)
                 .map(inventoryMapper::toInventoryItemResponse);
         return PageResponse.from(page);
     }
@@ -160,8 +170,9 @@ public class InventoryService {
         if (!productRepository.existsById(productId)) {
             throw new ResourceNotFoundException("Product", "id", productId);
         }
+        Pageable safePageable = QueryUtils.sanitizePageable(pageable, MOVEMENT_ALLOWED_SORT_FIELDS, "createdAt");
         Page<StockMovementResponse> page = stockMovementRepository
-                .findMovements(productId, type, from, to, QueryUtils.capPageSize(pageable))
+                .findMovements(productId, type, from, to, safePageable)
                 .map(inventoryMapper::toStockMovementResponse);
         return PageResponse.from(page);
     }
@@ -200,7 +211,12 @@ public class InventoryService {
                 .createdBy(actor)
                 .build();
 
-        return inventoryMapper.toStockMovementResponse(stockMovementRepository.save(movement));
+        StockMovement savedMovement = stockMovementRepository.save(movement);
+        log.info("Stock movement recorded: type={} sku={} qty={} before={} after={} refType={} refId={} actor={}",
+                type, savedProduct.getSku(), movementQty, quantityBefore, quantityAfter,
+                referenceType, referenceId, actor.getEmail());
+
+        return inventoryMapper.toStockMovementResponse(savedMovement);
     }
 
     private Product findProductById(Long productId) {

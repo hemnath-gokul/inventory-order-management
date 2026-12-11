@@ -1,5 +1,6 @@
 package com.inventory.service;
 
+import com.inventory.config.LoginRateLimiter;
 import com.inventory.dto.ChangePasswordRequest;
 import com.inventory.dto.LoginRequest;
 import com.inventory.dto.LoginResponse;
@@ -10,6 +11,7 @@ import com.inventory.exception.BadRequestException;
 import com.inventory.exception.ResourceNotFoundException;
 import com.inventory.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -20,6 +22,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Locale;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class AuthService {
@@ -28,20 +31,32 @@ public class AuthService {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
+    private final LoginRateLimiter loginRateLimiter;
 
     @Transactional(readOnly = true)
     public LoginResponse login(LoginRequest request) {
+        return login(request, "unknown");
+    }
+
+    @Transactional(readOnly = true)
+    public LoginResponse login(LoginRequest request, String clientIp) {
         String normalizedEmail = request.email().trim().toLowerCase(Locale.ROOT);
+        loginRateLimiter.checkAllowed(clientIp, normalizedEmail);
         try {
             authenticationManager.authenticate(
                     new UsernamePasswordAuthenticationToken(normalizedEmail, request.password()));
         } catch (AuthenticationException ex) {
+            loginRateLimiter.recordFailure(clientIp, normalizedEmail);
+            log.warn("Failed authentication attempt for email={} ip={}", normalizedEmail, clientIp);
             // Return the same generic message regardless of whether the email exists or is disabled.
             throw new BadCredentialsException("Invalid email or password");
         }
 
         User user = userRepository.findByEmailIgnoreCase(normalizedEmail)
                 .orElseThrow(() -> new BadCredentialsException("Invalid email or password"));
+
+        loginRateLimiter.reset(clientIp, normalizedEmail);
+        log.info("User authenticated: email={} role={} ip={}", user.getEmail(), user.getRole().getName(), clientIp);
 
         String token = jwtService.generateToken(user);
         UserSummaryResponse summary = new UserSummaryResponse(

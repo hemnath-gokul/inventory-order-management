@@ -20,10 +20,14 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Set;
 
 @Service
 @RequiredArgsConstructor
 public class SupplierService {
+
+    private static final Set<String> ALLOWED_SORT_FIELDS = Set.of(
+            "id", "name", "contactPerson", "email", "active", "createdAt", "updatedAt");
 
     private final SupplierRepository supplierRepository;
     private final ProductRepository productRepository;
@@ -51,8 +55,9 @@ public class SupplierService {
 
     @Transactional(readOnly = true)
     public PageResponse<SupplierResponse> list(String search, Boolean active, Pageable pageable) {
+        Pageable safePageable = QueryUtils.sanitizePageable(pageable, ALLOWED_SORT_FIELDS, "name");
         Page<SupplierResponse> page = supplierRepository
-                .searchSuppliers(QueryUtils.trimToNull(search), active, QueryUtils.capPageSize(pageable))
+                .searchSuppliers(QueryUtils.trimToNull(search), active, safePageable)
                 .map(catalogMapper::toSupplierResponse);
         return PageResponse.from(page);
     }

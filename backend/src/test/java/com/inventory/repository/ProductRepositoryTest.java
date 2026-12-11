@@ -1,5 +1,6 @@
 package com.inventory.repository;
 
+import com.inventory.AbstractMySqlIntegrationTest;
 import com.inventory.config.JpaAuditingConfig;
 import com.inventory.entity.Category;
 import com.inventory.entity.Product;
@@ -21,7 +22,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 @DataJpaTest
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 @Import(JpaAuditingConfig.class)
-class ProductRepositoryTest {
+class ProductRepositoryTest extends AbstractMySqlIntegrationTest {
 
     @Autowired
     private ProductRepository productRepository;

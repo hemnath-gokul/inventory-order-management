@@ -23,6 +23,7 @@ import com.inventory.repository.UserRepository;
 import com.inventory.util.PurchaseOrderMapper;
 import com.inventory.util.QueryUtils;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -41,11 +42,14 @@ import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class PurchaseOrderService {
 
     private static final DateTimeFormatter PO_DATE_FORMAT = DateTimeFormatter.BASIC_ISO_DATE;
+    private static final Set<String> ALLOWED_SORT_FIELDS = Set.of(
+            "id", "poNumber", "status", "expectedDate", "createdAt", "updatedAt");
 
     private final PurchaseOrderRepository purchaseOrderRepository;
     private final SupplierRepository supplierRepository;
@@ -202,7 +206,10 @@ public class PurchaseOrderService {
             po.setStatus(PurchaseOrderStatus.RECEIVED);
         }
 
-        return purchaseOrderMapper.toResponse(purchaseOrderRepository.save(po));
+        PurchaseOrder savedPo = purchaseOrderRepository.save(po);
+        log.info("Purchase order receipt processed: poNumber={} status={} lines={} actor={}",
+                savedPo.getPoNumber(), savedPo.getStatus(), sortedReceiveItems.size(), actingUserEmail);
+        return purchaseOrderMapper.toResponse(savedPo);
     }
 
     @Transactional(readOnly = true)
@@ -213,6 +220,7 @@ public class PurchaseOrderService {
             LocalDateTime dateTo,
             String search,
             Pageable pageable) {
+        Pageable safePageable = QueryUtils.sanitizePageable(pageable, ALLOWED_SORT_FIELDS, "createdAt");
         Page<PurchaseOrderSummaryResponse> page = purchaseOrderRepository
                 .searchPurchaseOrders(
                         status,
@@ -220,7 +228,7 @@ public class PurchaseOrderService {
                         dateFrom,
                         dateTo,
                         QueryUtils.trimToNull(search),
-                        QueryUtils.capPageSize(pageable))
+                        safePageable)
                 .map(purchaseOrderMapper::toSummaryResponse);
         return PageResponse.from(page);
     }

@@ -17,9 +17,14 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Set;
+
 @Service
 @RequiredArgsConstructor
 public class CategoryService {
+
+    private static final Set<String> ALLOWED_SORT_FIELDS = Set.of(
+            "id", "name", "active", "createdAt", "updatedAt");
 
     private final CategoryRepository categoryRepository;
     private final ProductRepository productRepository;
@@ -43,8 +48,9 @@ public class CategoryService {
 
     @Transactional(readOnly = true)
     public PageResponse<CategoryResponse> list(String search, Boolean active, Pageable pageable) {
+        Pageable safePageable = QueryUtils.sanitizePageable(pageable, ALLOWED_SORT_FIELDS, "name");
         Page<CategoryResponse> page = categoryRepository
-                .searchCategories(QueryUtils.trimToNull(search), active, QueryUtils.capPageSize(pageable))
+                .searchCategories(QueryUtils.trimToNull(search), active, safePageable)
                 .map(catalogMapper::toCategoryResponse);
         return PageResponse.from(page);
     }

@@ -27,6 +27,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
+import java.util.Set;
 
 @Service
 @RequiredArgsConstructor
@@ -35,6 +36,8 @@ public class ReportService {
     private static final int MAX_DATE_RANGE_DAYS = 366;
     private static final int DEFAULT_RANGE_DAYS = 29;
     private static final int MAX_TOP_PRODUCTS_LIMIT = 100;
+    private static final Set<String> PRODUCT_ALLOWED_SORT_FIELDS = Set.of(
+            "id", "sku", "name", "quantity", "reorderLevel", "unitPrice", "costPrice");
 
     private final ReportRepository reportRepository;
     private final ProductRepository productRepository;
@@ -94,16 +97,18 @@ public class ReportService {
 
     @Transactional(readOnly = true)
     public PageResponse<LowStockReportResponse> getLowStockReport(Pageable pageable) {
+        Pageable safePageable = QueryUtils.sanitizePageable(pageable, PRODUCT_ALLOWED_SORT_FIELDS, "quantity");
         Page<LowStockReportResponse> page = productRepository
-                .findLowStockProducts(QueryUtils.capPageSize(pageable))
+                .findLowStockProducts(safePageable)
                 .map(this::toLowStockReport);
         return PageResponse.from(page);
     }
 
     @Transactional(readOnly = true)
     public PageResponse<InventoryValuationResponse> getInventoryValuation(Pageable pageable) {
+        Pageable safePageable = QueryUtils.sanitizePageable(pageable, PRODUCT_ALLOWED_SORT_FIELDS, "name");
         Page<InventoryValuationResponse> page = productRepository
-                .findActiveProductsForValuation(QueryUtils.capPageSize(pageable))
+                .findActiveProductsForValuation(safePageable)
                 .map(this::toInventoryValuation);
         return PageResponse.from(page);
     }

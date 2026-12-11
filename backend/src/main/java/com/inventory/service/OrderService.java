@@ -23,6 +23,7 @@ import com.inventory.repository.UserRepository;
 import com.inventory.util.OrderMapper;
 import com.inventory.util.QueryUtils;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.security.access.AccessDeniedException;
@@ -44,11 +45,14 @@ import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class OrderService {
 
     private static final DateTimeFormatter ORDER_DATE_FORMAT = DateTimeFormatter.BASIC_ISO_DATE;
+    private static final Set<String> ALLOWED_SORT_FIELDS = Set.of(
+            "id", "orderNumber", "status", "subtotal", "discount", "tax", "total", "createdAt", "updatedAt");
 
     private final OrderRepository orderRepository;
     private final CustomerRepository customerRepository;
@@ -147,6 +151,8 @@ public class OrderService {
                     actingUserEmail);
         }
 
+        log.info("Order created: orderNumber={} items={} total={} actor={}",
+                orderNumber, sortedItems.size(), total, actingUserEmail);
         return orderMapper.toOrderResponse(savedOrder);
     }
 
@@ -161,6 +167,7 @@ public class OrderService {
             boolean isAdmin,
             Pageable pageable) {
         String createdByFilter = isAdmin ? null : callerEmail;
+        Pageable safePageable = QueryUtils.sanitizePageable(pageable, ALLOWED_SORT_FIELDS, "createdAt");
         Page<OrderSummaryResponse> page = orderRepository
                 .searchOrders(
                         status,
@@ -169,7 +176,7 @@ public class OrderService {
                         dateTo,
                         QueryUtils.trimToNull(search),
                         createdByFilter,
-                        QueryUtils.capPageSize(pageable))
+                        safePageable)
                 .map(orderMapper::toOrderSummaryResponse);
         return PageResponse.from(page);
     }
@@ -192,7 +199,9 @@ public class OrderService {
         }
 
         order.setStatus(OrderStatus.COMPLETED);
-        return orderMapper.toOrderResponse(orderRepository.save(order));
+        Order savedOrder = orderRepository.save(order);
+        log.info("Order completed: orderNumber={} actor={}", savedOrder.getOrderNumber(), callerEmail);
+        return orderMapper.toOrderResponse(savedOrder);
     }
 
     @Transactional
@@ -226,6 +235,8 @@ public class OrderService {
                     callerEmail);
         }
 
+        log.info("Order cancelled and stock restored: orderNumber={} items={} actor={}",
+                savedOrder.getOrderNumber(), sortedItems.size(), callerEmail);
         return orderMapper.toOrderResponse(savedOrder);
     }
 
