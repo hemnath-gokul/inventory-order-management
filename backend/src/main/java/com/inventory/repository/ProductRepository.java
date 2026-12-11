@@ -108,4 +108,14 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT p FROM Product p WHERE p.id IN :ids ORDER BY p.id ASC")
     List<Product> findAllByIdInOrderByIdAscForUpdate(@Param("ids") List<Long> ids);
+
+    @Query("""
+            SELECT p FROM Product p
+            JOIN FETCH p.category
+            WHERE p.active = true
+              AND p.supplier.id = :supplierId
+              AND p.quantity <= p.reorderLevel
+            ORDER BY (p.reorderLevel - p.quantity) DESC, p.name ASC
+            """)
+    List<Product> findLowStockProductsBySupplier(@Param("supplierId") Long supplierId);
 }
