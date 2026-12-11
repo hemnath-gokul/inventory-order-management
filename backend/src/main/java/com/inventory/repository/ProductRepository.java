@@ -1,0 +1,63 @@
+package com.inventory.repository;
+
+import com.inventory.entity.Product;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.EntityGraph;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+import org.springframework.stereotype.Repository;
+
+import java.util.Optional;
+
+@Repository
+public interface ProductRepository extends JpaRepository<Product, Long> {
+
+    boolean existsBySkuIgnoreCase(String sku);
+
+    boolean existsBySkuIgnoreCaseAndIdNot(String sku, Long id);
+
+    boolean existsByCategoryIdAndNameIgnoreCase(Long categoryId, String name);
+
+    boolean existsByCategoryIdAndNameIgnoreCaseAndIdNot(Long categoryId, String name, Long id);
+
+    boolean existsByCategoryIdAndActiveTrue(Long categoryId);
+
+    boolean existsBySupplierIdAndActiveTrue(Long supplierId);
+
+    @EntityGraph(attributePaths = {"category", "supplier"})
+    Optional<Product> findWithDetailsById(Long id);
+
+    @Query(
+            value = """
+                    SELECT p FROM Product p
+                    JOIN FETCH p.category
+                    LEFT JOIN FETCH p.supplier
+                    WHERE (:search IS NULL OR :search = ''
+                           OR LOWER(p.name) LIKE LOWER(CONCAT('%', :search, '%'))
+                           OR LOWER(p.sku) LIKE LOWER(CONCAT('%', :search, '%')))
+                      AND (:categoryId IS NULL OR p.category.id = :categoryId)
+                      AND (:supplierId IS NULL OR p.supplier.id = :supplierId)
+                      AND (:active IS NULL OR p.active = :active)
+                      AND (:lowStockOnly = false OR p.quantity <= p.reorderLevel)
+                    """,
+            countQuery = """
+                    SELECT COUNT(p) FROM Product p
+                    WHERE (:search IS NULL OR :search = ''
+                           OR LOWER(p.name) LIKE LOWER(CONCAT('%', :search, '%'))
+                           OR LOWER(p.sku) LIKE LOWER(CONCAT('%', :search, '%')))
+                      AND (:categoryId IS NULL OR p.category.id = :categoryId)
+                      AND (:supplierId IS NULL OR p.supplier.id = :supplierId)
+                      AND (:active IS NULL OR p.active = :active)
+                      AND (:lowStockOnly = false OR p.quantity <= p.reorderLevel)
+                    """
+    )
+    Page<Product> searchProducts(
+            @Param("search") String search,
+            @Param("categoryId") Long categoryId,
+            @Param("supplierId") Long supplierId,
+            @Param("active") Boolean active,
+            @Param("lowStockOnly") boolean lowStockOnly,
+            Pageable pageable);
+}
