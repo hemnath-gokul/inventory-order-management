@@ -80,3 +80,15 @@ export function toStartOfDayIso(dateStr: string): string | undefined {
 export function toEndOfDayIso(dateStr: string): string | undefined {
   return dateStr ? `${dateStr}T23:59:59` : undefined;
 }
+
+/** Formats a date-only value (YYYY-MM-DD) in local time, avoiding the UTC shift of `new Date('YYYY-MM-DD')`. */
+export function formatLocalDate(value: string | null | undefined): string {
+  if (!value) {
+    return '—';
+  }
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (!match) {
+    return formatDate(value);
+  }
+  return dateFormatter.format(new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3])));
+}
