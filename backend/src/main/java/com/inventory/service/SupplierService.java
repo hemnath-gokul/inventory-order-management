@@ -1,6 +1,7 @@
 package com.inventory.service;
 
 import com.inventory.dto.PageResponse;
+import com.inventory.dto.ReorderSuggestionResponse;
 import com.inventory.dto.SupplierRequest;
 import com.inventory.dto.SupplierResponse;
 import com.inventory.entity.Supplier;
@@ -10,12 +11,15 @@ import com.inventory.exception.ResourceNotFoundException;
 import com.inventory.repository.ProductRepository;
 import com.inventory.repository.SupplierRepository;
 import com.inventory.util.CatalogMapper;
+import com.inventory.util.PurchaseOrderMapper;
 import com.inventory.util.QueryUtils;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
 
 @Service
 @RequiredArgsConstructor
@@ -24,6 +28,7 @@ public class SupplierService {
     private final SupplierRepository supplierRepository;
     private final ProductRepository productRepository;
     private final CatalogMapper catalogMapper;
+    private final PurchaseOrderMapper purchaseOrderMapper;
 
     @Transactional
     public SupplierResponse create(SupplierRequest request) {
@@ -82,6 +87,16 @@ public class SupplierService {
         }
         supplier.setActive(false);
         supplierRepository.save(supplier);
+    }
+
+    @Transactional(readOnly = true)
+    public List<ReorderSuggestionResponse> getReorderSuggestions(Long supplierId) {
+        if (!supplierRepository.existsById(supplierId)) {
+            throw new ResourceNotFoundException("Supplier", "id", supplierId);
+        }
+        return productRepository.findLowStockProductsBySupplier(supplierId).stream()
+                .map(purchaseOrderMapper::toReorderSuggestionResponse)
+                .toList();
     }
 
     private Supplier findById(Long id) {

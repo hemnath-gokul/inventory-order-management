@@ -5,6 +5,7 @@ import com.inventory.exception.ConflictException;
 import com.inventory.repository.ProductRepository;
 import com.inventory.repository.SupplierRepository;
 import com.inventory.util.CatalogMapper;
+import com.inventory.util.PurchaseOrderMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -32,7 +33,8 @@ class SupplierServiceTest {
 
     @BeforeEach
     void setUp() {
-        supplierService = new SupplierService(supplierRepository, productRepository, new CatalogMapper());
+        supplierService = new SupplierService(
+                supplierRepository, productRepository, new CatalogMapper(), new PurchaseOrderMapper());
     }
 
     @Test

@@ -1,6 +1,7 @@
 package com.inventory.controller;
 
 import com.inventory.dto.PageResponse;
+import com.inventory.dto.ReorderSuggestionResponse;
 import com.inventory.dto.SupplierRequest;
 import com.inventory.dto.SupplierResponse;
 import com.inventory.service.SupplierService;
@@ -23,6 +24,8 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
 
 @RestController
 @RequestMapping("/api/suppliers")
@@ -54,6 +57,13 @@ public class SupplierController {
     @Operation(summary = "Get supplier by ID", description = "Returns a single supplier by ID.")
     public ResponseEntity<SupplierResponse> getById(@PathVariable Long id) {
         return ResponseEntity.ok(supplierService.getById(id));
+    }
+
+    @GetMapping("/{id}/reorder-suggestions")
+    @PreAuthorize("hasAnyRole('ADMIN', 'EMPLOYEE')")
+    @Operation(summary = "Get supplier reorder suggestions", description = "Lists active low-stock products assigned to this supplier.")
+    public ResponseEntity<List<ReorderSuggestionResponse>> getReorderSuggestions(@PathVariable Long id) {
+        return ResponseEntity.ok(supplierService.getReorderSuggestions(id));
     }
 
     @PutMapping("/{id}")
