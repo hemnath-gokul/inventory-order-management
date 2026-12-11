@@ -37,6 +37,9 @@ class ProductServiceTest {
     @Mock
     private SupplierRepository supplierRepository;
 
+    @Mock
+    private InventoryService inventoryService;
+
     private ProductService productService;
 
     @BeforeEach
@@ -45,6 +48,7 @@ class ProductServiceTest {
                 productRepository,
                 categoryRepository,
                 supplierRepository,
+                inventoryService,
                 new CatalogMapper());
     }
 

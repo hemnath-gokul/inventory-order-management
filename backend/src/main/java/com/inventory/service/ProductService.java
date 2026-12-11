@@ -18,6 +18,8 @@ import com.inventory.util.QueryUtils;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -32,6 +34,7 @@ public class ProductService {
     private final ProductRepository productRepository;
     private final CategoryRepository categoryRepository;
     private final SupplierRepository supplierRepository;
+    private final InventoryService inventoryService;
     private final CatalogMapper catalogMapper;
 
     @Transactional
@@ -59,12 +62,22 @@ public class ProductService {
                 .supplier(supplier)
                 .unitPrice(request.unitPrice())
                 .costPrice(request.costPrice())
-                .quantity(request.quantity() != null ? request.quantity() : 0)
+                .quantity(0)
                 .reorderLevel(request.reorderLevel() != null ? request.reorderLevel() : DEFAULT_REORDER_LEVEL)
                 .active(true)
                 .build();
 
-        return catalogMapper.toProductResponse(productRepository.save(product));
+        Product saved = productRepository.save(product);
+        if (request.quantity() != null && request.quantity() > 0) {
+            inventoryService.receiveStock(saved.getId(), request.quantity(), "Initial stock", currentUserEmail());
+        }
+
+        return catalogMapper.toProductResponse(saved);
+    }
+
+    private String currentUserEmail() {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        return authentication != null ? authentication.getName() : null;
     }
 
     @Transactional(readOnly = true)
