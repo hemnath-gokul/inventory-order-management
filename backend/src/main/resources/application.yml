@@ -33,3 +33,5 @@ app:
     low-stock-job:
       enabled: true
       cron: "0 0 2 * * *"
+  orders:
+    tax-rate: 0.10
