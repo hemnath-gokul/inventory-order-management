@@ -2,8 +2,11 @@
 .env
 .env.*
 !.env.example
+frontend/.env
+frontend/.env.*
+!frontend/.env.example
 
-# Maven
+# Maven & Java
 target/
 **/target/
 pom.xml.tag
@@ -14,10 +17,7 @@ release.properties
 dependency-reduced-pom.xml
 buildNumber.properties
 .mvn/timing.properties
-# Keep mvnw wrapper jar
 !.mvn/wrapper/maven-wrapper.jar
-
-# Java / JVM
 *.class
 *.log
 *.ctxt
@@ -31,14 +31,18 @@ replay_pid*
 *.tar.gz
 *.rar
 
-# IntelliJ IDEA
+# Frontend / Node
+frontend/node_modules/
+frontend/dist/
+frontend/coverage/
+*.tsbuildinfo
+
+# IDE & OS
 .idea/
 *.iws
 *.iml
 *.ipr
 out/
-
-# Eclipse / STS
 .apt_generated
 .classpath
 .factorypath
@@ -47,10 +51,6 @@ out/
 .springBeans
 .sts4-cache
 bin/
-
-# VS Code
 .vscode/
-
-# OS files
 .DS_Store
 Thumbs.db

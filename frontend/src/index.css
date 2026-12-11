@@ -1,0 +1,20 @@
+@media print {
+  .no-print {
+    display: none !important;
+  }
+
+  body {
+    background: #ffffff !important;
+  }
+
+  main {
+    margin-top: 0 !important;
+    padding: 0 !important;
+    width: 100% !important;
+  }
+
+  .print-surface {
+    border: none !important;
+    box-shadow: none !important;
+  }
+}
