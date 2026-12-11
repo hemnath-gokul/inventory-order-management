@@ -164,13 +164,17 @@ docker compose down
 
 ## Demo Credentials (`dev` Profile Only)
 
-On first startup with `SPRING_PROFILES_ACTIVE=dev`, `AdminInitializer` creates the initial admin user and `DataSeeder` populates 5 categories, 6 suppliers, 40 products, 15 customers, and 150 historical orders over the last 90 days:
+On first startup with `SPRING_PROFILES_ACTIVE=dev`, `AdminInitializer` creates the initial admin user and `DataSeeder` loads the sample Indian store (6 categories, 6 suppliers, 38 products priced in INR, 16 customers, 180 orders over the last 90 days, and 9 purchase orders):
 
 - **Admin:** `admin@inventory.local` / `Admin1234`
 - **Employee:** Create via **Users** UI (`ADMIN` only) or `POST /api/users`.
 
 > [!WARNING]
-> Demo seeding is annotated with `@Profile("dev")` and never runs in `prod`. Never reuse dev passwords or `JWT_SECRET` in production environments.
+> Automatic seeding is annotated with `@Profile("dev")` and never runs in `prod`. Never reuse dev passwords or `JWT_SECRET` in production environments.
+
+In any environment, an admin can load the same sample data once from the **Load sample data** banner on the Dashboard (or `POST /api/admin/demo-data`; `GET` returns whether it is loaded). It reuses existing categories, suppliers and customers with the same name or email, keeps existing data, and returns `409` if it was already loaded. No Flyway migration is involved.
+
+All money is shown in Indian rupees with Indian digit grouping (for example `₹1,23,456.00`).
 
 ---
 

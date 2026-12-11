@@ -41,7 +41,7 @@ describe('PurchaseOrdersPage', () => {
     expect(await screen.findByText('PO-20261211-0007')).toBeInTheDocument();
     expect(screen.getByText('Acme Components')).toBeInTheDocument();
     expect(screen.getByText('Draft')).toBeInTheDocument();
-    expect(screen.getByText('$1,050.00')).toBeInTheDocument();
+    expect(screen.getByText('₹1,050.00')).toBeInTheDocument();
     expect(screen.getByText('Dec 20, 2026')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'New Purchase Order' })).toHaveAttribute('href', '/purchase-orders/new');
 
