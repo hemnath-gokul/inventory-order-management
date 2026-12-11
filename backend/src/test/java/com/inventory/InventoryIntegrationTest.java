@@ -8,12 +8,14 @@ import com.inventory.dto.CreateProductRequest;
 import com.inventory.dto.CreateUserRequest;
 import com.inventory.dto.LoginRequest;
 import com.inventory.dto.ReceiveStockRequest;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.transaction.annotation.Transactional;
@@ -36,6 +38,14 @@ class InventoryIntegrationTest {
 
     @Autowired
     private ObjectMapper objectMapper;
+
+    @Autowired
+    private JdbcTemplate jdbcTemplate;
+
+    @BeforeEach
+    void cleanDatabaseForTestTx() {
+        TestDataHelper.clearDomainTables(jdbcTemplate);
+    }
 
     @Test
     void inventoryWorkflow_rbacMovementsAndLowStockNotifications() throws Exception {

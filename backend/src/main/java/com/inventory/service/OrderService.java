@@ -84,6 +84,9 @@ public class OrderService {
         for (OrderItemRequest itemReq : sortedItems) {
             Product product = lockedProducts.get(itemReq.productId());
             BigDecimal unitPrice = product.getUnitPrice().setScale(2, RoundingMode.HALF_UP);
+            BigDecimal costSnapshot = product.getCostPrice() != null
+                    ? product.getCostPrice().setScale(2, RoundingMode.HALF_UP)
+                    : BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
             BigDecimal lineTotal = unitPrice.multiply(BigDecimal.valueOf(itemReq.quantity()))
                     .setScale(2, RoundingMode.HALF_UP);
             subtotal = subtotal.add(lineTotal);
@@ -93,6 +96,7 @@ public class OrderService {
                     .productNameSnapshot(product.getName())
                     .skuSnapshot(product.getSku())
                     .unitPrice(unitPrice)
+                    .costPriceSnapshot(costSnapshot)
                     .quantity(itemReq.quantity())
                     .lineTotal(lineTotal)
                     .build());

@@ -1,0 +1,208 @@
+package com.inventory.service;
+
+import com.inventory.dto.CategorySalesReportResponse;
+import com.inventory.dto.DashboardSummaryResponse;
+import com.inventory.dto.InventoryValuationResponse;
+import com.inventory.dto.LowStockReportResponse;
+import com.inventory.dto.PageResponse;
+import com.inventory.dto.SalesGroupBy;
+import com.inventory.dto.SalesReportRowResponse;
+import com.inventory.dto.TopProductReportResponse;
+import com.inventory.entity.Product;
+import com.inventory.entity.StockStatus;
+import com.inventory.exception.BadRequestException;
+import com.inventory.repository.ProductRepository;
+import com.inventory.repository.ReportRepository;
+import com.inventory.util.QueryUtils;
+import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
+import java.util.List;
+
+@Service
+@RequiredArgsConstructor
+public class ReportService {
+
+    private static final int MAX_DATE_RANGE_DAYS = 366;
+    private static final int DEFAULT_RANGE_DAYS = 29;
+    private static final int MAX_TOP_PRODUCTS_LIMIT = 100;
+
+    private final ReportRepository reportRepository;
+    private final ProductRepository productRepository;
+
+    @Transactional(readOnly = true)
+    public DashboardSummaryResponse getDashboardSummary(boolean isAdmin) {
+        LocalDate today = LocalDate.now();
+        LocalDateTime todayStart = today.atStartOfDay();
+        LocalDateTime tomorrowStart = today.plusDays(1).atStartOfDay();
+        LocalDateTime monthStart = today.withDayOfMonth(1).atStartOfDay();
+
+        var todaySales = reportRepository.getCompletedSalesAggregate(todayStart, tomorrowStart);
+        var monthSales = reportRepository.getCompletedSalesAggregate(monthStart, tomorrowStart);
+        var counts = reportRepository.getDashboardCounts(todayStart, tomorrowStart);
+
+        BigDecimal todayCost = isAdmin ? todaySales.cost() : null;
+        BigDecimal todayProfit = isAdmin ? todaySales.revenue().subtract(todaySales.cost()).setScale(2, RoundingMode.HALF_UP) : null;
+        BigDecimal monthCost = isAdmin ? monthSales.cost() : null;
+        BigDecimal monthProfit = isAdmin ? monthSales.revenue().subtract(monthSales.cost()).setScale(2, RoundingMode.HALF_UP) : null;
+        BigDecimal inventoryValue = isAdmin ? counts.totalInventoryValue() : null;
+
+        return new DashboardSummaryResponse(
+                todaySales.revenue(),
+                monthSales.revenue(),
+                counts.ordersToday(),
+                counts.pendingOrders(),
+                counts.lowStockCount(),
+                counts.outOfStockCount(),
+                todayCost,
+                todayProfit,
+                monthCost,
+                monthProfit,
+                inventoryValue);
+    }
+
+    @Transactional(readOnly = true)
+    public List<SalesReportRowResponse> getSalesReport(LocalDate from, LocalDate to, SalesGroupBy groupBy) {
+        DateRange range = validateAndResolveRange(from, to);
+        SalesGroupBy resolvedGroup = groupBy != null ? groupBy : SalesGroupBy.DAY;
+        return reportRepository.getSalesReport(range.fromStart(), range.toExclusive(), resolvedGroup);
+    }
+
+    @Transactional(readOnly = true)
+    public List<TopProductReportResponse> getTopProducts(LocalDate from, LocalDate to, int limit) {
+        if (limit < 1 || limit > MAX_TOP_PRODUCTS_LIMIT) {
+            throw new BadRequestException("Limit must be between 1 and " + MAX_TOP_PRODUCTS_LIMIT);
+        }
+        DateRange range = validateAndResolveRange(from, to);
+        return reportRepository.getTopProducts(range.fromStart(), range.toExclusive(), limit);
+    }
+
+    @Transactional(readOnly = true)
+    public List<CategorySalesReportResponse> getSalesByCategory(LocalDate from, LocalDate to) {
+        DateRange range = validateAndResolveRange(from, to);
+        return reportRepository.getSalesByCategory(range.fromStart(), range.toExclusive());
+    }
+
+    @Transactional(readOnly = true)
+    public PageResponse<LowStockReportResponse> getLowStockReport(Pageable pageable) {
+        Page<LowStockReportResponse> page = productRepository
+                .findLowStockProducts(QueryUtils.capPageSize(pageable))
+                .map(this::toLowStockReport);
+        return PageResponse.from(page);
+    }
+
+    @Transactional(readOnly = true)
+    public PageResponse<InventoryValuationResponse> getInventoryValuation(Pageable pageable) {
+        Page<InventoryValuationResponse> page = productRepository
+                .findActiveProductsForValuation(QueryUtils.capPageSize(pageable))
+                .map(this::toInventoryValuation);
+        return PageResponse.from(page);
+    }
+
+    @Transactional(readOnly = true)
+    public byte[] exportSalesCsv(LocalDate from, LocalDate to, SalesGroupBy groupBy) {
+        List<SalesReportRowResponse> rows = getSalesReport(from, to, groupBy);
+        StringBuilder sb = new StringBuilder("Period,Order Count,Revenue,Average Order Value,Cost,Profit\n");
+        for (SalesReportRowResponse row : rows) {
+            sb.append(escapeCsv(row.period())).append(',')
+                    .append(row.orderCount()).append(',')
+                    .append(row.revenue()).append(',')
+                    .append(row.averageOrderValue()).append(',')
+                    .append(row.cost()).append(',')
+                    .append(row.profit()).append('\n');
+        }
+        return sb.toString().getBytes(StandardCharsets.UTF_8);
+    }
+
+    @Transactional(readOnly = true)
+    public byte[] exportInventoryValuationCsv() {
+        List<InventoryValuationResponse> rows = productRepository.findAllActiveForValuationExport().stream()
+                .map(this::toInventoryValuation)
+                .toList();
+        StringBuilder sb = new StringBuilder(
+                "Product ID,SKU,Name,Category,Quantity,Cost Price,Unit Price,Total Cost Value,Total Retail Value\n");
+        for (InventoryValuationResponse row : rows) {
+            sb.append(row.productId()).append(',')
+                    .append(escapeCsv(row.sku())).append(',')
+                    .append(escapeCsv(row.name())).append(',')
+                    .append(escapeCsv(row.categoryName())).append(',')
+                    .append(row.quantity()).append(',')
+                    .append(row.costPrice()).append(',')
+                    .append(row.unitPrice()).append(',')
+                    .append(row.totalCostValue()).append(',')
+                    .append(row.totalRetailValue()).append('\n');
+        }
+        return sb.toString().getBytes(StandardCharsets.UTF_8);
+    }
+
+    private DateRange validateAndResolveRange(LocalDate from, LocalDate to) {
+        LocalDate effectiveTo = to != null ? to : LocalDate.now();
+        LocalDate effectiveFrom = from != null ? from : effectiveTo.minusDays(DEFAULT_RANGE_DAYS);
+
+        if (effectiveFrom.isAfter(effectiveTo)) {
+            throw new BadRequestException("'from' date must be on or before 'to' date");
+        }
+        if (ChronoUnit.DAYS.between(effectiveFrom, effectiveTo) > MAX_DATE_RANGE_DAYS) {
+            throw new BadRequestException("Date range must not exceed " + MAX_DATE_RANGE_DAYS + " days");
+        }
+        return new DateRange(effectiveFrom.atStartOfDay(), effectiveTo.plusDays(1).atStartOfDay());
+    }
+
+    private LowStockReportResponse toLowStockReport(Product product) {
+        int qty = product.getQuantity() != null ? product.getQuantity() : 0;
+        int reorderLevel = product.getReorderLevel() != null ? product.getReorderLevel() : 0;
+        return new LowStockReportResponse(
+                product.getId(),
+                product.getSku(),
+                product.getName(),
+                product.getCategory().getName(),
+                product.getSupplier() != null ? product.getSupplier().getName() : null,
+                qty,
+                reorderLevel,
+                StockStatus.from(qty, reorderLevel));
+    }
+
+    private InventoryValuationResponse toInventoryValuation(Product product) {
+        int qty = product.getQuantity() != null ? product.getQuantity() : 0;
+        BigDecimal costPrice = product.getCostPrice() != null
+                ? product.getCostPrice().setScale(2, RoundingMode.HALF_UP)
+                : BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
+        BigDecimal unitPrice = product.getUnitPrice().setScale(2, RoundingMode.HALF_UP);
+        BigDecimal qtyBd = BigDecimal.valueOf(qty);
+
+        return new InventoryValuationResponse(
+                product.getId(),
+                product.getSku(),
+                product.getName(),
+                product.getCategory().getName(),
+                qty,
+                costPrice,
+                unitPrice,
+                costPrice.multiply(qtyBd).setScale(2, RoundingMode.HALF_UP),
+                unitPrice.multiply(qtyBd).setScale(2, RoundingMode.HALF_UP));
+    }
+
+    private String escapeCsv(String value) {
+        if (value == null) {
+            return "";
+        }
+        boolean needsQuotes = value.contains(",") || value.contains("\"")
+                || value.contains("\n") || value.contains("\r");
+        if (!needsQuotes) {
+            return value;
+        }
+        return "\"" + value.replace("\"", "\"\"") + "\"";
+    }
+
+    private record DateRange(LocalDateTime fromStart, LocalDateTime toExclusive) {
+    }
+}
