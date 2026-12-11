@@ -58,10 +58,10 @@ describe('ReorderSuggestionsPage', () => {
 
     expect(await screen.findByText('HDMI Cable')).toBeInTheDocument();
     expect(suppliersApi.getReorderSuggestions).toHaveBeenCalledWith(3);
-    expect(screen.getByText('2 selected · est. $48.00')).toBeInTheDocument();
+    expect(screen.getByText('2 selected · est. ₹48.00')).toBeInTheDocument();
 
     await user.click(screen.getByRole('checkbox', { name: 'Select USB Hub' }));
-    expect(screen.getByText('1 selected · est. $38.00')).toBeInTheDocument();
+    expect(screen.getByText('1 selected · est. ₹38.00')).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Create Purchase Order' }));
 

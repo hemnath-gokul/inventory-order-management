@@ -86,7 +86,7 @@ describe('NewPurchaseOrderPage', () => {
     const qty = screen.getByRole('spinbutton', { name: 'Quantity for line 1' });
     await user.clear(qty);
     await user.type(qty, '12');
-    expect(screen.getByText('Estimated total: $30.00')).toBeInTheDocument();
+    expect(screen.getByText('Estimated total: ₹30.00')).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Create Draft' }));
 

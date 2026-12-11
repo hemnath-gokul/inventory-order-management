@@ -106,14 +106,14 @@ describe('OrderDetailPage', () => {
     expect(within(itemsTable).getByText('HUB-005')).toBeInTheDocument();
     expect(within(itemsTable).getByText('USB-C Dock')).toBeInTheDocument();
     expect(within(itemsTable).getByText('HDMI Cable')).toBeInTheDocument();
-    expect(within(itemsTable).getByText('$100.00')).toBeInTheDocument();
+    expect(within(itemsTable).getByText('₹100.00')).toBeInTheDocument();
 
     expect(screen.getByText('Acme Retail')).toBeInTheDocument();
     expect(screen.getByText('Deliver to loading dock B')).toBeInTheDocument();
-    expect(screen.getByText('$150.00')).toBeInTheDocument();
-    expect(screen.getByText('−$10.00')).toBeInTheDocument();
-    expect(screen.getByText('$14.00')).toBeInTheDocument();
-    expect(screen.getByText('$154.00')).toBeInTheDocument();
+    expect(screen.getByText('₹150.00')).toBeInTheDocument();
+    expect(screen.getByText('−₹10.00')).toBeInTheDocument();
+    expect(screen.getByText('₹14.00')).toBeInTheDocument();
+    expect(screen.getByText('₹154.00')).toBeInTheDocument();
     expect(screen.getByText('Completed')).toBeInTheDocument();
   });
 

@@ -1,10 +1,22 @@
-const currencyFormatter = new Intl.NumberFormat('en-US', {
+/** All money in the app is Indian rupees, grouped the Indian way (₹1,23,456.00). */
+export const CURRENCY_CODE = 'INR';
+const NUMBER_LOCALE = 'en-IN';
+
+const currencyFormatter = new Intl.NumberFormat(NUMBER_LOCALE, {
   style: 'currency',
-  currency: 'USD',
+  currency: CURRENCY_CODE,
   minimumFractionDigits: 2,
 });
 
-const integerFormatter = new Intl.NumberFormat('en-US', {
+const compactCurrencyFormatter = new Intl.NumberFormat(NUMBER_LOCALE, {
+  style: 'currency',
+  currency: CURRENCY_CODE,
+  notation: 'compact',
+  minimumFractionDigits: 0,
+  maximumFractionDigits: 1,
+});
+
+const integerFormatter = new Intl.NumberFormat(NUMBER_LOCALE, {
   maximumFractionDigits: 0,
 });
 
@@ -22,6 +34,14 @@ export function formatCurrency(value: number | null | undefined): string {
     return '—';
   }
   return currencyFormatter.format(value);
+}
+
+/** Short rupee amounts for chart axes, e.g. ₹950, ₹12K, ₹1.2L, ₹3.4Cr. */
+export function formatCurrencyCompact(value: number | null | undefined): string {
+  if (value === null || value === undefined || Number.isNaN(value)) {
+    return '—';
+  }
+  return compactCurrencyFormatter.format(value);
 }
 
 export function formatInteger(value: number | null | undefined): string {

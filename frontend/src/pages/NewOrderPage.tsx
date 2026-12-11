@@ -504,14 +504,14 @@ export function NewOrderPage() {
             <Stack spacing={1.5} sx={{ mb: 2 }}>
               <TextField
                 size="small"
-                label="Discount ($)"
+                label="Discount (₹)"
                 type="number"
                 fullWidth
                 value={discountInput}
                 onChange={(e) => setDiscountInput(e.target.value)}
                 error={discountInvalid}
                 helperText={
-                  discountInvalid ? `Discount must be between $0.00 and ${formatCurrency(subtotal)}` : undefined
+                  discountInvalid ? `Discount must be between ${formatCurrency(0)} and ${formatCurrency(subtotal)}` : undefined
                 }
                 inputProps={{ min: 0, step: '0.01' }}
               />

@@ -145,9 +145,9 @@ describe('ReportsPage', () => {
     expect(within(table).getByText('2026-12-11')).toBeInTheDocument();
 
     expect(screen.getByText('Orders: 5')).toBeInTheDocument();
-    expect(screen.getByText('Revenue: $550.00')).toBeInTheDocument();
-    expect(screen.getByText('Cost: $330.00')).toBeInTheDocument();
-    expect(screen.getByText('Profit: $220.00')).toBeInTheDocument();
+    expect(screen.getByText('Revenue: ₹550.00')).toBeInTheDocument();
+    expect(screen.getByText('Cost: ₹330.00')).toBeInTheDocument();
+    expect(screen.getByText('Profit: ₹220.00')).toBeInTheDocument();
 
     expect(screen.getAllByRole('tab')).toHaveLength(4);
     expect(reportsApi.getSalesReport).toHaveBeenCalledWith(expect.objectContaining({ groupBy: 'DAY' }));
@@ -222,7 +222,7 @@ describe('ReportsPage', () => {
 
     const topTable = await screen.findByRole('table', { name: 'Top products report' });
     expect(within(topTable).getByText('USB-C Dock')).toBeInTheDocument();
-    expect(within(topTable).getByText('$240.00')).toBeInTheDocument();
+    expect(within(topTable).getByText('₹240.00')).toBeInTheDocument();
 
     const categoryTable = await screen.findByRole('table', { name: 'Category sales report' });
     expect(within(categoryTable).getByText('Accessories')).toBeInTheDocument();
@@ -240,8 +240,8 @@ describe('ReportsPage', () => {
 
     await user.click(screen.getByRole('tab', { name: 'Inventory Valuation' }));
 
-    expect(await screen.findByText('$500.00')).toBeInTheDocument();
-    expect(screen.getByText('$300.00')).toBeInTheDocument();
+    expect(await screen.findByText('₹500.00')).toBeInTheDocument();
+    expect(screen.getByText('₹300.00')).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Export CSV' }));
     await waitFor(() => expect(reportsApi.downloadValuationCsv).toHaveBeenCalledTimes(1));
