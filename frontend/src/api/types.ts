@@ -347,3 +347,80 @@ export interface InventoryValuationResponse {
   totalCostValue: number;
   totalRetailValue: number;
 }
+
+export type PurchaseOrderStatus = 'DRAFT' | 'ORDERED' | 'RECEIVED' | 'CANCELLED';
+
+export interface CreatePurchaseOrderItemRequest {
+  productId: number;
+  quantityOrdered: number;
+  unitCost: number;
+}
+
+export interface CreatePurchaseOrderRequest {
+  supplierId: number;
+  expectedDate?: string | null;
+  notes?: string;
+  items: CreatePurchaseOrderItemRequest[];
+}
+
+export interface ReceivePurchaseOrderItemRequest {
+  productId: number;
+  quantity: number;
+}
+
+export interface ReceivePurchaseOrderRequest {
+  items: ReceivePurchaseOrderItemRequest[];
+}
+
+export interface PurchaseOrderItemResponse {
+  id: number;
+  productId: number;
+  sku: string;
+  productName: string;
+  quantityOrdered: number;
+  quantityReceived: number;
+  remainingQuantity: number;
+  unitCost: number;
+  lineTotal: number;
+}
+
+export interface PurchaseOrderSummaryResponse {
+  id: number;
+  poNumber: string;
+  supplierId: number;
+  supplierName: string;
+  status: PurchaseOrderStatus;
+  expectedDate: string | null;
+  itemCount: number;
+  totalCost: number;
+  createdByEmail: string;
+  createdAt: string;
+}
+
+export interface PurchaseOrderResponse {
+  id: number;
+  poNumber: string;
+  supplierId: number;
+  supplierName: string;
+  status: PurchaseOrderStatus;
+  expectedDate: string | null;
+  notes: string | null;
+  totalCost: number;
+  createdById: number;
+  createdByEmail: string;
+  items: PurchaseOrderItemResponse[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ReorderSuggestionResponse {
+  productId: number;
+  sku: string;
+  name: string;
+  categoryId: number;
+  categoryName: string;
+  currentQuantity: number;
+  reorderLevel: number;
+  suggestedOrderQuantity: number;
+  costPrice: number | null;
+}

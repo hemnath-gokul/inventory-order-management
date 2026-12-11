@@ -8,7 +8,11 @@ import { LoginPage } from '../pages/LoginPage';
 import { NewOrderPage } from '../pages/NewOrderPage';
 import { OrderDetailPage } from '../pages/OrderDetailPage';
 import { OrdersPage } from '../pages/OrdersPage';
+import { NewPurchaseOrderPage } from '../pages/NewPurchaseOrderPage';
 import { ProductsPage } from '../pages/ProductsPage';
+import { PurchaseOrderDetailPage } from '../pages/PurchaseOrderDetailPage';
+import { PurchaseOrdersPage } from '../pages/PurchaseOrdersPage';
+import { ReorderSuggestionsPage } from '../pages/ReorderSuggestionsPage';
 import { ReportsPage } from '../pages/ReportsPage';
 import { SuppliersPage } from '../pages/SuppliersPage';
 import { UsersPage } from '../pages/UsersPage';
@@ -28,11 +32,15 @@ export function AppRoutes() {
           <Route path="/inventory" element={<InventoryPage />} />
           <Route path="/products" element={<ProductsPage />} />
           <Route path="/categories" element={<CategoriesPage />} />
+          <Route path="/purchase-orders" element={<PurchaseOrdersPage />} />
+          <Route path="/purchase-orders/:id" element={<PurchaseOrderDetailPage />} />
+          <Route path="/reorder-suggestions" element={<ReorderSuggestionsPage />} />
           <Route path="/suppliers" element={<SuppliersPage />} />
           <Route path="/customers" element={<CustomersPage />} />
           <Route path="/reports" element={<ReportsPage />} />
           <Route element={<RoleRoute allowedRoles={['ROLE_ADMIN']} />}>
             <Route path="/users" element={<UsersPage />} />
+            <Route path="/purchase-orders/new" element={<NewPurchaseOrderPage />} />
           </Route>
         </Route>
       </Route>
