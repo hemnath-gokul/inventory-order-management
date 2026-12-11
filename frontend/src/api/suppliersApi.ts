@@ -1,5 +1,11 @@
 import { axiosClient } from './axiosClient';
-import type { ListQueryParams, PageResponse, SupplierRequest, SupplierResponse } from './types';
+import type {
+  ListQueryParams,
+  PageResponse,
+  ReorderSuggestionResponse,
+  SupplierRequest,
+  SupplierResponse,
+} from './types';
 
 export const suppliersApi = {
   async list(params: ListQueryParams): Promise<PageResponse<SupplierResponse>> {
@@ -19,5 +25,10 @@ export const suppliersApi = {
 
   async remove(id: number): Promise<void> {
     await axiosClient.delete(`/api/suppliers/${id}`);
+  },
+
+  async getReorderSuggestions(id: number): Promise<ReorderSuggestionResponse[]> {
+    const { data } = await axiosClient.get<ReorderSuggestionResponse[]>(`/api/suppliers/${id}/reorder-suggestions`);
+    return data;
   },
 };

@@ -14,6 +14,7 @@ import {
   Tooltip,
   Typography,
 } from '@mui/material';
+import AddShoppingCartOutlinedIcon from '@mui/icons-material/AddShoppingCartOutlined';
 import AssessmentOutlinedIcon from '@mui/icons-material/AssessmentOutlined';
 import CategoryOutlinedIcon from '@mui/icons-material/CategoryOutlined';
 import ContactPageOutlinedIcon from '@mui/icons-material/ContactPageOutlined';
@@ -24,6 +25,7 @@ import LogoutOutlinedIcon from '@mui/icons-material/LogoutOutlined';
 import MenuIcon from '@mui/icons-material/Menu';
 import PeopleOutlineIcon from '@mui/icons-material/PeopleOutline';
 import PointOfSaleOutlinedIcon from '@mui/icons-material/PointOfSaleOutlined';
+import PlaylistAddCheckOutlinedIcon from '@mui/icons-material/PlaylistAddCheckOutlined';
 import ReceiptLongOutlinedIcon from '@mui/icons-material/ReceiptLongOutlined';
 import WarehouseOutlinedIcon from '@mui/icons-material/WarehouseOutlined';
 import { Link as RouterLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
@@ -49,6 +51,16 @@ const NAV_ITEMS: NavItem[] = [
   { label: 'Inventory', to: '/inventory', icon: <WarehouseOutlinedIcon fontSize="small" /> },
   { label: 'Products', to: '/products', icon: <Inventory2OutlinedIcon fontSize="small" /> },
   { label: 'Categories', to: '/categories', icon: <CategoryOutlinedIcon fontSize="small" /> },
+  {
+    label: 'Purchase Orders',
+    to: '/purchase-orders',
+    icon: <AddShoppingCartOutlinedIcon fontSize="small" />,
+  },
+  {
+    label: 'Reorder Suggestions',
+    to: '/reorder-suggestions',
+    icon: <PlaylistAddCheckOutlinedIcon fontSize="small" />,
+  },
   { label: 'Suppliers', to: '/suppliers', icon: <LocalShippingOutlinedIcon fontSize="small" /> },
   { label: 'Customers', to: '/customers', icon: <ContactPageOutlinedIcon fontSize="small" /> },
   { label: 'Reports', to: '/reports', icon: <AssessmentOutlinedIcon fontSize="small" /> },
