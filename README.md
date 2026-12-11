@@ -31,7 +31,7 @@ Full-stack inventory ledger, POS order fulfillment, low-stock alerting, and anal
 
 ## Key Features
 
-- **Role-Based JWT Authentication & Security:** Stateless Bearer JWT login (`/api/auth/login`) with `ROLE_ADMIN` and `ROLE_EMPLOYEE` access control, in-memory login rate limiting (`429` after repeated failures), security headers, request correlation (`X-Request-Id`), and `Pageable` sort allowlists.
+- **Role-Based JWT Authentication & Security:** Stateless Bearer JWT login (`/api/auth/login`) with `ROLE_ADMIN` and `ROLE_EMPLOYEE` access control, MySQL-backed login rate limiting (`429` after repeated failures, persists across restarts), security headers, request correlation (`X-Request-Id`), and `Pageable` sort allowlists.
 - **Catalog & User Management:** Full CRUD with server-side pagination, search, filtering, and soft deletes for Categories, Suppliers, Products, and Customers, plus Admin user provisioning and password resets.
 - **Transactional Inventory Ledger:** All stock mutations go through `InventoryService` (`receiveStock`, `adjustStock`, `removeStock`) recording immutable `stock_movements` entries and defending against concurrent races via `@Version` optimistic locking and pessimistic row locks (`FOR UPDATE`).
 - **Automated Low-Stock Notifications:** Dropping at or below `reorder_level` triggers a deduplicated `LOW_STOCK` notification (re-armed when restocked above threshold), polled by the frontend notification bell.

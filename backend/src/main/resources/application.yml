@@ -57,6 +57,7 @@ app:
       max-attempts: 5
       window-seconds: 900
       lock-seconds: 900
+      cleanup-interval-ms: 3600000
   inventory:
     low-stock-job:
       enabled: true
