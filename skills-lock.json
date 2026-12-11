@@ -1,0 +1,40 @@
+{
+  "skills": {
+    "frontend-design": {
+      "commit": "c82f95bc9d46711013adb11f692bcd915f559ce0",
+      "computedHash": "83485963700bcf11d5bf78118facb301676b69d918fee2e45a95e7f1a2840f6c",
+      "skillPath": "skills/frontend-design/SKILL.md",
+      "source": "anthropics/skills",
+      "sourceType": "github"
+    },
+    "java-jpa-hibernate": {
+      "commit": "51aa571c25436e667618e27b8ac8c1d500d62aa2",
+      "computedHash": "4700f8a1a64f3330d94feb3d6be17a90819bc9bda28acc934c477cb87e035102",
+      "skillPath": "skills/java-jpa-hibernate/SKILL.md",
+      "source": "pluginagentmarketplace/custom-plugin-java",
+      "sourceType": "github"
+    },
+    "java-spring-boot": {
+      "commit": "51aa571c25436e667618e27b8ac8c1d500d62aa2",
+      "computedHash": "a78cd8bf5dd8d3845d99bbdd2d823e2ff6035cb206570da0bf542e7c1755830e",
+      "skillPath": "skills/java-spring-boot/SKILL.md",
+      "source": "pluginagentmarketplace/custom-plugin-java",
+      "sourceType": "github"
+    },
+    "java-testing": {
+      "commit": "51aa571c25436e667618e27b8ac8c1d500d62aa2",
+      "computedHash": "31ce264f7a224e230153080034692c4940e2ebe57febdf9b71e0a96cc9f47659",
+      "skillPath": "skills/java-testing/SKILL.md",
+      "source": "pluginagentmarketplace/custom-plugin-java",
+      "sourceType": "github"
+    },
+    "web-design-guidelines": {
+      "commit": "18e8440f8e9eebe072fe1617bf19af957e942a97",
+      "computedHash": "5994e4cfd86144903d2ba750f862b9e36af15e3297aac983679e347b99f6cb71",
+      "skillPath": "skills/web-design-guidelines/SKILL.md",
+      "source": "vercel-labs/agent-skills",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}
