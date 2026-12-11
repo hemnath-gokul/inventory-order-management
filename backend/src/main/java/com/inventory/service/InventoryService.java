@@ -38,17 +38,34 @@ public class InventoryService {
 
     @Transactional
     public StockMovementResponse receiveStock(Long productId, int quantity, String reason, String actingUserEmail) {
+        return receiveStock(productId, quantity, reason, DEFAULT_MANUAL_REF, null, actingUserEmail);
+    }
+
+    @Transactional
+    public StockMovementResponse receiveStock(
+            Long productId,
+            int quantity,
+            String reason,
+            String referenceType,
+            Long referenceId,
+            String actingUserEmail) {
         if (quantity <= 0) {
             throw new BadRequestException("Receive quantity must be positive");
         }
-        Product product = findActiveProduct(productId);
+        String resolvedRefType = QueryUtils.trimToNull(referenceType);
+        String finalRefType = resolvedRefType != null ? resolvedRefType : DEFAULT_MANUAL_REF;
+
+        // Order cancellations must restore stock even if the product was later soft-deleted.
+        Product product = "ORDER".equals(finalRefType)
+                ? findProductById(productId)
+                : findActiveProduct(productId);
         User actor = findUserByEmail(actingUserEmail);
         int before = currentQuantity(product);
         int after = before + quantity;
 
         return applyQuantityChange(
                 product, MovementType.IN, quantity, before, after,
-                QueryUtils.trimToNull(reason), DEFAULT_MANUAL_REF, null, actor);
+                QueryUtils.trimToNull(reason), finalRefType, referenceId, actor);
     }
 
     @Transactional
@@ -186,9 +203,13 @@ public class InventoryService {
         return inventoryMapper.toStockMovementResponse(stockMovementRepository.save(movement));
     }
 
-    private Product findActiveProduct(Long productId) {
-        Product product = productRepository.findWithDetailsById(productId)
+    private Product findProductById(Long productId) {
+        return productRepository.findWithDetailsById(productId)
                 .orElseThrow(() -> new ResourceNotFoundException("Product", "id", productId));
+    }
+
+    private Product findActiveProduct(Long productId) {
+        Product product = findProductById(productId);
         if (!Boolean.TRUE.equals(product.getActive())) {
             throw new BadRequestException("Product with id '" + productId + "' is inactive");
         }
