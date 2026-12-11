@@ -1,76 +1,210 @@
-# Inventory & Order Management System
+# StockLedger — Inventory & Order Management System
 
-A full-stack portfolio project built phase by phase with Spring Boot 3, MySQL 8, Flyway, and React.
+[![CI](https://github.com/hemnath-gokul/inventory-order-management/actions/workflows/ci.yml/badge.svg)](https://github.com/hemnath-gokul/inventory-order-management/actions/workflows/ci.yml)
 
-## Tech Stack (Phase 1)
+Full-stack inventory ledger, POS order fulfillment, low-stock alerting, and analytics platform built with **Java 21 / Spring Boot 3.4**, **MySQL 8 + Flyway**, and **React 18 + TypeScript + Material UI + Recharts**.
 
-- **Java 21** & **Spring Boot 3.4**
-- **Maven** (with Maven Wrapper)
-- **MySQL 8** & **Spring Data JPA (Hibernate)**
-- **Flyway** for schema migrations
-- **Lombok** & **Bean Validation**
-- **springdoc-openapi** (Swagger UI)
+---
 
-## Prerequisites
+## Screenshots
 
-- Java 21 JDK
-- Docker & Docker Compose
+| Dashboard & Analytics (`ADMIN`) | POS Order Creation |
+| :---: | :---: |
+| ![Dashboard](docs/screenshots/dashboard.png) | ![POS New Order](docs/screenshots/new-order-pos.png) |
 
-## Getting Started
+<details>
+<summary>Printable Order Detail & Invoice View</summary>
 
-### 1. Configure Environment Variables (Optional for Local Dev)
+![Order Detail & Invoice](docs/screenshots/order-detail.png)
 
-Copy `.env.example` to `.env` if you want to customize local database credentials:
+</details>
 
-```bash
-cp .env.example .env
+---
+
+## Key Features
+
+- **Role-Based JWT Authentication & Security:** Stateless Bearer JWT login (`/api/auth/login`) with `ROLE_ADMIN` and `ROLE_EMPLOYEE` access control, in-memory login rate limiting (`429` after repeated failures), security headers, request correlation (`X-Request-Id`), and `Pageable` sort allowlists.
+- **Catalog & User Management:** Full CRUD with server-side pagination, search, filtering, and soft deletes for Categories, Suppliers, Products, and Customers, plus Admin user provisioning and password resets.
+- **Transactional Inventory Ledger:** All stock mutations go through `InventoryService` (`receiveStock`, `adjustStock`, `removeStock`) recording immutable `stock_movements` entries and defending against concurrent races via `@Version` optimistic locking and pessimistic row locks (`FOR UPDATE`).
+- **Automated Low-Stock Notifications:** Dropping at or below `reorder_level` triggers a deduplicated `LOW_STOCK` notification (re-armed when restocked above threshold), polled by the frontend notification bell.
+- **POS Order Lifecycle & Purchase Orders:** Cart checkout with server-side subtotal/discount/tax/total computation, immutable item price & cost snapshots, order completion/cancellation (restoring stock on cancel), printable invoices, and partial/full supplier purchase-order receiving.
+- **Dashboard & Reports (`ADMIN`):** KPI summary cards, Recharts visualizations (`Sales Over Time`, `Top Products`, `Sales by Category`), low-stock watchlist, inventory valuation, and CSV exports (`sales-report.csv`, `inventory-valuation.csv`), hiding cost/profit figures from employees.
+
+---
+
+## Architecture
+
+```mermaid
+flowchart LR
+    Browser["Browser (React 18 + MUI + Recharts)"]
+    Nginx["Frontend Container (Nginx :3000 -> :80)"]
+    Filter["RequestIdFilter -> CORS & Security Headers -> LoginRateLimiter & JwtAuthFilter"]
+    Controller["REST Controllers (/api/**)"]
+    Service["Transactional Services + JaCoCo Verified Logic"]
+    Repo["Spring Data JPA / Hibernate (validate)"]
+    DB[("MySQL 8.0 + Flyway V1–V7")]
+
+    Browser --> Nginx
+    Nginx -->|"/api/* proxy"| Filter
+    Filter --> Controller
+    Controller --> Service
+    Service --> Repo
+    Repo --> DB
 ```
 
-The `dev` profile falls back to the default credentials in `.env.example`, so local startup works out of the box.
+---
 
-### 2. Start MySQL via Docker Compose
+## Database Schema (ER Diagram)
 
-From the repository root:
-
-```bash
-docker compose up -d
+```mermaid
+erDiagram
+    roles ||--o{ users : grants
+    categories ||--o{ products : groups
+    suppliers ||--o{ products : supplies
+    suppliers ||--o{ purchase_orders : fulfills
+    users ||--o{ orders : creates
+    users ||--o{ stock_movements : records
+    users ||--o{ purchase_orders : creates
+    customers ||--o{ orders : places
+    products ||--o{ stock_movements : tracks
+    products ||--o{ notifications : alerts
+    orders ||--|{ order_items : contains
+    products ||--o{ order_items : referenced_by
+    purchase_orders ||--|{ purchase_order_items : contains
+    products ||--o{ purchase_order_items : ordered_in
 ```
 
-Verify the MySQL container is healthy (exposed on host port `3307` by default via `DB_PORT` so it does not conflict with a local MySQL installation on `3306`):
+---
+
+## Tech Stack
+
+| Layer | Technologies |
+| --- | --- |
+| **Backend** | Java 21, Spring Boot 3.4, Spring Security (JJWT 0.12), Spring Data JPA (Hibernate), Bean Validation, Lombok, Actuator, springdoc-openapi |
+| **Database** | MySQL 8.0, Flyway (`V1`–`V7` migrations, `ddl-auto=validate`) |
+| **Frontend** | React 18, TypeScript, Vite, React Router, Axios, TanStack Query, Material UI v6, React Hook Form + Zod, Recharts |
+| **Testing & CI** | JUnit 5, Mockito, Testcontainers (MySQL 8), JaCoCo (`>= 70%` service coverage), Vitest + React Testing Library, GitHub Actions |
+| **Containers** | Multi-stage Dockerfiles (`eclipse-temurin:21-jre-alpine`, `nginx:1.27-alpine`), Docker Compose |
+
+---
+
+## Quick Start
+
+### Option A: One-Command Full Stack (Docker Compose)
+Works immediately on a fresh clone (uses safe `dev` defaults if `.env` is omitted):
 
 ```bash
-docker compose ps
+docker compose up --build
 ```
 
-### 3. Build & Verify Backend
-
-From the `backend` directory:
-
-```bash
-# macOS / Linux / Git Bash
-./mvnw clean verify
-
-# Windows PowerShell / CMD
-.\mvnw.cmd clean verify
-```
-
-### 4. Run the Backend
-
-From the `backend` directory:
-
-```bash
-# macOS / Linux / Git Bash
-./mvnw spring-boot:run
-
-# Windows PowerShell / CMD
-.\mvnw.cmd spring-boot:run
-```
-
-On startup, Flyway applies `V1__baseline.sql` and Hibernate validates the schema against the JPA entities.
-
-## Endpoints & API Docs
-
-- **Health Check:** `GET http://localhost:8080/api/health`
-- **Actuator Health:** `GET http://localhost:8080/actuator/health`
+- **Frontend (Nginx):** http://localhost:3000
+- **Backend API:** http://localhost:8080
 - **Swagger UI:** http://localhost:8080/swagger-ui/index.html
-- **OpenAPI JSON:** http://localhost:8080/v3/api-docs
+- **Actuator Health:** http://localhost:8080/actuator/health
+
+Stop and clean up containers:
+```bash
+docker compose down
+```
+
+### Option B: Local Development (Hot Reload)
+
+1. **Copy environment template (optional for dev):**
+   ```bash
+   cp .env.example .env
+   ```
+2. **Start MySQL container:**
+   ```bash
+   docker compose up -d mysql
+   ```
+3. **Run Backend (Maven):**
+   ```bash
+   # macOS / Linux
+   cd backend && ./mvnw spring-boot:run
+
+   # Windows PowerShell
+   cd backend; .\mvnw.cmd spring-boot:run
+   ```
+4. **Run Frontend (Vite):**
+   ```bash
+   cd frontend
+   cp .env.example .env
+   npm install
+   npm run dev
+   ```
+   Open http://localhost:5173.
+
+---
+
+## Environment Variables
+
+| Variable | Default (`dev` / Compose) | Required in `prod` | Description |
+| --- | --- | --- | --- |
+| `SPRING_PROFILES_ACTIVE` | `dev` | Yes (`prod`) | Active Spring Boot profile (`dev` enables DataSeeder & Swagger). |
+| `DB_URL` | `jdbc:mysql://localhost:3307/inventory_db?...` (Compose overrides to `mysql:3306`) | Yes | JDBC connection string for MySQL 8. |
+| `DB_USERNAME` | `inventory_user` | Yes | MySQL application username. |
+| `DB_PASSWORD` | `inventory_password` | Yes | MySQL application password. |
+| `JWT_SECRET` | Dev-only placeholder | **Yes** | 32+ byte HMAC key; dev placeholder is rejected in `prod`. |
+| `JWT_EXPIRATION_MS` | `86400000` (24h) | No | JWT expiration lifetime in milliseconds. |
+| `ADMIN_EMAIL` | `admin@inventory.local` | **Yes** | Seeded initial admin user email on empty DB. |
+| `ADMIN_PASSWORD` | `Admin1234` | **Yes** | Initial admin password (min 8 chars, letter + digit). |
+| `CORS_ALLOWED_ORIGINS` | `http://localhost:3000,http://localhost:5173` | **Yes** | Comma-separated allowed browser origins (`*` disallowed). |
+| `SWAGGER_ENABLED` | `true` (`false` in `prod`) | No | Enables `/swagger-ui` and `/v3/api-docs`. |
+| `VITE_API_BASE_URL` | `http://localhost:8080` (`""` in Docker Nginx) | Yes (Vercel) | Frontend API base URL. |
+
+---
+
+## Demo Credentials (`dev` Profile Only)
+
+On first startup with `SPRING_PROFILES_ACTIVE=dev`, `AdminInitializer` creates the initial admin user and `DataSeeder` populates 5 categories, 6 suppliers, 40 products, 15 customers, and 150 historical orders over the last 90 days:
+
+- **Admin:** `admin@inventory.local` / `Admin1234`
+- **Employee:** Create via **Users** UI (`ADMIN` only) or `POST /api/users`.
+
+> [!WARNING]
+> Demo seeding is annotated with `@Profile("dev")` and never runs in `prod`. Never reuse dev passwords or `JWT_SECRET` in production environments.
+
+---
+
+## API Overview & Tooling
+
+- **Interactive Swagger UI (dev):** http://localhost:8080/swagger-ui/index.html
+- **OpenAPI Spec (dev):** http://localhost:8080/v3/api-docs
+- **Postman Collection & Environment:** Import [inventory-order-management.postman_collection.json](docs/postman/inventory-order-management.postman_collection.json) and [inventory-local.postman_environment.json](docs/postman/inventory-local.postman_environment.json) into Postman (`Login` auto-populates `{{jwtToken}}`).
+- **Deployment Guide:** See [docs/deployment.md](docs/deployment.md) for Render/Railway + Managed MySQL and Vercel instructions.
+
+### Resource Endpoints Summary
+| Domain | Key Endpoints |
+| --- | --- |
+| Auth & Users | `POST /api/auth/login`, `GET /api/auth/me`, `POST /api/auth/change-password`, `/api/users/**` (`ADMIN`) |
+| Catalog | `/api/categories/**`, `/api/suppliers/**`, `/api/products/**` (`GET`: all authenticated, write: `ADMIN`) |
+| Inventory & Alerts | `POST /api/inventory/receive`, `POST /api/inventory/adjust` (`ADMIN`), `GET /api/inventory`, `GET /api/inventory/{id}/movements`, `/api/notifications/**` |
+| Orders & Customers | `/api/customers/**`, `POST /api/orders`, `GET /api/orders/**`, `PATCH /api/orders/{id}/complete\|cancel` |
+| Purchase Orders | `/api/purchase-orders/**`, `GET /api/suppliers/{id}/reorder-suggestions` |
+| Dashboard & Reports | `GET /api/dashboard/summary`, `/api/reports/low-stock`, `/api/reports/{sales,top-products,sales-by-category,inventory-valuation}` + CSV exports (`ADMIN`) |
+
+---
+
+## Design Decisions & Security Hardening
+
+- **Single Stock Mutation Authority (`InventoryService`) & Deadlock Prevention:** Products expose no direct quantity mutation on `PUT /api/products/{id}`. Multi-item order creation and cancellation acquire pessimistic row locks (`SELECT ... FOR UPDATE`) in **ascending `productId` order** to prevent circular deadlocks under concurrency, backed by `@Version` optimistic locking.
+- **Immutable Financial Snapshots:** `order_items` persists `product_name_snapshot`, `sku_snapshot`, `unit_price`, and `cost_price_snapshot` at checkout time so future price edits never corrupt historical invoices or profit reports.
+- **Soft Deletes & Integrity Guards:** Deactivating categories or suppliers checks for active dependent products (`409 Conflict` if referenced) rather than cascading destructive deletes.
+- **Flyway Schema Ownership:** `spring.jpa.hibernate.ddl-auto=validate` guarantees Hibernate only validates entity mappings against versioned migrations (`V1`–`V7`).
+- **Phase 8 Security & Observability Review Fixes:** Added `CorsProperties` origin allowlist validation, `LoginRateLimiter` (`5` failed attempts / `15m` lock returning `HTTP 429`), explicit HTTP security headers (`nosniff`, `DENY`, `Referrer-Policy`, `Permissions-Policy`), `QueryUtils.sanitizePageable` sort allowlists (blocking arbitrary `?sort=passwordHash` probing), `prod` dev-secret rejection, `SWAGGER_ENABLED=false` in `prod`, `X-Request-Id` correlation in SLF4J MDC + ECS structured prod logs, and Actuator restricted to `/actuator/health` & `/actuator/info`.
+
+---
+
+## Running Verification Suites Locally
+
+```bash
+# Backend: unit tests + Testcontainers MySQL 8 integration tests + JaCoCo 70% service coverage gate
+cd backend
+./mvnw clean verify      # (.\mvnw.cmd clean verify on Windows)
+
+# Frontend: ESLint + Vitest + TypeScript/Vite build
+cd frontend
+npm run lint
+npm test -- --run
+npm run build
+```

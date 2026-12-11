@@ -1,0 +1,140 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router-dom';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { categoriesApi } from '../api/categoriesApi';
+import { customersApi } from '../api/customersApi';
+import { ordersApi } from '../api/ordersApi';
+import { productsApi } from '../api/productsApi';
+import { AuthContext, type AuthContextValue } from '../context/auth-context';
+import { ToastProvider } from '../context/ToastContext';
+import { NewOrderPage } from '../pages/NewOrderPage';
+
+vi.mock('../api/categoriesApi', () => ({
+  categoriesApi: { list: vi.fn() },
+}));
+
+vi.mock('../api/productsApi', () => ({
+  productsApi: { list: vi.fn() },
+}));
+
+vi.mock('../api/customersApi', () => ({
+  customersApi: { list: vi.fn(), create: vi.fn() },
+}));
+
+vi.mock('../api/ordersApi', () => ({
+  ordersApi: { create: vi.fn() },
+}));
+
+function renderNewOrder() {
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+
+  const authValue: AuthContextValue = {
+    user: { id: 1, fullName: 'Staff User', email: 'staff@inventory.local', role: 'ROLE_EMPLOYEE' },
+    token: 'mock-jwt',
+    isAuthenticated: true,
+    isLoading: false,
+    login: vi.fn().mockResolvedValue(undefined),
+    logout: vi.fn(),
+    hasRole: (roles) => roles.includes('ROLE_EMPLOYEE'),
+  };
+
+  return render(
+    <QueryClientProvider client={queryClient}>
+      <AuthContext.Provider value={authValue}>
+        <ToastProvider>
+          <MemoryRouter>
+            <NewOrderPage />
+          </MemoryRouter>
+        </ToastProvider>
+      </AuthContext.Provider>
+    </QueryClientProvider>,
+  );
+}
+
+describe('NewOrderPage', () => {
+  beforeEach(() => {
+    vi.mocked(categoriesApi.list).mockResolvedValue({
+      content: [],
+      page: 0,
+      size: 100,
+      totalElements: 0,
+      totalPages: 0,
+    });
+    vi.mocked(customersApi.list).mockResolvedValue({
+      content: [],
+      page: 0,
+      size: 100,
+      totalElements: 0,
+      totalPages: 0,
+    });
+    vi.mocked(productsApi.list).mockResolvedValue({
+      content: [
+        {
+          id: 5,
+          sku: 'HUB-005',
+          name: 'USB-C Dock',
+          description: null,
+          categoryId: 1,
+          categoryName: 'Accessories',
+          supplierId: null,
+          supplierName: null,
+          unitPrice: 50,
+          costPrice: 25,
+          quantity: 2,
+          reorderLevel: 5,
+          lowStock: true,
+          active: true,
+          version: 0,
+          createdAt: '',
+          updatedAt: '',
+        },
+      ],
+      page: 0,
+      size: 12,
+      totalElements: 1,
+      totalPages: 1,
+    });
+  });
+
+  it('clamps quantity to available stock and keeps cart intact when order submission fails', async () => {
+    const user = userEvent.setup();
+    vi.mocked(ordersApi.create).mockRejectedValue({
+      isAxiosError: true,
+      response: { data: { message: 'Insufficient stock for product USB-C Dock (available: 1, requested: 2)' } },
+    });
+
+    renderNewOrder();
+
+    const addButton = await screen.findByRole('button', { name: 'Add' });
+    await user.click(addButton);
+
+    const increaseBtn = screen.getByRole('button', { name: 'Increase quantity for USB-C Dock' });
+    await user.click(increaseBtn);
+
+    expect(increaseBtn).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Max in cart' })).toBeDisabled();
+
+    await user.click(screen.getByRole('button', { name: 'Place Order' }));
+
+    await waitFor(() => {
+      expect(ordersApi.create).toHaveBeenCalledTimes(1);
+      expect(vi.mocked(ordersApi.create).mock.calls[0][0]).toEqual({
+        customerId: null,
+        items: [{ productId: 5, quantity: 2 }],
+        discount: 0,
+        notes: undefined,
+      });
+    });
+
+    const alerts = await screen.findAllByText(
+      'Insufficient stock for product USB-C Dock (available: 1, requested: 2)',
+    );
+    expect(alerts.length).toBeGreaterThanOrEqual(1);
+    // Cart still holds the item after error so the user can adjust qty
+    expect(screen.getByRole('button', { name: 'Decrease quantity for USB-C Dock' })).toBeInTheDocument();
+  });
+});

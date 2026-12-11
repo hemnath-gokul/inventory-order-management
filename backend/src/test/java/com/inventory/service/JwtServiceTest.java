@@ -8,6 +8,7 @@ import io.jsonwebtoken.ExpiredJwtException;
 import io.jsonwebtoken.JwtException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.mock.env.MockEnvironment;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 
@@ -30,7 +31,7 @@ class JwtServiceTest {
         props.setSecret(TEST_SECRET);
         props.setExpirationMs(60_000L);
 
-        jwtService = new JwtService(props);
+        jwtService = new JwtService(props, new MockEnvironment());
         jwtService.init();
 
         sampleUser = User.builder()
@@ -65,7 +66,7 @@ class JwtServiceTest {
         shortProps.setSecret(TEST_SECRET);
         shortProps.setExpirationMs(1L);
 
-        JwtService shortLivedJwtService = new JwtService(shortProps);
+        JwtService shortLivedJwtService = new JwtService(shortProps, new MockEnvironment());
         shortLivedJwtService.init();
 
         String expiredToken = shortLivedJwtService.generateToken(sampleUser);
@@ -86,5 +87,20 @@ class JwtServiceTest {
         assertThat(jwtService.isTokenValid(tamperedToken, sampleUserDetails)).isFalse();
         assertThatThrownBy(() -> jwtService.extractUsername(tamperedToken))
                 .isInstanceOf(JwtException.class);
+    }
+
+    @Test
+    void init_rejectsDevPlaceholderSecretInProdProfile() {
+        JwtProperties prodProps = new JwtProperties();
+        prodProps.setSecret("dev-only-jwt-secret-key-change-in-production-min-32-chars");
+        prodProps.setExpirationMs(60_000L);
+
+        MockEnvironment prodEnv = new MockEnvironment();
+        prodEnv.setActiveProfiles("prod");
+
+        JwtService prodJwtService = new JwtService(prodProps, prodEnv);
+        assertThatThrownBy(prodJwtService::init)
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("Production JWT_SECRET");
     }
 }

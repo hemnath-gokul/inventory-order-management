@@ -14,6 +14,7 @@ import com.inventory.exception.DuplicateResourceException;
 import com.inventory.exception.ResourceNotFoundException;
 import com.inventory.repository.RoleRepository;
 import com.inventory.repository.UserRepository;
+import com.inventory.util.QueryUtils;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -22,10 +23,14 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Locale;
+import java.util.Set;
 
 @Service
 @RequiredArgsConstructor
 public class UserService {
+
+    private static final Set<String> ALLOWED_SORT_FIELDS = Set.of(
+            "id", "fullName", "email", "enabled", "createdAt", "updatedAt");
 
     private final UserRepository userRepository;
     private final RoleRepository roleRepository;
@@ -53,8 +58,9 @@ public class UserService {
 
     @Transactional(readOnly = true)
     public PageResponse<UserResponse> listUsers(String search, Pageable pageable) {
-        String normalizedSearch = (search == null || search.isBlank()) ? null : search.trim();
-        Page<UserResponse> page = userRepository.searchUsers(normalizedSearch, pageable)
+        String normalizedSearch = QueryUtils.trimToNull(search);
+        Pageable safePageable = QueryUtils.sanitizePageable(pageable, ALLOWED_SORT_FIELDS, "id");
+        Page<UserResponse> page = userRepository.searchUsers(normalizedSearch, safePageable)
                 .map(UserService::toUserResponse);
         return PageResponse.from(page);
     }

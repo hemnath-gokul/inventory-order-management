@@ -1,0 +1,224 @@
+package com.inventory.repository;
+
+import com.inventory.dto.CategorySalesReportResponse;
+import com.inventory.dto.SalesGroupBy;
+import com.inventory.dto.SalesReportRowResponse;
+import com.inventory.dto.TopProductReportResponse;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
+import org.springframework.stereotype.Repository;
+
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.sql.Timestamp;
+import java.time.LocalDateTime;
+import java.util.List;
+
+@Repository
+public class ReportRepository {
+
+    @PersistenceContext
+    private EntityManager entityManager;
+
+    public SalesPeriodAggregate getCompletedSalesAggregate(LocalDateTime from, LocalDateTime toExclusive) {
+        Object[] row = (Object[]) entityManager.createNativeQuery("""
+                SELECT
+                    COUNT(o.id),
+                    COALESCE(SUM(o.total), 0.00),
+                    COALESCE((
+                        SELECT SUM(oi.cost_price_snapshot * oi.quantity)
+                        FROM order_items oi
+                        JOIN orders o2 ON o2.id = oi.order_id
+                        WHERE o2.status = 'COMPLETED'
+                          AND o2.created_at >= :fromDt
+                          AND o2.created_at < :toDt
+                    ), 0.00)
+                FROM orders o
+                WHERE o.status = 'COMPLETED'
+                  AND o.created_at >= :fromDt
+                  AND o.created_at < :toDt
+                """)
+                .setParameter("fromDt", Timestamp.valueOf(from))
+                .setParameter("toDt", Timestamp.valueOf(toExclusive))
+                .getSingleResult();
+
+        long count = ((Number) row[0]).longValue();
+        BigDecimal revenue = toMoney(row[1]);
+        BigDecimal cost = toMoney(row[2]);
+        return new SalesPeriodAggregate(count, revenue, cost);
+    }
+
+    public DashboardCountsAggregate getDashboardCounts(LocalDateTime todayStart, LocalDateTime tomorrowStart) {
+        Object[] row = (Object[]) entityManager.createNativeQuery("""
+                SELECT
+                    (SELECT COUNT(*) FROM orders o WHERE o.created_at >= :todayStart AND o.created_at < :tomorrowStart),
+                    (SELECT COUNT(*) FROM orders o WHERE o.status = 'PENDING'),
+                    (SELECT COUNT(*) FROM products p WHERE p.active = true AND p.quantity > 0 AND p.quantity <= p.reorder_level),
+                    (SELECT COUNT(*) FROM products p WHERE p.active = true AND p.quantity <= 0),
+                    (SELECT COALESCE(SUM(p.quantity * COALESCE(p.cost_price, 0.00)), 0.00) FROM products p WHERE p.active = true)
+                """)
+                .setParameter("todayStart", Timestamp.valueOf(todayStart))
+                .setParameter("tomorrowStart", Timestamp.valueOf(tomorrowStart))
+                .getSingleResult();
+
+        return new DashboardCountsAggregate(
+                ((Number) row[0]).longValue(),
+                ((Number) row[1]).longValue(),
+                ((Number) row[2]).longValue(),
+                ((Number) row[3]).longValue(),
+                toMoney(row[4]));
+    }
+
+    @SuppressWarnings("unchecked")
+    public List<SalesReportRowResponse> getSalesReport(
+            LocalDateTime from,
+            LocalDateTime toExclusive,
+            SalesGroupBy groupBy) {
+        String periodExpr = switch (groupBy) {
+            case DAY -> "DATE_FORMAT(o.created_at, '%Y-%m-%d')";
+            case WEEK -> "DATE_FORMAT(o.created_at, '%x-W%v')";
+            case MONTH -> "DATE_FORMAT(o.created_at, '%Y-%m')";
+        };
+
+        String sql = """
+                SELECT
+                    %s AS period_label,
+                    COUNT(o.id) AS order_count,
+                    COALESCE(SUM(o.total), 0.00) AS revenue,
+                    COALESCE(SUM(oc.order_cost), 0.00) AS cost
+                FROM orders o
+                LEFT JOIN (
+                    SELECT oi.order_id, SUM(oi.cost_price_snapshot * oi.quantity) AS order_cost
+                    FROM order_items oi
+                    JOIN orders o2 ON o2.id = oi.order_id
+                    WHERE o2.status = 'COMPLETED'
+                      AND o2.created_at >= :fromDt
+                      AND o2.created_at < :toDt
+                    GROUP BY oi.order_id
+                ) oc ON oc.order_id = o.id
+                WHERE o.status = 'COMPLETED'
+                  AND o.created_at >= :fromDt
+                  AND o.created_at < :toDt
+                GROUP BY period_label
+                ORDER BY period_label ASC
+                """.formatted(periodExpr);
+
+        List<Object[]> rows = entityManager.createNativeQuery(sql)
+                .setParameter("fromDt", Timestamp.valueOf(from))
+                .setParameter("toDt", Timestamp.valueOf(toExclusive))
+                .getResultList();
+
+        return rows.stream().map(row -> {
+            String period = row[0].toString();
+            long orderCount = ((Number) row[1]).longValue();
+            BigDecimal revenue = toMoney(row[2]);
+            BigDecimal cost = toMoney(row[3]);
+            BigDecimal avg = orderCount > 0
+                    ? revenue.divide(BigDecimal.valueOf(orderCount), 2, RoundingMode.HALF_UP)
+                    : BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
+            BigDecimal profit = revenue.subtract(cost).setScale(2, RoundingMode.HALF_UP);
+            return new SalesReportRowResponse(period, orderCount, revenue, avg, cost, profit);
+        }).toList();
+    }
+
+    @SuppressWarnings("unchecked")
+    public List<TopProductReportResponse> getTopProducts(LocalDateTime from, LocalDateTime toExclusive, int limit) {
+        List<Object[]> rows = entityManager.createNativeQuery("""
+                SELECT
+                    p.id,
+                    p.sku,
+                    p.name,
+                    c.name,
+                    COALESCE(SUM(oi.quantity), 0) AS units_sold,
+                    COALESCE(SUM(oi.line_total), 0.00) AS revenue,
+                    COALESCE(SUM(oi.cost_price_snapshot * oi.quantity), 0.00) AS cost
+                FROM order_items oi
+                JOIN orders o ON o.id = oi.order_id
+                JOIN products p ON p.id = oi.product_id
+                JOIN categories c ON c.id = p.category_id
+                WHERE o.status = 'COMPLETED'
+                  AND o.created_at >= :fromDt
+                  AND o.created_at < :toDt
+                GROUP BY p.id, p.sku, p.name, c.name
+                ORDER BY revenue DESC, units_sold DESC
+                """)
+                .setParameter("fromDt", Timestamp.valueOf(from))
+                .setParameter("toDt", Timestamp.valueOf(toExclusive))
+                .setMaxResults(limit)
+                .getResultList();
+
+        return rows.stream().map(row -> {
+            BigDecimal revenue = toMoney(row[5]);
+            BigDecimal cost = toMoney(row[6]);
+            return new TopProductReportResponse(
+                    ((Number) row[0]).longValue(),
+                    row[1].toString(),
+                    row[2].toString(),
+                    row[3].toString(),
+                    ((Number) row[4]).longValue(),
+                    revenue,
+                    cost,
+                    revenue.subtract(cost).setScale(2, RoundingMode.HALF_UP));
+        }).toList();
+    }
+
+    @SuppressWarnings("unchecked")
+    public List<CategorySalesReportResponse> getSalesByCategory(LocalDateTime from, LocalDateTime toExclusive) {
+        List<Object[]> rows = entityManager.createNativeQuery("""
+                SELECT
+                    c.id,
+                    c.name,
+                    COALESCE(SUM(oi.quantity), 0) AS units_sold,
+                    COUNT(DISTINCT o.id) AS order_count,
+                    COALESCE(SUM(oi.line_total), 0.00) AS revenue,
+                    COALESCE(SUM(oi.cost_price_snapshot * oi.quantity), 0.00) AS cost
+                FROM order_items oi
+                JOIN orders o ON o.id = oi.order_id
+                JOIN products p ON p.id = oi.product_id
+                JOIN categories c ON c.id = p.category_id
+                WHERE o.status = 'COMPLETED'
+                  AND o.created_at >= :fromDt
+                  AND o.created_at < :toDt
+                GROUP BY c.id, c.name
+                ORDER BY revenue DESC
+                """)
+                .setParameter("fromDt", Timestamp.valueOf(from))
+                .setParameter("toDt", Timestamp.valueOf(toExclusive))
+                .getResultList();
+
+        return rows.stream().map(row -> {
+            BigDecimal revenue = toMoney(row[4]);
+            BigDecimal cost = toMoney(row[5]);
+            return new CategorySalesReportResponse(
+                    ((Number) row[0]).longValue(),
+                    row[1].toString(),
+                    ((Number) row[2]).longValue(),
+                    ((Number) row[3]).longValue(),
+                    revenue,
+                    cost,
+                    revenue.subtract(cost).setScale(2, RoundingMode.HALF_UP));
+        }).toList();
+    }
+
+    private BigDecimal toMoney(Object value) {
+        if (value == null) {
+            return BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
+        }
+        if (value instanceof BigDecimal bd) {
+            return bd.setScale(2, RoundingMode.HALF_UP);
+        }
+        return new BigDecimal(value.toString()).setScale(2, RoundingMode.HALF_UP);
+    }
+
+    public record SalesPeriodAggregate(long orderCount, BigDecimal revenue, BigDecimal cost) {
+    }
+
+    public record DashboardCountsAggregate(
+            long ordersToday,
+            long pendingOrders,
+            long lowStockCount,
+            long outOfStockCount,
+            BigDecimal totalInventoryValue
+    ) {
+    }
+}
