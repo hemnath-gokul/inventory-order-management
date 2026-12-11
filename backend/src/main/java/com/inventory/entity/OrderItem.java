@@ -47,6 +47,10 @@ public class OrderItem {
     @Column(name = "unit_price", nullable = false, precision = 12, scale = 2)
     private BigDecimal unitPrice;
 
+    @Builder.Default
+    @Column(name = "cost_price_snapshot", nullable = false, precision = 12, scale = 2)
+    private BigDecimal costPriceSnapshot = BigDecimal.ZERO;
+
     @Column(name = "quantity", nullable = false)
     private Integer quantity;
 

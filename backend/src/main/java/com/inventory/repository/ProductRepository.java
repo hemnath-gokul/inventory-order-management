@@ -118,4 +118,41 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
             ORDER BY (p.reorderLevel - p.quantity) DESC, p.name ASC
             """)
     List<Product> findLowStockProductsBySupplier(@Param("supplierId") Long supplierId);
+
+    @Query(
+            value = """
+                    SELECT p FROM Product p
+                    JOIN FETCH p.category
+                    LEFT JOIN FETCH p.supplier
+                    WHERE p.active = true
+                      AND p.quantity <= p.reorderLevel
+                    """,
+            countQuery = """
+                    SELECT COUNT(p) FROM Product p
+                    WHERE p.active = true
+                      AND p.quantity <= p.reorderLevel
+                    """
+    )
+    Page<Product> findLowStockProducts(Pageable pageable);
+
+    @Query(
+            value = """
+                    SELECT p FROM Product p
+                    JOIN FETCH p.category
+                    WHERE p.active = true
+                    """,
+            countQuery = """
+                    SELECT COUNT(p) FROM Product p
+                    WHERE p.active = true
+                    """
+    )
+    Page<Product> findActiveProductsForValuation(Pageable pageable);
+
+    @Query("""
+            SELECT p FROM Product p
+            JOIN FETCH p.category
+            WHERE p.active = true
+            ORDER BY p.name ASC
+            """)
+    List<Product> findAllActiveForValuationExport();
 }
