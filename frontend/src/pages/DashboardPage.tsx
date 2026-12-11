@@ -20,7 +20,7 @@ import {
   Typography,
 } from '@mui/material';
 import AccountBalanceWalletOutlinedIcon from '@mui/icons-material/AccountBalanceWalletOutlined';
-import AttachMoneyIcon from '@mui/icons-material/AttachMoney';
+import CurrencyRupeeIcon from '@mui/icons-material/CurrencyRupee';
 import PointOfSaleOutlinedIcon from '@mui/icons-material/PointOfSaleOutlined';
 import ReceiptLongOutlinedIcon from '@mui/icons-material/ReceiptLongOutlined';
 import TrendingUpIcon from '@mui/icons-material/TrendingUp';
@@ -47,9 +47,10 @@ import { EmptyState } from '../components/EmptyState';
 import { ErrorState } from '../components/ErrorState';
 import { LoadingState } from '../components/LoadingState';
 import { PageHeader } from '../components/PageHeader';
+import { SampleDataBanner } from '../components/SampleDataBanner';
 import { useAuth } from '../hooks/useAuth';
 import { extractErrorMessage } from '../utils/errorUtils';
-import { daysAgoDateParam, formatCurrency, formatInteger } from '../utils/formatters';
+import { daysAgoDateParam, formatCurrency, formatCurrencyCompact, formatInteger } from '../utils/formatters';
 import { MONO_FONT_FAMILY } from '../utils/theme';
 
 const PIE_COLORS = ['#0F4C81', '#0D9488', '#2563EB', '#D97706', '#6366F1', '#15803D'];
@@ -152,6 +153,8 @@ export function DashboardPage() {
         }
       />
 
+      {isAdmin ? <SampleDataBanner /> : null}
+
       {summaryQuery.isLoading ? (
         <LoadingState variant="cards" rows={isAdmin ? 5 : 4} />
       ) : summaryQuery.error ? (
@@ -167,7 +170,7 @@ export function DashboardPage() {
                   ? `Profit: ${formatCurrency(summary.todayProfit)}`
                   : 'Completed orders today'
               }
-              icon={<AttachMoneyIcon fontSize="small" />}
+              icon={<CurrencyRupeeIcon fontSize="small" />}
             />
           </Grid2>
           <Grid2 size={{ xs: 12, sm: 6, lg: isAdmin ? 2.4 : 3 }}>
@@ -288,7 +291,7 @@ export function DashboardPage() {
                         </defs>
                         <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
                         <XAxis dataKey="period" tick={{ fontSize: 12 }} />
-                        <YAxis tick={{ fontSize: 12 }} tickFormatter={(v) => `$${v}`} />
+                        <YAxis tick={{ fontSize: 12 }} tickFormatter={(v) => formatCurrencyCompact(Number(v))} />
                         <RechartsTooltip
                           formatter={(val, name) => [
                             formatCurrency(Number(val ?? 0)),
@@ -342,7 +345,7 @@ export function DashboardPage() {
                         margin={{ top: 5, right: 20, left: 10, bottom: 5 }}
                       >
                         <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
-                        <XAxis type="number" tick={{ fontSize: 12 }} tickFormatter={(v) => `$${v}`} />
+                        <XAxis type="number" tick={{ fontSize: 12 }} tickFormatter={(v) => formatCurrencyCompact(Number(v))} />
                         <YAxis type="category" dataKey="name" width={140} tick={{ fontSize: 11 }} />
                         <RechartsTooltip
                           formatter={(val) => [formatCurrency(Number(val ?? 0)), 'Revenue']}
