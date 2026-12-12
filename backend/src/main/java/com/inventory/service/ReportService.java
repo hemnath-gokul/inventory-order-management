@@ -1,5 +1,6 @@
 package com.inventory.service;
 
+import com.inventory.config.BusinessClock;
 import com.inventory.dto.CategorySalesReportResponse;
 import com.inventory.dto.DashboardSummaryResponse;
 import com.inventory.dto.InventoryValuationResponse;
@@ -41,13 +42,15 @@ public class ReportService {
 
     private final ReportRepository reportRepository;
     private final ProductRepository productRepository;
+    private final BusinessClock businessClock;
 
     @Transactional(readOnly = true)
     public DashboardSummaryResponse getDashboardSummary(boolean isAdmin) {
-        LocalDate today = LocalDate.now();
-        LocalDateTime todayStart = today.atStartOfDay();
-        LocalDateTime tomorrowStart = today.plusDays(1).atStartOfDay();
-        LocalDateTime monthStart = today.withDayOfMonth(1).atStartOfDay();
+        // "Today" and "this month" follow the business time zone; stored timestamps are UTC.
+        LocalDate today = businessClock.today();
+        LocalDateTime todayStart = businessClock.startOfDayUtc(today);
+        LocalDateTime tomorrowStart = businessClock.startOfDayUtc(today.plusDays(1));
+        LocalDateTime monthStart = businessClock.startOfDayUtc(today.withDayOfMonth(1));
 
         var todaySales = reportRepository.getCompletedSalesAggregate(todayStart, tomorrowStart);
         var monthSales = reportRepository.getCompletedSalesAggregate(monthStart, tomorrowStart);

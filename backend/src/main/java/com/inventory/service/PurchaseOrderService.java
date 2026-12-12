@@ -1,5 +1,6 @@
 package com.inventory.service;
 
+import com.inventory.config.BusinessClock;
 import com.inventory.dto.CreatePurchaseOrderItemRequest;
 import com.inventory.dto.CreatePurchaseOrderRequest;
 import com.inventory.dto.PageResponse;
@@ -30,7 +31,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.RoundingMode;
-import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.Comparator;
@@ -57,6 +57,7 @@ public class PurchaseOrderService {
     private final UserRepository userRepository;
     private final InventoryService inventoryService;
     private final PurchaseOrderMapper purchaseOrderMapper;
+    private final BusinessClock businessClock;
 
     @Transactional
     public PurchaseOrderResponse createPurchaseOrder(CreatePurchaseOrderRequest request, String actingUserEmail) {
@@ -108,7 +109,8 @@ public class PurchaseOrderService {
         }
 
         PurchaseOrder savedPo = purchaseOrderRepository.save(po);
-        String poNumber = String.format("PO-%s-%04d", LocalDate.now().format(PO_DATE_FORMAT), savedPo.getId());
+        String poNumber = String.format(
+                "PO-%s-%04d", businessClock.today().format(PO_DATE_FORMAT), savedPo.getId());
         savedPo.setPoNumber(poNumber);
         savedPo = purchaseOrderRepository.saveAndFlush(savedPo);
 

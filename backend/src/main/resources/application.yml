@@ -49,6 +49,8 @@ springdoc:
     path: /swagger-ui.html
 
 app:
+  # Calendar used for the dashboard's "today" and dates in document numbers.
+  business-time-zone: ${BUSINESS_TIME_ZONE:Asia/Kolkata}
   cors:
     allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173,http://localhost:3000}
   security:
