@@ -1,5 +1,8 @@
 package com.inventory.service;
 
+import com.inventory.config.BusinessClock;
+import com.inventory.dto.CreatePurchaseOrderItemRequest;
+import com.inventory.dto.CreatePurchaseOrderRequest;
 import com.inventory.dto.PurchaseOrderResponse;
 import com.inventory.dto.ReceivePurchaseOrderItemRequest;
 import com.inventory.dto.ReceivePurchaseOrderRequest;
@@ -26,6 +29,10 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.math.BigDecimal;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
 
@@ -70,7 +77,8 @@ class PurchaseOrderServiceTest {
                 productRepository,
                 userRepository,
                 inventoryService,
-                new PurchaseOrderMapper());
+                new PurchaseOrderMapper(),
+                new BusinessClock(Clock.systemUTC(), ZoneId.of("Asia/Kolkata")));
 
         Supplier supplier = Supplier.builder().id(1L).name("Acme Supply").active(true).build();
         User actor = User.builder()
@@ -162,5 +170,39 @@ class PurchaseOrderServiceTest {
                 new ReceivePurchaseOrderRequest(List.of(new ReceivePurchaseOrderItemRequest(10L, 1))),
                 "admin@inventory.local"))
                 .isInstanceOf(ConflictException.class);
+    }
+
+    @Test
+    void createPurchaseOrder_datesPoNumberInIndiaTime() {
+        // 12 Dec 2026, 01:00 IST is still 11 Dec 19:30 UTC: the PO number must carry 12 Dec.
+        Clock clock = Clock.fixed(Instant.parse("2026-12-11T19:30:00Z"), ZoneOffset.UTC);
+        PurchaseOrderService service = new PurchaseOrderService(
+                purchaseOrderRepository,
+                supplierRepository,
+                productRepository,
+                userRepository,
+                inventoryService,
+                new PurchaseOrderMapper(),
+                new BusinessClock(clock, ZoneId.of("Asia/Kolkata")));
+
+        User actor = orderedPo.getCreatedBy();
+        Supplier supplier = orderedPo.getSupplier();
+        Product product = itemA.getProduct();
+        when(userRepository.findByEmailIgnoreCase("admin@inventory.local")).thenReturn(Optional.of(actor));
+        when(supplierRepository.findById(1L)).thenReturn(Optional.of(supplier));
+        when(productRepository.findAllById(List.of(10L))).thenReturn(List.of(product));
+        when(purchaseOrderRepository.save(any(PurchaseOrder.class))).thenAnswer(inv -> {
+            PurchaseOrder po = inv.getArgument(0);
+            po.setId(7L);
+            return po;
+        });
+        when(purchaseOrderRepository.saveAndFlush(any(PurchaseOrder.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        PurchaseOrderResponse created = service.createPurchaseOrder(
+                new CreatePurchaseOrderRequest(1L, null, null,
+                        List.of(new CreatePurchaseOrderItemRequest(10L, 3, new BigDecimal("10.00")))),
+                "admin@inventory.local");
+
+        assertThat(created.poNumber()).isEqualTo("PO-20261212-0007");
     }
 }
