@@ -6,6 +6,12 @@ Full-stack inventory ledger, POS order fulfillment, low-stock alerting, and anal
 
 ---
 
+## Problem Statement
+
+Small retail and wholesale businesses often track stock, sales and supplier orders in spreadsheets. That leads to overselling when two people sell the last unit, no audit trail for stock changes, late reorders, and reports that disagree with invoices after prices change. StockLedger keeps inventory, customer orders and purchase orders in one transactional system: every stock change is recorded in a ledger, concurrent orders cannot oversell, and reports are built from price snapshots taken at checkout.
+
+---
+
 ## Live Demo
 
 - **Frontend (Vercel):** https://inventory-order-management-system-ashen-two.vercel.app
@@ -61,6 +67,7 @@ flowchart LR
     Controller["REST Controllers (/api/**)"]
     Service["Transactional Services + JaCoCo Verified Logic"]
     Repo["Spring Data JPA / Hibernate (validate)"]
+    DB[("MySQL 8.0 + Flyway V1–V8")]
     DB[("MySQL 8.0 + Flyway V1–V10")]
 
     Browser --> Nginx
@@ -100,7 +107,7 @@ erDiagram
 | Layer | Technologies |
 | --- | --- |
 | **Backend** | Java 21, Spring Boot 3.4, Spring Security (JJWT 0.12), Spring Data JPA (Hibernate), Bean Validation, Lombok, Actuator, springdoc-openapi |
-| **Database** | MySQL 8.0, Flyway (`V1`–`V7` migrations, `ddl-auto=validate`) |
+| **Database** | MySQL 8.0, Flyway (`V1`–`V8` migrations, `ddl-auto=validate`) |
 | **Frontend** | React 18, TypeScript, Vite, React Router, Axios, TanStack Query, Material UI v6, React Hook Form + Zod, Recharts |
 | **Testing & CI** | JUnit 5, Mockito, Testcontainers (MySQL 8), JaCoCo (`>= 70%` service coverage), Vitest + React Testing Library, GitHub Actions |
 | **Containers** | Multi-stage Dockerfiles (`eclipse-temurin:21-jre-alpine`, `nginx:1.27-alpine`), Docker Compose |
@@ -198,7 +205,7 @@ All money is shown in Indian rupees with Indian digit grouping (for example `₹
 - **Interactive Swagger UI (dev):** http://localhost:8080/swagger-ui/index.html
 - **OpenAPI Spec (dev):** http://localhost:8080/v3/api-docs
 - **Postman Collection & Environment:** Import [inventory-order-management.postman_collection.json](docs/postman/inventory-order-management.postman_collection.json) and [inventory-local.postman_environment.json](docs/postman/inventory-local.postman_environment.json) into Postman (`Login` auto-populates `{{jwtToken}}`).
-- **Deployment Guide:** See [docs/deployment.md](docs/deployment.md) for Render/Railway + Managed MySQL and Vercel instructions.
+- **Deployment Guide:** See [docs/deployment.md](docs/deployment.md) for Railway (MySQL + backend) and Vercel (frontend) instructions.
 
 ### Resource Endpoints Summary
 | Domain | Key Endpoints |
@@ -217,6 +224,8 @@ All money is shown in Indian rupees with Indian digit grouping (for example `₹
 - **Single Stock Mutation Authority (`InventoryService`) & Deadlock Prevention:** Products expose no direct quantity mutation on `PUT /api/products/{id}`. Multi-item order creation and cancellation acquire pessimistic row locks (`SELECT ... FOR UPDATE`) in **ascending `productId` order** to prevent circular deadlocks under concurrency, backed by `@Version` optimistic locking.
 - **Immutable Financial Snapshots:** `order_items` persists `product_name_snapshot`, `sku_snapshot`, `unit_price`, and `cost_price_snapshot` at checkout time so future price edits never corrupt historical invoices or profit reports.
 - **Soft Deletes & Integrity Guards:** Deactivating categories or suppliers checks for active dependent products (`409 Conflict` if referenced) rather than cascading destructive deletes.
+- **Flyway Schema Ownership:** `spring.jpa.hibernate.ddl-auto=validate` guarantees Hibernate only validates entity mappings against versioned migrations (`V1`–`V8`).
+- **Security & Observability Hardening:** Added `CorsProperties` origin allowlist validation, `LoginRateLimiter` (`5` failed attempts / `15m` lock returning `HTTP 429`), explicit HTTP security headers (`nosniff`, `DENY`, `Referrer-Policy`, `Permissions-Policy`), `QueryUtils.sanitizePageable` sort allowlists (blocking arbitrary `?sort=passwordHash` probing), `prod` dev-secret rejection, `SWAGGER_ENABLED=false` in `prod`, `X-Request-Id` correlation in SLF4J MDC + ECS structured prod logs, and Actuator restricted to `/actuator/health` & `/actuator/info`.
 - **Flyway Schema Ownership:** `spring.jpa.hibernate.ddl-auto=validate` guarantees Hibernate only validates entity mappings against versioned migrations (`V1`–`V7`).
 - **Lost-Update Protection (Sprint 1, ADR-001):** `PUT /api/products/{id}` and `POST /api/inventory/adjust` accept an optional `expectedVersion`. If the product changed after the client read it, the API returns `HTTP 409 Conflict` instead of silently overwriting the other change. The frontend sends the version it displayed.
 - **Idempotent Order Creation (Sprint 1, ADR-002):** `POST /api/orders` accepts an `Idempotency-Key` header. A retry with the same key and body returns the original order (`Idempotent-Replayed: true`) without removing stock again; the same key with a different body returns `HTTP 422`. A unique `(created_by, idempotency_key)` constraint keeps this correct even when duplicates arrive at the same moment.
@@ -224,7 +233,7 @@ All money is shown in Indian rupees with Indian digit grouping (for example `₹
 
 ---
 
-## Running Verification Suites Locally
+## Testing
 
 ```bash
 # Backend: unit tests + Testcontainers MySQL 8 integration tests + JaCoCo 70% service coverage gate
@@ -237,3 +246,42 @@ npm run lint
 npm test -- --run
 npm run build
 ```
+
+Backend integration tests use Testcontainers, so a running Docker daemon is required for `./mvnw clean verify`. CI runs both suites on every pull request and on pushes to `main`.
+
+---
+
+## Deployment
+
+The live demo runs the backend and MySQL on Railway and the frontend on Vercel. Step-by-step instructions, including the required `prod` environment variables, are in [docs/deployment.md](docs/deployment.md). For self-hosting, `docker compose up --build` starts the full stack.
+
+---
+
+## Current Limitations
+
+- Single-store, single-currency design: amounts are in Indian rupees (INR) and business dates use the `Asia/Kolkata` time zone by default (`app.business-time-zone`).
+- Two fixed roles (`ADMIN`, `EMPLOYEE`); no fine-grained permissions or multi-tenant support.
+- Authentication uses a single access token (24h default) with no refresh tokens or server-side revocation; the token is kept in `sessionStorage`.
+- No payment processing, tax calculation or email delivery of invoices.
+- The demo backend runs on a free/trial tier and may take 30–60 seconds to wake up.
+
+---
+
+## Future Enhancements
+
+- Refresh tokens and HttpOnly-cookie sessions.
+- Multi-warehouse stock locations and transfers.
+- Configurable currency, tax rules and time zone per store.
+- Barcode scanning for the POS order screen.
+- Email or webhook delivery of low-stock alerts.
+- Route-level code splitting to reduce the initial frontend bundle size.
+
+---
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for coding conventions, commit style and the pull request checklist.
+
+## License
+
+Released under the [MIT License](LICENSE).
