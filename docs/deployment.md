@@ -6,8 +6,8 @@ Step-by-step instructions to deploy the **Inventory & Order Management System** 
 
 ## Architecture Overview
 
-- **Railway:** Hosts a managed **MySQL 8** database and the Spring Boot backend built from [backend/Dockerfile](file:///c:/Inventory%20&%20Order%20Management%20System/backend/Dockerfile). Flyway migrations (`V1`–`V7`) apply automatically on first boot, and `DataSeeder` (`@Profile("dev")`) stays disabled in `prod`.
-- **Vercel:** Hosts the static React/Vite SPA built from `/frontend`, with client-side route rewrites handled by [frontend/vercel.json](file:///c:/Inventory%20&%20Order%20Management%20System/frontend/vercel.json).
+- **Railway:** Hosts a managed **MySQL 8** database and the Spring Boot backend built from [backend/Dockerfile](../backend/Dockerfile). Flyway migrations (`V1`–`V8`) apply automatically on first boot, and `DataSeeder` (`@Profile("dev")`) stays disabled in `prod`.
+- **Vercel:** Hosts the static React/Vite SPA built from `/frontend`, with client-side route rewrites handled by [frontend/vercel.json](../frontend/vercel.json).
 
 ---
 
@@ -66,4 +66,4 @@ Step-by-step instructions to deploy the **Inventory & Order Management System** 
 2. **Swagger Disabled in Prod:** `GET https://<your-railway-backend>/swagger-ui/index.html` returns `404`.
 3. **SPA Deep Link Refresh:** Open `https://<your-vercel-app>/orders` and refresh the browser — should render the app without a Vercel `404`.
 4. **End-to-End Login Check:** Sign in using `ADMIN_EMAIL` / `ADMIN_PASSWORD` and confirm Dashboard KPIs load cleanly (`X-Request-Id` header present on API responses).
-5. **Update `README.md`:** Replace the placeholder URLs in the **Live Demo** section of [README.md](file:///c:/Inventory%20&%20Order%20Management%20System/README.md) with your live Vercel and Railway URLs.
+5. **Update `README.md`:** Replace the placeholder URLs in the **Live Demo** section of [README.md](../README.md) with your live Vercel and Railway URLs.
