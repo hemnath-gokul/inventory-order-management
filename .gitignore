@@ -54,3 +54,9 @@ bin/
 .vscode/
 .DS_Store
 Thumbs.db
+
+# Local AI assistant configuration (kept on the developer's machine, not in the repo)
+.agents/
+.claude/
+CLAUDE.md
+skills-lock.json
