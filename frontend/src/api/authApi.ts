@@ -1,9 +1,19 @@
 import { axiosClient } from './axiosClient';
-import type { LoginRequest, LoginResponse, UserResponse } from './types';
+import type { DemoLoginStatus, LoginRequest, LoginResponse, UserResponse } from './types';
 
 export const authApi = {
   async login(payload: LoginRequest): Promise<LoginResponse> {
     const { data } = await axiosClient.post<LoginResponse>('/api/auth/login', payload);
+    return data;
+  },
+
+  async demoStatus(): Promise<DemoLoginStatus> {
+    const { data } = await axiosClient.get<DemoLoginStatus>('/api/auth/demo');
+    return data;
+  },
+
+  async demoLogin(): Promise<LoginResponse> {
+    const { data } = await axiosClient.post<LoginResponse>('/api/auth/demo');
     return data;
   },
 

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import { authApi } from '../api/authApi';
 import { registerUnauthorizedHandler, setInMemoryToken } from '../api/axiosClient';
-import type { LoginRequest, RoleName, UserSummary } from '../api/types';
+import type { LoginRequest, LoginResponse, RoleName, UserSummary } from '../api/types';
 import { AuthContext, type AuthContextValue } from './auth-context';
 
 /**
@@ -101,8 +101,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, [token, clearSession]);
 
-  const login = useCallback(async (credentials: LoginRequest) => {
-    const response = await authApi.login(credentials);
+  const startSession = useCallback((response: LoginResponse) => {
     setInMemoryToken(response.accessToken);
     setToken(response.accessToken);
     setUser(response.user);
@@ -113,6 +112,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // Ignore storage errors.
     }
   }, []);
+
+  const login = useCallback(
+    async (credentials: LoginRequest) => {
+      startSession(await authApi.login(credentials));
+    },
+    [startSession],
+  );
+
+  const loginAsDemo = useCallback(async () => {
+    startSession(await authApi.demoLogin());
+  }, [startSession]);
 
   const hasRole = useCallback(
     (roles: RoleName[]) => Boolean(user && roles.includes(user.role)),
@@ -126,10 +136,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       isAuthenticated: Boolean(token && user),
       isLoading,
       login,
+      loginAsDemo,
       logout: clearSession,
       hasRole,
     }),
-    [user, token, isLoading, login, clearSession, hasRole],
+    [user, token, isLoading, login, loginAsDemo, clearSession, hasRole],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

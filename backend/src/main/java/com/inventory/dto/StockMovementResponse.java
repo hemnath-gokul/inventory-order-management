@@ -1,5 +1,6 @@
 package com.inventory.dto;
 
+import com.fasterxml.jackson.databind.annotation.JsonSerialize;
 import com.inventory.entity.MovementType;
 
 import java.time.LocalDateTime;
@@ -17,7 +18,7 @@ public record StockMovementResponse(
         String referenceType,
         Long referenceId,
         Long createdById,
-        String createdByEmail,
+        @JsonSerialize(using = StaffEmailSerializer.class) String createdByEmail,
         LocalDateTime createdAt
 ) {
 }

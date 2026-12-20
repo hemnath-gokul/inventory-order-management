@@ -68,6 +68,7 @@ function renderOrderDetail(path = '/orders/42') {
     isAuthenticated: true,
     isLoading: false,
     login: vi.fn().mockResolvedValue(undefined),
+    loginAsDemo: vi.fn().mockResolvedValue(undefined),
     logout: vi.fn(),
     hasRole: (roles) => roles.includes('ROLE_EMPLOYEE'),
   };

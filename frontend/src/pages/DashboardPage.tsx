@@ -49,6 +49,7 @@ import { LoadingState } from '../components/LoadingState';
 import { PageHeader } from '../components/PageHeader';
 import { SampleDataBanner } from '../components/SampleDataBanner';
 import { useAuth } from '../hooks/useAuth';
+import { usePermissions } from '../hooks/usePermissions';
 import { extractErrorMessage } from '../utils/errorUtils';
 import { daysAgoDateParam, formatCurrency, formatCurrencyCompact, formatInteger } from '../utils/formatters';
 import { MONO_FONT_FAMILY } from '../utils/theme';
@@ -97,8 +98,8 @@ function KpiCard({ label, value, helper, icon }: KpiCardProps) {
 }
 
 export function DashboardPage() {
-  const { user, hasRole } = useAuth();
-  const isAdmin = hasRole(['ROLE_ADMIN']);
+  const { user } = useAuth();
+  const { isAdmin: canManage, canViewAdminData: isAdmin, canWrite } = usePermissions();
 
   const [fromDate, setFromDate] = useState(() => daysAgoDateParam(29));
   const [toDate, setToDate] = useState(() => daysAgoDateParam(0));
@@ -147,13 +148,15 @@ export function DashboardPage() {
         title="Dashboard"
         subtitle={`Welcome back, ${user?.fullName ?? 'Team'}. Live sales, orders, and stock alerts.`}
         actions={
-          <Button component={RouterLink} to="/orders/new" variant="contained" startIcon={<PointOfSaleOutlinedIcon />}>
-            New Order
-          </Button>
+          canWrite ? (
+            <Button component={RouterLink} to="/orders/new" variant="contained" startIcon={<PointOfSaleOutlinedIcon />}>
+              New Order
+            </Button>
+          ) : undefined
         }
       />
 
-      {isAdmin ? <SampleDataBanner /> : null}
+      {canManage ? <SampleDataBanner /> : null}
 
       {summaryQuery.isLoading ? (
         <LoadingState variant="cards" rows={isAdmin ? 5 : 4} />

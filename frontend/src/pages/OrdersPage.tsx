@@ -10,15 +10,14 @@ import type { OrderStatus, OrderSummaryResponse } from '../api/types';
 import { DataTable, type DataTableColumn } from '../components/DataTable';
 import { OrderStatusChip } from '../components/OrderStatusChip';
 import { PageHeader } from '../components/PageHeader';
-import { useAuth } from '../hooks/useAuth';
+import { usePermissions } from '../hooks/usePermissions';
 import { useDebounce } from '../hooks/useDebounce';
 import { extractErrorMessage } from '../utils/errorUtils';
 import { formatCurrency, formatDateTime, toEndOfDayIso, toStartOfDayIso } from '../utils/formatters';
 import { MONO_FONT_FAMILY } from '../utils/theme';
 
 export function OrdersPage() {
-  const { hasRole } = useAuth();
-  const isAdmin = hasRole(['ROLE_ADMIN']);
+  const { canViewAdminData: seesAllOrders, canWrite } = usePermissions();
   const navigate = useNavigate();
 
   const [page, setPage] = useState(0);
@@ -148,13 +147,15 @@ export function OrdersPage() {
         title="Orders"
         subtitle="Track customer orders, manage fulfillment status, and open printable invoices."
         actions={
-          <Button component={RouterLink} to="/orders/new" variant="contained" startIcon={<AddIcon />}>
-            New Order
-          </Button>
+          canWrite ? (
+            <Button component={RouterLink} to="/orders/new" variant="contained" startIcon={<AddIcon />}>
+              New Order
+            </Button>
+          ) : undefined
         }
       />
 
-      {!isAdmin ? (
+      {!seesAllOrders ? (
         <Alert severity="info" sx={{ mb: 2 }}>
           Showing orders created by your account.
         </Alert>

@@ -74,7 +74,7 @@ public class PurchaseOrderController {
     }
 
     @GetMapping
-    @PreAuthorize("hasAnyRole('ADMIN', 'EMPLOYEE')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'EMPLOYEE', 'DEMO')")
     @Operation(summary = "List purchase orders", description = "Lists purchase orders with pagination, sorting, search, and status/supplier/date filters.")
     public ResponseEntity<PageResponse<PurchaseOrderSummaryResponse>> list(
             @RequestParam(required = false) PurchaseOrderStatus status,
@@ -88,7 +88,7 @@ public class PurchaseOrderController {
     }
 
     @GetMapping("/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'EMPLOYEE')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'EMPLOYEE', 'DEMO')")
     @Operation(summary = "Get purchase order by ID", description = "Returns full purchase order details including line items.")
     public ResponseEntity<PurchaseOrderResponse> getById(@PathVariable Long id) {
         return ResponseEntity.ok(purchaseOrderService.getPurchaseOrderById(id));

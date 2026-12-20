@@ -37,6 +37,7 @@ function renderReportsForRole(role: RoleName) {
     isAuthenticated: true,
     isLoading: false,
     login: vi.fn().mockResolvedValue(undefined),
+    loginAsDemo: vi.fn().mockResolvedValue(undefined),
     logout: vi.fn(),
     hasRole: (roles) => roles.includes(role),
   };

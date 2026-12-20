@@ -1,5 +1,6 @@
 package com.inventory.controller;
 
+import com.inventory.config.SecurityRoles;
 import com.inventory.dto.DashboardSummaryResponse;
 import com.inventory.service.ReportService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -21,13 +22,12 @@ public class DashboardController {
     private final ReportService reportService;
 
     @GetMapping("/summary")
-    @PreAuthorize("hasAnyRole('ADMIN', 'EMPLOYEE')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'EMPLOYEE', 'DEMO')")
     @Operation(
             summary = "Get dashboard summary",
             description = "Returns sales, order, and stock counts. Cost, profit, and inventory valuation are included for ADMIN only.")
     public ResponseEntity<DashboardSummaryResponse> getSummary(Authentication authentication) {
-        boolean isAdmin = authentication.getAuthorities().stream()
-                .anyMatch(a -> "ROLE_ADMIN".equals(a.getAuthority()));
+        boolean isAdmin = SecurityRoles.canViewAllData(authentication);
         return ResponseEntity.ok(reportService.getDashboardSummary(isAdmin));
     }
 }

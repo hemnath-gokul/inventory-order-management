@@ -1,11 +1,14 @@
 package com.inventory.service;
 
+import com.inventory.config.DemoAccountProperties;
 import com.inventory.config.LoginRateLimiter;
 import com.inventory.dto.ChangePasswordRequest;
+import com.inventory.dto.DemoLoginStatusResponse;
 import com.inventory.dto.LoginRequest;
 import com.inventory.dto.LoginResponse;
 import com.inventory.dto.UserResponse;
 import com.inventory.dto.UserSummaryResponse;
+import com.inventory.entity.RoleName;
 import com.inventory.entity.User;
 import com.inventory.exception.BadRequestException;
 import com.inventory.exception.ResourceNotFoundException;
@@ -32,6 +35,7 @@ public class AuthService {
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
     private final LoginRateLimiter loginRateLimiter;
+    private final DemoAccountProperties demoProperties;
 
     @Transactional(readOnly = true)
     public LoginResponse login(LoginRequest request) {
@@ -58,6 +62,39 @@ public class AuthService {
         loginRateLimiter.reset(clientIp, normalizedEmail);
         log.info("User authenticated: email={} role={} ip={}", user.getEmail(), user.getRole().getName(), clientIp);
 
+        return toLoginResponse(user);
+    }
+
+    @Transactional(readOnly = true)
+    public DemoLoginStatusResponse demoStatus() {
+        return new DemoLoginStatusResponse(findDemoUser() != null);
+    }
+
+    /**
+     * Signs in as the read-only demo user without a password. Safe to expose publicly because the
+     * demo role cannot change any data (enforced in SecurityConfig and on every write endpoint).
+     */
+    @Transactional(readOnly = true)
+    public LoginResponse demoLogin(String clientIp) {
+        User demoUser = findDemoUser();
+        if (demoUser == null) {
+            throw new ResourceNotFoundException("The demo account is not available");
+        }
+        log.info("Demo login: ip={}", clientIp);
+        return toLoginResponse(demoUser);
+    }
+
+    private User findDemoUser() {
+        if (!demoProperties.isEnabled() || demoProperties.getEmail() == null) {
+            return null;
+        }
+        return userRepository.findByEmailIgnoreCase(demoProperties.getEmail().trim())
+                .filter(user -> user.getRole().getName() == RoleName.ROLE_DEMO)
+                .filter(user -> Boolean.TRUE.equals(user.getEnabled()))
+                .orElse(null);
+    }
+
+    private LoginResponse toLoginResponse(User user) {
         String token = jwtService.generateToken(user);
         UserSummaryResponse summary = new UserSummaryResponse(
                 user.getId(),

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import {
+  Alert,
   AppBar,
   Box,
   Chip,
@@ -44,9 +45,17 @@ interface NavItem {
   exact?: boolean;
 }
 
+const STAFF_ROLES: RoleName[] = ['ROLE_ADMIN', 'ROLE_EMPLOYEE'];
+
 const NAV_ITEMS: NavItem[] = [
   { label: 'Dashboard', to: '/', icon: <DashboardOutlinedIcon fontSize="small" />, exact: true },
-  { label: 'New Order', to: '/orders/new', icon: <PointOfSaleOutlinedIcon fontSize="small" />, exact: true },
+  {
+    label: 'New Order',
+    to: '/orders/new',
+    icon: <PointOfSaleOutlinedIcon fontSize="small" />,
+    exact: true,
+    roles: STAFF_ROLES,
+  },
   { label: 'Orders', to: '/orders', icon: <ReceiptLongOutlinedIcon fontSize="small" /> },
   { label: 'Inventory', to: '/inventory', icon: <WarehouseOutlinedIcon fontSize="small" /> },
   { label: 'Products', to: '/products', icon: <Inventory2OutlinedIcon fontSize="small" /> },
@@ -68,7 +77,7 @@ const NAV_ITEMS: NavItem[] = [
     label: 'Users',
     to: '/users',
     icon: <PeopleOutlineIcon fontSize="small" />,
-    roles: ['ROLE_ADMIN'],
+    roles: ['ROLE_ADMIN', 'ROLE_DEMO'],
   },
 ];
 
@@ -200,7 +209,7 @@ export function AppLayout() {
             <Chip
               size="small"
               label={formatRoleLabel(user?.role)}
-              color={user?.role === 'ROLE_ADMIN' ? 'primary' : 'default'}
+              color={user?.role === 'ROLE_ADMIN' ? 'primary' : user?.role === 'ROLE_DEMO' ? 'secondary' : 'default'}
               variant="outlined"
             />
           </Box>
@@ -254,6 +263,11 @@ export function AppLayout() {
           mt: '64px',
         }}
       >
+        {user?.role === 'ROLE_DEMO' ? (
+          <Alert severity="info" className="no-print" sx={{ mb: 2 }}>
+            You are viewing a read-only demo. Browse every screen freely; buttons that change data are hidden.
+          </Alert>
+        ) : null}
         <Outlet />
       </Box>
     </Box>

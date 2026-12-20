@@ -43,6 +43,7 @@ function renderDashboardForRole(role: RoleName) {
     isAuthenticated: true,
     isLoading: false,
     login: vi.fn().mockResolvedValue(undefined),
+    loginAsDemo: vi.fn().mockResolvedValue(undefined),
     logout: vi.fn(),
     hasRole: (roles) => roles.includes(role),
   };
@@ -164,6 +165,28 @@ describe('DashboardPage role-based metrics', () => {
     renderDashboardForRole('ROLE_EMPLOYEE');
 
     expect(await screen.findByText('Low-Stock Watchlist')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Load sample data' })).not.toBeInTheDocument();
+    expect(demoDataApi.getStatus).not.toHaveBeenCalled();
+  });
+
+  it('shows the demo account the admin figures but no New Order or sample data buttons', async () => {
+    vi.mocked(reportsApi.getDashboardSummary).mockResolvedValue({
+      todaySales: 450,
+      monthSales: 5200,
+      ordersToday: 3,
+      pendingOrders: 1,
+      lowStockCount: 4,
+      outOfStockCount: 1,
+      todayProfit: 180,
+      monthProfit: 2100,
+      totalInventoryValue: 18500,
+    });
+
+    renderDashboardForRole('ROLE_DEMO');
+
+    expect(await screen.findByText('₹18,500.00')).toBeInTheDocument();
+    expect(screen.getByText('Sales Over Time')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /new order/i })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Load sample data' })).not.toBeInTheDocument();
     expect(demoDataApi.getStatus).not.toHaveBeenCalled();
   });

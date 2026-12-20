@@ -10,15 +10,14 @@ import { ConfirmDialog } from '../components/ConfirmDialog';
 import { CustomerFormDialog } from '../components/CustomerFormDialog';
 import { DataTable, type DataTableColumn } from '../components/DataTable';
 import { PageHeader } from '../components/PageHeader';
-import { useAuth } from '../hooks/useAuth';
+import { usePermissions } from '../hooks/usePermissions';
 import { useDebounce } from '../hooks/useDebounce';
 import { useToast } from '../hooks/useToast';
 import { extractErrorMessage } from '../utils/errorUtils';
 import { formatDateTime } from '../utils/formatters';
 
 export function CustomersPage() {
-  const { hasRole } = useAuth();
-  const isAdmin = hasRole(['ROLE_ADMIN']);
+  const { isAdmin, canWrite } = usePermissions();
   const queryClient = useQueryClient();
   const { showSuccess, showError } = useToast();
 
@@ -171,16 +170,18 @@ export function CustomersPage() {
         title="Customers"
         subtitle="Manage customer accounts, contact records, and order profiles."
         actions={
-          <Button
-            variant="contained"
-            startIcon={<AddIcon />}
-            onClick={() => {
-              setEditingCustomer(null);
-              setDialogOpen(true);
-            }}
-          >
-            Create Customer
-          </Button>
+          canWrite ? (
+            <Button
+              variant="contained"
+              startIcon={<AddIcon />}
+              onClick={() => {
+                setEditingCustomer(null);
+                setDialogOpen(true);
+              }}
+            >
+              Create Customer
+            </Button>
+          ) : undefined
         }
       />
 
@@ -216,7 +217,7 @@ export function CustomersPage() {
       </Paper>
 
       <DataTable
-        columns={columns}
+        columns={canWrite ? columns : columns.filter((column) => column.id !== 'actions')}
         rows={customersQuery.data?.content ?? []}
         rowKey={(c) => c.id}
         totalElements={customersQuery.data?.totalElements ?? 0}

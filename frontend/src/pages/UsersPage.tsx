@@ -31,6 +31,7 @@ import { ConfirmDialog } from '../components/ConfirmDialog';
 import { DataTable, type DataTableColumn } from '../components/DataTable';
 import { PageHeader } from '../components/PageHeader';
 import { useDebounce } from '../hooks/useDebounce';
+import { usePermissions } from '../hooks/usePermissions';
 import { useToast } from '../hooks/useToast';
 import { extractErrorMessage } from '../utils/errorUtils';
 import { formatDateTime, formatRoleLabel } from '../utils/formatters';
@@ -64,6 +65,7 @@ type ResetPasswordForm = z.infer<typeof resetPasswordSchema>;
 
 export function UsersPage() {
   const queryClient = useQueryClient();
+  const { isReadOnly } = usePermissions();
   const { showSuccess, showError } = useToast();
 
   const [page, setPage] = useState(0);
@@ -251,16 +253,18 @@ export function UsersPage() {
         title="Users"
         subtitle="Manage system administrators and warehouse employees."
         actions={
-          <Button
-            variant="contained"
-            startIcon={<AddIcon />}
-            onClick={() => {
-              createForm.reset({ fullName: '', email: '', password: '', role: 'EMPLOYEE' });
-              setCreateOpen(true);
-            }}
-          >
-            Create User
-          </Button>
+          isReadOnly ? undefined : (
+            <Button
+              variant="contained"
+              startIcon={<AddIcon />}
+              onClick={() => {
+                createForm.reset({ fullName: '', email: '', password: '', role: 'EMPLOYEE' });
+                setCreateOpen(true);
+              }}
+            >
+              Create User
+            </Button>
+          )
         }
       />
 
@@ -279,7 +283,7 @@ export function UsersPage() {
       </Paper>
 
       <DataTable
-        columns={columns}
+        columns={isReadOnly ? columns.filter((column) => column.id !== 'actions') : columns}
         rows={data?.content ?? []}
         rowKey={(u) => u.id}
         totalElements={data?.totalElements ?? 0}

@@ -119,4 +119,27 @@ class UserServiceTest {
                 new CreateUserRequest("Existing User", "existing@inventory.local", "Password123", "EMPLOYEE")))
                 .isInstanceOf(DuplicateResourceException.class);
     }
+
+    @Test
+    void demoAccountCannotBeEditedFromUsersScreen() {
+        User demo = User.builder()
+                .id(9L)
+                .fullName("Demo Recruiter")
+                .email("demo@stockledger.app")
+                .passwordHash("hashed")
+                .role(Role.builder().id(3L).name(RoleName.ROLE_DEMO).build())
+                .enabled(true)
+                .build();
+        when(userRepository.findById(9L)).thenReturn(Optional.of(demo));
+
+        assertThatThrownBy(() -> userService.updateUserStatus(9L, new UpdateUserStatusRequest(false), "admin@x.com"))
+                .isInstanceOf(BadRequestException.class);
+        verify(userRepository, never()).save(demo);
+    }
+
+    @Test
+    void demoRoleCannotBeAssignedToUsers() {
+        assertThatThrownBy(() -> RoleName.fromInput("DEMO")).isInstanceOf(BadRequestException.class);
+        assertThatThrownBy(() -> RoleName.fromInput("ROLE_DEMO")).isInstanceOf(BadRequestException.class);
+    }
 }
