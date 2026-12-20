@@ -20,7 +20,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * End-to-end check of the recruiter demo: Flyway V9 role, start-up initializer, public demo login,
+ * End-to-end check of the recruiter demo: Flyway V10 role, start-up initializer, public demo login,
  * and read-only enforcement against the real security chain and MySQL.
  */
 @SpringBootTest(properties = {"app.demo.enabled=true", "app.demo.email=demo@stockledger.test"})

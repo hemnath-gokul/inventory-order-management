@@ -2,12 +2,15 @@ package com.inventory.controller;
 
 import com.inventory.config.SecurityRoles;
 import com.inventory.dto.CreateOrderRequest;
+import com.inventory.dto.CreateOrderResult;
 import com.inventory.dto.OrderResponse;
 import com.inventory.dto.OrderSummaryResponse;
 import com.inventory.dto.PageResponse;
 import com.inventory.entity.OrderStatus;
+import com.inventory.service.IdempotentOrderService;
 import com.inventory.service.OrderService;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -25,6 +28,7 @@ import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -38,15 +42,26 @@ import java.time.LocalDateTime;
 @Tag(name = "Orders", description = "Order creation, tracking, completion, and cancellation")
 public class OrderController {
 
+    static final String IDEMPOTENT_REPLAYED_HEADER = "Idempotent-Replayed";
+
     private final OrderService orderService;
+    private final IdempotentOrderService idempotentOrderService;
 
     @PostMapping
-    @Operation(summary = "Create order", description = "Creates a PENDING order, reserves stock via InventoryService, and calculates totals server-side.")
+    @Operation(summary = "Create order", description = "Creates a PENDING order, reserves stock via InventoryService, and calculates totals server-side. "
+            + "Send an Idempotency-Key header (for example a UUID) to make retries safe: a repeat with the same key and body "
+            + "returns the original order with header Idempotent-Replayed: true; the same key with a different body returns 422.")
     public ResponseEntity<OrderResponse> createOrder(
             @Valid @RequestBody CreateOrderRequest request,
+            @Parameter(description = "Optional client-generated key, unique per order attempt (max 100 chars)")
+            @RequestHeader(value = IdempotentOrderService.IDEMPOTENCY_KEY_HEADER, required = false) String idempotencyKey,
             Authentication authentication) {
-        return ResponseEntity.status(HttpStatus.CREATED)
-                .body(orderService.createOrder(request, authentication.getName()));
+        CreateOrderResult result = idempotentOrderService.createOrder(request, authentication.getName(), idempotencyKey);
+        ResponseEntity.BodyBuilder response = ResponseEntity.status(HttpStatus.CREATED);
+        if (result.replayed()) {
+            response.header(IDEMPOTENT_REPLAYED_HEADER, "true");
+        }
+        return response.body(result.order());
     }
 
     @GetMapping

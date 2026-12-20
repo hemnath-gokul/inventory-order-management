@@ -138,4 +138,34 @@ describe('NewOrderPage', () => {
     // Cart still holds the item after error so the user can adjust qty
     expect(screen.getByRole('button', { name: 'Decrease quantity for USB-C Dock' })).toBeInTheDocument();
   });
+  it('reuses the Idempotency-Key when the same cart is retried and makes a new one when the cart changes', async () => {
+    const user = userEvent.setup();
+    vi.mocked(ordersApi.create).mockClear();
+    vi.mocked(ordersApi.create).mockRejectedValue({
+      isAxiosError: true,
+      response: { data: { message: 'Network timeout' } },
+    });
+
+    renderNewOrder();
+
+    await user.click(await screen.findByRole('button', { name: 'Add' }));
+    await user.click(screen.getByRole('button', { name: 'Increase quantity for USB-C Dock' }));
+
+    await user.click(screen.getByRole('button', { name: 'Place Order' }));
+    await waitFor(() => expect(ordersApi.create).toHaveBeenCalledTimes(1));
+    await user.click(screen.getByRole('button', { name: 'Place Order' }));
+    await waitFor(() => expect(ordersApi.create).toHaveBeenCalledTimes(2));
+
+    const calls = vi.mocked(ordersApi.create).mock.calls;
+    const firstKey = calls[0][1];
+    expect(firstKey).toEqual(expect.any(String));
+    expect(firstKey).not.toHaveLength(0);
+    expect(calls[1][1]).toBe(firstKey);
+
+    // Changing the cart is a different order, so it must not reuse the old key.
+    await user.click(screen.getByRole('button', { name: 'Decrease quantity for USB-C Dock' }));
+    await user.click(screen.getByRole('button', { name: 'Place Order' }));
+    await waitFor(() => expect(ordersApi.create).toHaveBeenCalledTimes(3));
+    expect(vi.mocked(ordersApi.create).mock.calls[2][1]).not.toBe(firstKey);
+  });
 });

@@ -159,6 +159,7 @@ export function ProductsPage() {
           unitPrice: values.unitPrice,
           costPrice,
           reorderLevel: values.reorderLevel,
+          expectedVersion: editingProduct.version,
         });
       }
 

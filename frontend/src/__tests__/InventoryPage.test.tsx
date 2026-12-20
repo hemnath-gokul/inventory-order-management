@@ -81,6 +81,7 @@ describe('InventoryPage', () => {
           quantity: 12,
           reorderLevel: 5,
           status: 'IN_STOCK',
+          version: 0,
         },
         {
           productId: 11,
@@ -91,6 +92,7 @@ describe('InventoryPage', () => {
           quantity: 3,
           reorderLevel: 5,
           status: 'LOW',
+          version: 3,
         },
       ],
       page: 0,

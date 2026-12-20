@@ -19,8 +19,16 @@ export interface OrderListParams {
 }
 
 export const ordersApi = {
-  async create(payload: CreateOrderRequest): Promise<OrderResponse> {
-    const { data } = await axiosClient.post<OrderResponse>('/api/orders', payload);
+  /**
+   * Creates an order. Pass the same idempotencyKey when retrying the same order, and the API
+   * returns the original order instead of creating (and charging stock for) a second one.
+   */
+  async create(payload: CreateOrderRequest, idempotencyKey?: string): Promise<OrderResponse> {
+    const { data } = await axiosClient.post<OrderResponse>(
+      '/api/orders',
+      payload,
+      idempotencyKey ? { headers: { 'Idempotency-Key': idempotencyKey } } : undefined,
+    );
     return data;
   },
 
