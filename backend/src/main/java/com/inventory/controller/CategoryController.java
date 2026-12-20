@@ -40,7 +40,7 @@ public class CategoryController {
     }
 
     @GetMapping
-    @PreAuthorize("hasAnyRole('ADMIN', 'EMPLOYEE')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'EMPLOYEE', 'DEMO')")
     @Operation(summary = "List categories", description = "Lists categories with pagination, sorting, and optional search/active filtering.")
     public ResponseEntity<PageResponse<CategoryResponse>> list(
             @RequestParam(required = false) String search,
@@ -50,7 +50,7 @@ public class CategoryController {
     }
 
     @GetMapping("/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'EMPLOYEE')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'EMPLOYEE', 'DEMO')")
     @Operation(summary = "Get category by ID", description = "Returns a single category by ID.")
     public ResponseEntity<CategoryResponse> getById(@PathVariable Long id) {
         return ResponseEntity.ok(categoryService.getById(id));

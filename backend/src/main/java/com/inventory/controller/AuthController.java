@@ -2,6 +2,7 @@ package com.inventory.controller;
 
 import com.inventory.dto.ApiResponse;
 import com.inventory.dto.ChangePasswordRequest;
+import com.inventory.dto.DemoLoginStatusResponse;
 import com.inventory.dto.LoginRequest;
 import com.inventory.dto.LoginResponse;
 import com.inventory.dto.UserResponse;
@@ -33,6 +34,19 @@ public class AuthController {
             @Valid @RequestBody LoginRequest request,
             HttpServletRequest httpRequest) {
         return ResponseEntity.ok(authService.login(request, httpRequest.getRemoteAddr()));
+    }
+
+    @GetMapping("/demo")
+    @Operation(summary = "Demo login status", description = "Tells the login page whether the read-only demo account is available.")
+    public ResponseEntity<DemoLoginStatusResponse> demoStatus() {
+        return ResponseEntity.ok(authService.demoStatus());
+    }
+
+    @PostMapping("/demo")
+    @Operation(summary = "Sign in as the demo user",
+            description = "Returns a JWT for the read-only demo account. Returns 404 when DEMO_ENABLED is false.")
+    public ResponseEntity<LoginResponse> demoLogin(HttpServletRequest httpRequest) {
+        return ResponseEntity.ok(authService.demoLogin(httpRequest.getRemoteAddr()));
     }
 
     @GetMapping("/me")

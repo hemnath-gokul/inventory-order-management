@@ -34,6 +34,9 @@ Step-by-step instructions to deploy the **Inventory & Order Management System** 
 | `JWT_EXPIRATION_MS` | `3600000` (1h) or `86400000` (24h) | Token TTL in milliseconds. |
 | `ADMIN_EMAIL` | `<your-admin-email>` | Initial `ROLE_ADMIN` account seeded on empty database. |
 | `ADMIN_PASSWORD` | `<strong-password>` | Must be >= 8 characters with at least one letter and one digit. |
+| `DEMO_ENABLED` | `true` | Shows **Try the demo** on the login page and creates the read-only `ROLE_DEMO` account on start-up. Set `false` to switch the demo off. |
+| `DEMO_EMAIL` | `demo@stockledger.app` (optional) | Email of the demo account. Start-up refuses to reuse a real user's email. |
+| `DEMO_PASSWORD` | *(leave unset)* | Optional. When unset the account gets a random password and is reachable only through the button. |
 | `CORS_ALLOWED_ORIGINS` | `http://localhost:5173` (before Vercel), then `https://<your-vercel-app>.vercel.app` | Required non-empty explicit origin(s) (`*` is rejected). Set a temporary valid origin before Vercel is created so `ProdSecretValidator` passes on first boot, then update after Step 2. |
 | `SWAGGER_ENABLED` | `false` | Keeps `/swagger-ui` and `/v3/api-docs` disabled in production. Set `true` temporarily only while verifying `/swagger-ui/index.html`, then revert to `false`. |
 

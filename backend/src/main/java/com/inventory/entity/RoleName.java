@@ -6,7 +6,9 @@ import java.util.Locale;
 
 public enum RoleName {
     ROLE_ADMIN,
-    ROLE_EMPLOYEE;
+    ROLE_EMPLOYEE,
+    /** Read-only account for the public "Try demo" login. Managed by the server, never assignable. */
+    ROLE_DEMO;
 
     public static RoleName fromInput(String input) {
         if (input == null || input.isBlank()) {
@@ -16,10 +18,15 @@ public enum RoleName {
         if (!normalized.startsWith("ROLE_")) {
             normalized = "ROLE_" + normalized;
         }
+        RoleName roleName;
         try {
-            return RoleName.valueOf(normalized);
+            roleName = RoleName.valueOf(normalized);
         } catch (IllegalArgumentException ex) {
+            roleName = null;
+        }
+        if (roleName == null || roleName == ROLE_DEMO) {
             throw new BadRequestException("Invalid role '" + input + "'. Allowed values: ADMIN, EMPLOYEE");
         }
+        return roleName;
     }
 }

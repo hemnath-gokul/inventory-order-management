@@ -1,9 +1,16 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { authApi } from '../api/authApi';
 import { AuthContext, type AuthContextValue } from '../context/auth-context';
 import { LoginPage } from '../pages/LoginPage';
+
+vi.mock('../api/authApi', () => ({
+  authApi: {
+    demoStatus: vi.fn(),
+  },
+}));
 
 function createAuthValue(overrides: Partial<AuthContextValue> = {}): AuthContextValue {
   return {
@@ -12,6 +19,7 @@ function createAuthValue(overrides: Partial<AuthContextValue> = {}): AuthContext
     isAuthenticated: false,
     isLoading: false,
     login: vi.fn().mockResolvedValue(undefined),
+    loginAsDemo: vi.fn().mockResolvedValue(undefined),
     logout: vi.fn(),
     hasRole: () => false,
     ...overrides,
@@ -32,6 +40,29 @@ function renderLoginPage(authValue: AuthContextValue) {
 }
 
 describe('LoginPage', () => {
+  beforeEach(() => {
+    vi.mocked(authApi.demoStatus).mockResolvedValue({ enabled: false });
+  });
+
+  it('hides the demo button when the server has the demo switched off', async () => {
+    renderLoginPage(createAuthValue());
+
+    await waitFor(() => expect(authApi.demoStatus).toHaveBeenCalled());
+    expect(screen.queryByRole('button', { name: /try the demo/i })).not.toBeInTheDocument();
+  });
+
+  it('signs in as the read-only demo user from the Try the demo button', async () => {
+    vi.mocked(authApi.demoStatus).mockResolvedValue({ enabled: true });
+    const user = userEvent.setup();
+    const loginAsDemo = vi.fn().mockResolvedValue(undefined);
+    renderLoginPage(createAuthValue({ loginAsDemo }));
+
+    await user.click(await screen.findByRole('button', { name: /try the demo/i }));
+
+    expect(loginAsDemo).toHaveBeenCalledTimes(1);
+    expect(await screen.findByText('Dashboard Home')).toBeInTheDocument();
+  });
+
   it('shows validation errors when submitting empty fields', async () => {
     const user = userEvent.setup();
     const authValue = createAuthValue();

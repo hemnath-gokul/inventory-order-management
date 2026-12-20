@@ -73,6 +73,7 @@ public class UserService {
     @Transactional
     public UserResponse updateUser(Long id, UpdateUserRequest request, String actingAdminEmail) {
         User user = findUserById(id);
+        ensureNotDemoAccount(user);
         RoleName targetRoleName = RoleName.fromInput(request.role());
         validateAdminTransition(user, targetRoleName, request.enabled(), actingAdminEmail);
 
@@ -88,6 +89,7 @@ public class UserService {
     @Transactional
     public UserResponse updateUserStatus(Long id, UpdateUserStatusRequest request, String actingAdminEmail) {
         User user = findUserById(id);
+        ensureNotDemoAccount(user);
         validateAdminTransition(user, user.getRole().getName(), request.enabled(), actingAdminEmail);
 
         user.setEnabled(request.enabled());
@@ -97,8 +99,16 @@ public class UserService {
     @Transactional
     public void resetPassword(Long id, ResetPasswordRequest request) {
         User user = findUserById(id);
+        ensureNotDemoAccount(user);
         user.setPasswordHash(passwordEncoder.encode(request.newPassword()));
         userRepository.save(user);
+    }
+
+    /** The demo account is configured through DEMO_* environment variables, not through the Users screen. */
+    private void ensureNotDemoAccount(User user) {
+        if (user.getRole().getName() == RoleName.ROLE_DEMO) {
+            throw new BadRequestException("The demo account is managed by the server and cannot be edited");
+        }
     }
 
     private void validateAdminTransition(

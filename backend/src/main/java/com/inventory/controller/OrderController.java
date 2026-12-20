@@ -1,5 +1,6 @@
 package com.inventory.controller;
 
+import com.inventory.config.SecurityRoles;
 import com.inventory.dto.CreateOrderRequest;
 import com.inventory.dto.CreateOrderResult;
 import com.inventory.dto.OrderResponse;
@@ -65,6 +66,7 @@ public class OrderController {
 
     @GetMapping
     @Operation(summary = "List orders", description = "Lists orders with filtering and sorting. Employees see only orders they created; admins see all.")
+    @PreAuthorize("hasAnyRole('ADMIN', 'EMPLOYEE', 'DEMO')")
     public ResponseEntity<PageResponse<OrderSummaryResponse>> listOrders(
             @RequestParam(required = false) OrderStatus status,
             @RequestParam(required = false) Long customerId,
@@ -80,6 +82,7 @@ public class OrderController {
 
     @GetMapping("/{id}")
     @Operation(summary = "Get order by ID", description = "Returns full order details including item snapshots.")
+    @PreAuthorize("hasAnyRole('ADMIN', 'EMPLOYEE', 'DEMO')")
     public ResponseEntity<OrderResponse> getOrderById(
             @PathVariable Long id,
             Authentication authentication) {
@@ -102,8 +105,8 @@ public class OrderController {
         return ResponseEntity.ok(orderService.cancelOrder(id, authentication.getName(), isAdmin(authentication)));
     }
 
+    /** Admins and the read-only demo user see every order; employees see only their own. */
     private boolean isAdmin(Authentication authentication) {
-        return authentication.getAuthorities().stream()
-                .anyMatch(authority -> "ROLE_ADMIN".equals(authority.getAuthority()));
+        return SecurityRoles.canViewAllData(authentication);
     }
 }

@@ -26,7 +26,6 @@ export function AppRoutes() {
       <Route element={<ProtectedRoute />}>
         <Route element={<AppLayout />}>
           <Route path="/" element={<DashboardPage />} />
-          <Route path="/orders/new" element={<NewOrderPage />} />
           <Route path="/orders" element={<OrdersPage />} />
           <Route path="/orders/:id" element={<OrderDetailPage />} />
           <Route path="/inventory" element={<InventoryPage />} />
@@ -38,8 +37,13 @@ export function AppRoutes() {
           <Route path="/suppliers" element={<SuppliersPage />} />
           <Route path="/customers" element={<CustomersPage />} />
           <Route path="/reports" element={<ReportsPage />} />
-          <Route element={<RoleRoute allowedRoles={['ROLE_ADMIN']} />}>
+          <Route element={<RoleRoute allowedRoles={['ROLE_ADMIN', 'ROLE_EMPLOYEE']} />}>
+            <Route path="/orders/new" element={<NewOrderPage />} />
+          </Route>
+          <Route element={<RoleRoute allowedRoles={['ROLE_ADMIN', 'ROLE_DEMO']} />}>
             <Route path="/users" element={<UsersPage />} />
+          </Route>
+          <Route element={<RoleRoute allowedRoles={['ROLE_ADMIN']} />}>
             <Route path="/purchase-orders/new" element={<NewPurchaseOrderPage />} />
           </Route>
         </Route>

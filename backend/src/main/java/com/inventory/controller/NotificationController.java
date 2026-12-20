@@ -34,6 +34,7 @@ public class NotificationController {
 
     @GetMapping
     @Operation(summary = "List notifications", description = "Returns paged notifications, optionally filtered to unread only.")
+    @PreAuthorize("hasAnyRole('ADMIN', 'EMPLOYEE', 'DEMO')")
     public ResponseEntity<PageResponse<NotificationResponse>> list(
             @RequestParam(defaultValue = "false") boolean unreadOnly,
             @ParameterObject @PageableDefault(size = 20, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable) {
@@ -42,6 +43,7 @@ public class NotificationController {
 
     @GetMapping("/unread-count")
     @Operation(summary = "Get unread notification count", description = "Returns the count of unread notifications.")
+    @PreAuthorize("hasAnyRole('ADMIN', 'EMPLOYEE', 'DEMO')")
     public ResponseEntity<UnreadCountResponse> unreadCount() {
         return ResponseEntity.ok(notificationService.getUnreadCount());
     }

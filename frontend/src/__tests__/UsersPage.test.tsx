@@ -38,19 +38,20 @@ const employee: UserResponse = {
   updatedAt: '2026-12-02T10:00:00Z',
 };
 
-function renderUsers() {
+function renderUsers(role: 'ROLE_ADMIN' | 'ROLE_DEMO' = 'ROLE_ADMIN') {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
 
   const authValue: AuthContextValue = {
-    user: { id: 1, fullName: 'Alice Admin', email: 'alice@inventory.local', role: 'ROLE_ADMIN' },
+    user: { id: 1, fullName: 'Alice Admin', email: 'alice@inventory.local', role },
     token: 'mock-jwt',
     isAuthenticated: true,
     isLoading: false,
     login: vi.fn().mockResolvedValue(undefined),
+    loginAsDemo: vi.fn().mockResolvedValue(undefined),
     logout: vi.fn(),
-    hasRole: (roles) => roles.includes('ROLE_ADMIN'),
+    hasRole: (roles) => roles.includes(role),
   };
 
   return render(
@@ -74,6 +75,14 @@ describe('UsersPage', () => {
       totalElements: 2,
       totalPages: 1,
     });
+  });
+
+  it('shows the user list to the demo account without any edit controls', async () => {
+    renderUsers('ROLE_DEMO');
+
+    expect(await screen.findByText('Ben Employee')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /create user/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /edit alice admin/i })).not.toBeInTheDocument();
   });
 
   it('lists users with role and status chips', async () => {

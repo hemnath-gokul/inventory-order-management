@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Alert, Box, Button, Paper, Stack, TextField, Typography } from '@mui/material';
+import { Alert, Box, Button, Divider, Paper, Stack, TextField, Typography } from '@mui/material';
+import VisibilityOutlinedIcon from '@mui/icons-material/VisibilityOutlined';
 import { useForm } from 'react-hook-form';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { z } from 'zod';
+import { authApi } from '../api/authApi';
 import { useAuth } from '../hooks/useAuth';
 import { extractErrorMessage } from '../utils/errorUtils';
 
@@ -15,13 +17,31 @@ const loginSchema = z.object({
 type LoginFormValues = z.infer<typeof loginSchema>;
 
 export function LoginPage() {
-  const { isAuthenticated, login } = useAuth();
+  const { isAuthenticated, login, loginAsDemo } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [demoEnabled, setDemoEnabled] = useState(false);
+  const [demoLoading, setDemoLoading] = useState(false);
 
   useEffect(() => {
     document.title = 'Sign in · StockLedger';
+  }, []);
+
+  // Show the "Try demo" button only when the server has the read-only demo account switched on.
+  useEffect(() => {
+    let cancelled = false;
+    authApi
+      .demoStatus()
+      .then((status) => {
+        if (!cancelled) setDemoEnabled(status.enabled);
+      })
+      .catch(() => {
+        if (!cancelled) setDemoEnabled(false);
+      });
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const from = (location.state as { from?: { pathname?: string } } | null)?.from?.pathname || '/';
@@ -46,6 +66,19 @@ export function LoginPage() {
       navigate(from, { replace: true });
     } catch (error) {
       setSubmitError(extractErrorMessage(error, 'Invalid email or password'));
+    }
+  };
+
+  const onTryDemo = async () => {
+    setSubmitError(null);
+    setDemoLoading(true);
+    try {
+      await loginAsDemo();
+      navigate('/', { replace: true });
+    } catch (error) {
+      setSubmitError(extractErrorMessage(error, 'The demo is not available right now. Please try again.'));
+    } finally {
+      setDemoLoading(false);
     }
   };
 
@@ -134,6 +167,25 @@ export function LoginPage() {
             </Button>
           </Stack>
         </Box>
+
+        {demoEnabled ? (
+          <>
+            <Divider sx={{ my: 3 }}>or</Divider>
+            <Button
+              variant="outlined"
+              size="large"
+              fullWidth
+              startIcon={<VisibilityOutlinedIcon />}
+              onClick={onTryDemo}
+              disabled={demoLoading || isSubmitting}
+            >
+              {demoLoading ? 'Opening demo…' : 'Try the demo'}
+            </Button>
+            <Typography variant="caption" color="text.secondary" display="block" sx={{ mt: 1, textAlign: 'center' }}>
+              No sign-up needed. Explore every screen in read-only mode.
+            </Typography>
+          </>
+        ) : null}
       </Paper>
     </Box>
   );

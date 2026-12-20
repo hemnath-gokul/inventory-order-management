@@ -1,5 +1,6 @@
 package com.inventory.dto;
 
+import com.fasterxml.jackson.databind.annotation.JsonSerialize;
 import com.inventory.entity.PurchaseOrderStatus;
 
 import java.math.BigDecimal;
@@ -15,7 +16,7 @@ public record PurchaseOrderSummaryResponse(
         LocalDate expectedDate,
         int itemCount,
         BigDecimal totalCost,
-        String createdByEmail,
+        @JsonSerialize(using = StaffEmailSerializer.class) String createdByEmail,
         LocalDateTime createdAt
 ) {
 }

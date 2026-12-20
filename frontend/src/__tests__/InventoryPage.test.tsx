@@ -43,6 +43,7 @@ function renderInventoryForRole(role: RoleName) {
     isAuthenticated: true,
     isLoading: false,
     login: vi.fn().mockResolvedValue(undefined),
+    loginAsDemo: vi.fn().mockResolvedValue(undefined),
     logout: vi.fn(),
     hasRole: (roles) => roles.includes(role),
   };
@@ -116,5 +117,14 @@ describe('InventoryPage', () => {
 
     expect(await screen.findByText('27-inch 4K Monitor')).toBeInTheDocument();
     expect(screen.getAllByRole('button', { name: 'Adjust' })).toHaveLength(2);
+  });
+
+  it('shows the demo account stock levels and history but no Receive or Adjust buttons', async () => {
+    renderInventoryForRole('ROLE_DEMO');
+
+    expect(await screen.findByText('27-inch 4K Monitor')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Receive' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Adjust' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'View movements for 27-inch 4K Monitor' })).toBeInTheDocument();
   });
 });
