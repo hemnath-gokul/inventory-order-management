@@ -10,6 +10,7 @@ public record InventoryItemResponse(
         String categoryName,
         int quantity,
         int reorderLevel,
-        StockStatus status
+        StockStatus status,
+        Long version
 ) {
 }

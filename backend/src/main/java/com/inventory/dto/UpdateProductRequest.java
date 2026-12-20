@@ -49,6 +49,18 @@ public record UpdateProductRequest(
 
         @Schema(example = "10")
         @Min(value = 0, message = "Reorder level must be greater than or equal to 0")
-        Integer reorderLevel
+        Integer reorderLevel,
+
+        @Schema(example = "3", description = "Optional. The product version the client last read. "
+                + "If the product has changed since, the update is rejected with 409 Conflict instead of "
+                + "silently overwriting someone else's change.")
+        @Min(value = 0, message = "Expected version must be greater than or equal to 0")
+        Long expectedVersion
 ) {
+
+    /** Request without a version check, kept for callers that do not send expectedVersion. */
+    public UpdateProductRequest(String sku, String name, String description, Long categoryId, Long supplierId,
+                                BigDecimal unitPrice, BigDecimal costPrice, Integer reorderLevel) {
+        this(sku, name, description, categoryId, supplierId, unitPrice, costPrice, reorderLevel, null);
+    }
 }

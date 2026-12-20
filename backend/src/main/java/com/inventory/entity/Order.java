@@ -71,6 +71,14 @@ public class Order extends BaseEntity {
     @JoinColumn(name = "created_by", nullable = false)
     private User createdBy;
 
+    /** Client-supplied Idempotency-Key, unique per creating user (see V9 migration). */
+    @Column(name = "idempotency_key", length = 100)
+    private String idempotencyKey;
+
+    /** SHA-256 of the canonical request body, used to reject a key reused with a different body. */
+    @Column(name = "request_fingerprint", length = 64)
+    private String requestFingerprint;
+
     @Builder.Default
     @OneToMany(mappedBy = "order", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<OrderItem> items = new ArrayList<>();

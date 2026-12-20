@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Alert,
@@ -28,7 +28,7 @@ import { categoriesApi } from '../api/categoriesApi';
 import { customersApi } from '../api/customersApi';
 import { ordersApi } from '../api/ordersApi';
 import { productsApi } from '../api/productsApi';
-import type { CustomerRequest, ProductResponse } from '../api/types';
+import type { CreateOrderRequest, CustomerRequest, ProductResponse } from '../api/types';
 import { CustomerFormDialog } from '../components/CustomerFormDialog';
 import { EmptyState } from '../components/EmptyState';
 import { ErrorState } from '../components/ErrorState';
@@ -38,6 +38,7 @@ import { useDebounce } from '../hooks/useDebounce';
 import { useToast } from '../hooks/useToast';
 import { extractErrorMessage } from '../utils/errorUtils';
 import { formatCurrency } from '../utils/formatters';
+import { newIdempotencyKey } from '../utils/idempotency';
 import { MONO_FONT_FAMILY } from '../utils/theme';
 
 const ESTIMATED_TAX_RATE = 0.1;
@@ -102,9 +103,15 @@ export function NewOrderPage() {
     onError: (err) => showError(extractErrorMessage(err)),
   });
 
+  // One key per order attempt. Retrying the same cart (double click, timeout, network error) reuses
+  // the key so the server returns the first order; changing the cart starts a new attempt.
+  const pendingAttemptRef = useRef<{ key: string; payload: string } | null>(null);
+
   const createOrderMutation = useMutation({
-    mutationFn: ordersApi.create,
+    mutationFn: ({ payload, idempotencyKey }: { payload: CreateOrderRequest; idempotencyKey: string }) =>
+      ordersApi.create(payload, idempotencyKey),
     onSuccess: (createdOrder) => {
+      pendingAttemptRef.current = null;
       queryClient.invalidateQueries({ queryKey: ['orders'] });
       queryClient.invalidateQueries({ queryKey: ['products'] });
       queryClient.invalidateQueries({ queryKey: ['pos-products'] });
@@ -196,12 +203,17 @@ export function NewOrderPage() {
       return;
     }
     setSubmitError(null);
-    createOrderMutation.mutate({
+    const payload: CreateOrderRequest = {
       customerId: customerId ? Number(customerId) : null,
       items: cart.map((item) => ({ productId: item.productId, quantity: item.quantity })),
       discount: safeDiscount,
       notes: notes.trim() || undefined,
-    });
+    };
+    const payloadJson = JSON.stringify(payload);
+    if (pendingAttemptRef.current?.payload !== payloadJson) {
+      pendingAttemptRef.current = { key: newIdempotencyKey(), payload: payloadJson };
+    }
+    createOrderMutation.mutate({ payload, idempotencyKey: pendingAttemptRef.current.key });
   };
 
   const products = productsQuery.data?.content ?? [];

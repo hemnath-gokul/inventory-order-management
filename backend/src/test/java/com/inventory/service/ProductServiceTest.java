@@ -5,6 +5,7 @@ import com.inventory.dto.ProductResponse;
 import com.inventory.dto.UpdateProductRequest;
 import com.inventory.entity.Category;
 import com.inventory.entity.Product;
+import com.inventory.exception.ConflictException;
 import com.inventory.exception.DuplicateResourceException;
 import com.inventory.repository.CategoryRepository;
 import com.inventory.repository.ProductRepository;
@@ -22,6 +23,7 @@ import java.util.Optional;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -72,7 +74,7 @@ class ProductServiceTest {
         when(categoryRepository.findById(1L)).thenReturn(Optional.of(category));
         when(productRepository.existsByCategoryIdAndNameIgnoreCaseAndIdNot(1L, "Keyboard Pro", 5L))
                 .thenReturn(false);
-        when(productRepository.save(any(Product.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(productRepository.saveAndFlush(any(Product.class))).thenAnswer(inv -> inv.getArgument(0));
 
         ProductResponse response = productService.update(5L, new UpdateProductRequest(
                 "elec-001",
@@ -88,6 +90,31 @@ class ProductServiceTest {
         assertThat(response.name()).isEqualTo("Keyboard Pro");
         assertThat(response.quantity()).isEqualTo(42);
         assertThat(response.reorderLevel()).isEqualTo(15);
+    }
+
+    @Test
+    void update_rejectsStaleExpectedVersionWithConflict() {
+        Category category = Category.builder().id(1L).name("Electronics").active(true).build();
+        Product existing = Product.builder()
+                .id(5L)
+                .sku("ELEC-001")
+                .name("Keyboard")
+                .category(category)
+                .unitPrice(new BigDecimal("99.99"))
+                .quantity(42)
+                .active(true)
+                .version(4L)
+                .build();
+        when(productRepository.findWithDetailsById(5L)).thenReturn(Optional.of(existing));
+
+        assertThatThrownBy(() -> productService.update(5L, new UpdateProductRequest(
+                "ELEC-001", "Keyboard", null, 1L, null,
+                new BigDecimal("89.99"), null, 10, 3L)))
+                .isInstanceOf(ConflictException.class)
+                .hasMessageContaining("you have version 3, current version is 4");
+
+        assertThat(existing.getUnitPrice()).isEqualByComparingTo("99.99");
+        verify(productRepository, never()).saveAndFlush(any(Product.class));
     }
 
     @Test

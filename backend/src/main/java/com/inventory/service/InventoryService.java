@@ -82,6 +82,21 @@ public class InventoryService {
             Integer delta,
             String reason,
             String actingUserEmail) {
+        return adjustStock(productId, newQuantity, delta, reason, null, actingUserEmail);
+    }
+
+    /**
+     * Adjusts stock. When expectedVersion is given, the adjustment is rejected with 409 if the
+     * product changed after the client read it (for example an order sold units meanwhile).
+     */
+    @Transactional
+    public StockMovementResponse adjustStock(
+            Long productId,
+            Integer newQuantity,
+            Integer delta,
+            String reason,
+            Long expectedVersion,
+            String actingUserEmail) {
         String trimmedReason = QueryUtils.trimToNull(reason);
         if (trimmedReason == null) {
             throw new BadRequestException("Reason is required for stock adjustments");
@@ -91,6 +106,7 @@ public class InventoryService {
         }
 
         Product product = findActiveProduct(productId);
+        VersionCheck.requireVersion(product, expectedVersion);
         User actor = findUserByEmail(actingUserEmail);
         int before = currentQuantity(product);
         int after = newQuantity != null ? newQuantity : before + delta;

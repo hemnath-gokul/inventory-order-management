@@ -21,6 +21,16 @@ public record AdjustStockRequest(
         @Schema(example = "Cycle count shrinkage adjustment")
         @NotBlank(message = "Reason is required for stock adjustments")
         @Size(max = 255, message = "Reason must not exceed 255 characters")
-        String reason
+        String reason,
+
+        @Schema(example = "7", description = "Optional. The product version the client last read (from the inventory list). "
+                + "If stock changed since, the adjustment is rejected with 409 Conflict so a stale count is not applied.")
+        @Min(value = 0, message = "Expected version must be greater than or equal to 0")
+        Long expectedVersion
 ) {
+
+    /** Request without a version check, kept for callers that do not send expectedVersion. */
+    public AdjustStockRequest(Long productId, Integer newQuantity, Integer delta, String reason) {
+        this(productId, newQuantity, delta, reason, null);
+    }
 }

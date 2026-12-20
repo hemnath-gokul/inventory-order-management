@@ -19,6 +19,9 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
     @EntityGraph(attributePaths = {"customer", "createdBy", "items", "items.product"})
     Optional<Order> findWithDetailsById(Long id);
 
+    @EntityGraph(attributePaths = {"customer", "createdBy", "items", "items.product"})
+    Optional<Order> findWithDetailsByCreatedByIdAndIdempotencyKey(Long createdById, String idempotencyKey);
+
     @Query(
             value = """
                     SELECT o FROM Order o
