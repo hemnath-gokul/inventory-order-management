@@ -1,4 +1,9 @@
-export type RoleName = 'ROLE_ADMIN' | 'ROLE_EMPLOYEE';
+/** ROLE_DEMO is the read-only recruiter account: it sees what an admin sees but cannot change anything. */
+export type RoleName = 'ROLE_ADMIN' | 'ROLE_EMPLOYEE' | 'ROLE_DEMO';
+
+export interface DemoLoginStatus {
+  enabled: boolean;
+}
 
 export interface PageResponse<T> {
   content: T[];

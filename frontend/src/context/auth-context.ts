@@ -7,6 +7,8 @@ export interface AuthContextValue {
   isAuthenticated: boolean;
   isLoading: boolean;
   login: (credentials: LoginRequest) => Promise<void>;
+  /** Signs in as the read-only demo account (no password needed). */
+  loginAsDemo: () => Promise<void>;
   logout: () => void;
   hasRole: (roles: RoleName[]) => boolean;
 }

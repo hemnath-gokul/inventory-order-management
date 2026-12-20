@@ -46,14 +46,17 @@ public class UserController {
 
     @GetMapping
     @Operation(summary = "List users", description = "Lists users with pagination, sorting, and optional name/email search.")
+    @PreAuthorize("hasAnyRole('ADMIN', 'DEMO')")
     public ResponseEntity<PageResponse<UserResponse>> listUsers(
             @RequestParam(required = false) String search,
             @ParameterObject @PageableDefault(size = 20, sort = "id") Pageable pageable) {
+        // Emails are masked for the demo viewer by StaffEmailSerializer.
         return ResponseEntity.ok(userService.listUsers(search, pageable));
     }
 
     @GetMapping("/{id}")
     @Operation(summary = "Get user by ID", description = "Returns details for a single user.")
+    @PreAuthorize("hasAnyRole('ADMIN', 'DEMO')")
     public ResponseEntity<UserResponse> getUserById(@PathVariable Long id) {
         return ResponseEntity.ok(userService.getUserById(id));
     }

@@ -44,7 +44,7 @@ import { EmptyState } from '../components/EmptyState';
 import { ErrorState } from '../components/ErrorState';
 import { LoadingState } from '../components/LoadingState';
 import { PageHeader } from '../components/PageHeader';
-import { useAuth } from '../hooks/useAuth';
+import { usePermissions } from '../hooks/usePermissions';
 import { useDebounce } from '../hooks/useDebounce';
 import { useToast } from '../hooks/useToast';
 import { extractErrorMessage } from '../utils/errorUtils';
@@ -106,8 +106,7 @@ function renderMovementChip(type: MovementType) {
 }
 
 export function InventoryPage() {
-  const { hasRole } = useAuth();
-  const isAdmin = hasRole(['ROLE_ADMIN']);
+  const { isAdmin, canWrite } = usePermissions();
   const queryClient = useQueryClient();
   const { showSuccess, showError } = useToast();
 
@@ -311,17 +310,19 @@ export function InventoryPage() {
       id: 'actions',
       label: 'Actions',
       align: 'right',
-      minWidth: isAdmin ? 220 : 150,
+      minWidth: isAdmin ? 220 : canWrite ? 150 : 80,
       render: (item) => (
         <Stack direction="row" spacing={0.5} justifyContent="flex-end">
-          <Button
-            size="small"
-            variant="outlined"
-            startIcon={<AddBoxOutlinedIcon fontSize="small" />}
-            onClick={() => openReceiveDialog(item)}
-          >
-            Receive
-          </Button>
+          {canWrite ? (
+            <Button
+              size="small"
+              variant="outlined"
+              startIcon={<AddBoxOutlinedIcon fontSize="small" />}
+              onClick={() => openReceiveDialog(item)}
+            >
+              Receive
+            </Button>
+          ) : null}
           {isAdmin ? (
             <Button
               size="small"

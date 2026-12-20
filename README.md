@@ -12,6 +12,17 @@ Full-stack inventory ledger, POS order fulfillment, low-stock alerting, and anal
 - **Backend API (Railway):** https://inventory-order-management-production-47578042.up.railway.app *(free/trial-tier backends may take ~30–60s to wake on first request)*
 - **Deployment Guide:** See [docs/deployment.md](docs/deployment.md) for Railway + Vercel setup steps.
 
+### Try it in one click (no password)
+
+1. Open the [live app](https://inventory-order-management-system-ashen-two.vercel.app). The first load can take 30–60 seconds while the free backend wakes up.
+2. On the sign-in page, click **Try the demo**.
+3. You are signed in as **Demo Recruiter**, a read-only account that sees everything an admin sees: dashboard KPIs with profit, orders, inventory and movement history, purchase orders, reorder suggestions, reports with CSV export, and the user list (staff emails masked).
+4. Buttons that change data are hidden, and the API refuses every write from this account with `403 Forbidden`, so the demo data stays clean for the next visitor.
+
+| Sign-in page with **Try the demo** | Read-only demo dashboard |
+| :---: | :---: |
+| ![Login with Try the demo](docs/screenshots/demo-login.png) | ![Demo dashboard](docs/screenshots/demo-dashboard.png) |
+
 ---
 
 ## Screenshots
@@ -31,7 +42,7 @@ Full-stack inventory ledger, POS order fulfillment, low-stock alerting, and anal
 
 ## Key Features
 
-- **Role-Based JWT Authentication & Security:** Stateless Bearer JWT login (`/api/auth/login`) with `ROLE_ADMIN` and `ROLE_EMPLOYEE` access control, MySQL-backed login rate limiting (`429` after repeated failures, persists across restarts), security headers, request correlation (`X-Request-Id`), and `Pageable` sort allowlists.
+- **Role-Based JWT Authentication & Security:** Stateless Bearer JWT login (`/api/auth/login`) with `ROLE_ADMIN`, `ROLE_EMPLOYEE` and read-only `ROLE_DEMO` access control (every write from the demo account is refused with `403`), MySQL-backed login rate limiting (`429` after repeated failures, persists across restarts), security headers, request correlation (`X-Request-Id`), and `Pageable` sort allowlists.
 - **Catalog & User Management:** Full CRUD with server-side pagination, search, filtering, and soft deletes for Categories, Suppliers, Products, and Customers, plus Admin user provisioning and password resets.
 - **Transactional Inventory Ledger:** All stock mutations go through `InventoryService` (`receiveStock`, `adjustStock`, `removeStock`) recording immutable `stock_movements` entries and defending against concurrent races via `@Version` optimistic locking and pessimistic row locks (`FOR UPDATE`).
 - **Automated Low-Stock Notifications:** Dropping at or below `reorder_level` triggers a deduplicated `LOW_STOCK` notification (re-armed when restocked above threshold), polled by the frontend notification bell.
@@ -50,7 +61,7 @@ flowchart LR
     Controller["REST Controllers (/api/**)"]
     Service["Transactional Services + JaCoCo Verified Logic"]
     Repo["Spring Data JPA / Hibernate (validate)"]
-    DB[("MySQL 8.0 + Flyway V1–V7")]
+    DB[("MySQL 8.0 + Flyway V1–V10")]
 
     Browser --> Nginx
     Nginx -->|"/api/* proxy"| Filter
@@ -156,6 +167,9 @@ docker compose down
 | `JWT_EXPIRATION_MS` | `86400000` (24h) | No | JWT expiration lifetime in milliseconds. |
 | `ADMIN_EMAIL` | `admin@inventory.local` | **Yes** | Seeded initial admin user email on empty DB. |
 | `ADMIN_PASSWORD` | `Admin1234` | **Yes** | Initial admin password (min 8 chars, letter + digit). |
+| `DEMO_ENABLED` | `false` (`true` in Compose) | No | Turns on the read-only **Try the demo** account and its public `/api/auth/demo` endpoints. |
+| `DEMO_EMAIL` | `demo@stockledger.app` | No | Email of the demo account. Must not belong to a real user. |
+| `DEMO_PASSWORD` | *(blank: random)* | No | Only if the demo account should also sign in through the normal form. Leave blank for button-only access. |
 | `CORS_ALLOWED_ORIGINS` | `http://localhost:3000,http://localhost:5173` | **Yes** | Comma-separated allowed browser origins (`*` disallowed). |
 | `SWAGGER_ENABLED` | `true` (`false` in `prod`) | No | Enables `/swagger-ui` and `/v3/api-docs`. |
 | `VITE_API_BASE_URL` | `http://localhost:8080` (`""` in Docker Nginx) | Yes (Vercel) | Frontend API base URL. |
@@ -168,6 +182,7 @@ On first startup with `SPRING_PROFILES_ACTIVE=dev`, `AdminInitializer` creates t
 
 - **Admin:** `admin@inventory.local` / `Admin1234`
 - **Employee:** Create via **Users** UI (`ADMIN` only) or `POST /api/users`.
+- **Read-only demo:** click **Try the demo** on the sign-in page (needs `DEMO_ENABLED=true`, which Docker Compose sets).
 
 > [!WARNING]
 > Automatic seeding is annotated with `@Profile("dev")` and never runs in `prod`. Never reuse dev passwords or `JWT_SECRET` in production environments.
@@ -188,7 +203,7 @@ All money is shown in Indian rupees with Indian digit grouping (for example `₹
 ### Resource Endpoints Summary
 | Domain | Key Endpoints |
 | --- | --- |
-| Auth & Users | `POST /api/auth/login`, `GET /api/auth/me`, `POST /api/auth/change-password`, `/api/users/**` (`ADMIN`) |
+| Auth & Users | `POST /api/auth/login`, `GET\|POST /api/auth/demo` (public, read-only demo login), `GET /api/auth/me`, `POST /api/auth/change-password`, `/api/users/**` (`ADMIN`; `GET` also `DEMO`) |
 | Catalog | `/api/categories/**`, `/api/suppliers/**`, `/api/products/**` (`GET`: all authenticated, write: `ADMIN`) |
 | Inventory & Alerts | `POST /api/inventory/receive`, `POST /api/inventory/adjust` (`ADMIN`), `GET /api/inventory`, `GET /api/inventory/{id}/movements`, `/api/notifications/**` |
 | Orders & Customers | `/api/customers/**`, `POST /api/orders`, `GET /api/orders/**`, `PATCH /api/orders/{id}/complete\|cancel` |

@@ -28,15 +28,15 @@ import { EmptyState } from '../components/EmptyState';
 import { ErrorState } from '../components/ErrorState';
 import { LoadingState } from '../components/LoadingState';
 import { PageHeader } from '../components/PageHeader';
-import { useAuth } from '../hooks/useAuth';
+import { usePermissions } from '../hooks/usePermissions';
 import { useToast } from '../hooks/useToast';
 import { extractErrorMessage } from '../utils/errorUtils';
 import { daysAgoDateParam, formatCurrency, formatInteger } from '../utils/formatters';
 import { MONO_FONT_FAMILY } from '../utils/theme';
 
 export function ReportsPage() {
-  const { hasRole } = useAuth();
-  const isAdmin = hasRole(['ROLE_ADMIN']);
+  // Admins and the read-only demo account see the admin report tabs.
+  const { canViewAdminData: isAdmin } = usePermissions();
   const { showError, showSuccess } = useToast();
 
   const [tab, setTab] = useState<'sales' | 'breakdown' | 'low-stock' | 'valuation'>(

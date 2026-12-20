@@ -43,7 +43,7 @@ public class SupplierController {
     }
 
     @GetMapping
-    @PreAuthorize("hasAnyRole('ADMIN', 'EMPLOYEE')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'EMPLOYEE', 'DEMO')")
     @Operation(summary = "List suppliers", description = "Lists suppliers with pagination, sorting, and optional search/active filtering.")
     public ResponseEntity<PageResponse<SupplierResponse>> list(
             @RequestParam(required = false) String search,
@@ -53,14 +53,14 @@ public class SupplierController {
     }
 
     @GetMapping("/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'EMPLOYEE')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'EMPLOYEE', 'DEMO')")
     @Operation(summary = "Get supplier by ID", description = "Returns a single supplier by ID.")
     public ResponseEntity<SupplierResponse> getById(@PathVariable Long id) {
         return ResponseEntity.ok(supplierService.getById(id));
     }
 
     @GetMapping("/{id}/reorder-suggestions")
-    @PreAuthorize("hasAnyRole('ADMIN', 'EMPLOYEE')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'EMPLOYEE', 'DEMO')")
     @Operation(summary = "Get supplier reorder suggestions", description = "Lists active low-stock products assigned to this supplier.")
     public ResponseEntity<List<ReorderSuggestionResponse>> getReorderSuggestions(@PathVariable Long id) {
         return ResponseEntity.ok(supplierService.getReorderSuggestions(id));

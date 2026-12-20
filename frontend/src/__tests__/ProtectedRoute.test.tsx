@@ -12,6 +12,7 @@ function makeAuthValue(overrides: Partial<AuthContextValue> = {}): AuthContextVa
     isAuthenticated: false,
     isLoading: false,
     login: vi.fn().mockResolvedValue(undefined),
+    loginAsDemo: vi.fn().mockResolvedValue(undefined),
     logout: vi.fn(),
     hasRole: () => false,
     ...overrides,

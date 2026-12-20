@@ -26,6 +26,7 @@ import { ErrorState } from '../components/ErrorState';
 import { LoadingState } from '../components/LoadingState';
 import { OrderStatusChip } from '../components/OrderStatusChip';
 import { PageHeader } from '../components/PageHeader';
+import { usePermissions } from '../hooks/usePermissions';
 import { useToast } from '../hooks/useToast';
 import { extractErrorMessage } from '../utils/errorUtils';
 import { formatCurrency, formatDateTime } from '../utils/formatters';
@@ -36,6 +37,7 @@ export function OrderDetailPage() {
   const orderId = Number(id);
   const queryClient = useQueryClient();
   const { showSuccess, showError } = useToast();
+  const { canWrite } = usePermissions();
 
   const [confirmAction, setConfirmAction] = useState<'complete' | 'cancel' | null>(null);
 
@@ -126,7 +128,7 @@ export function OrderDetailPage() {
             <Button variant="outlined" startIcon={<PrintOutlinedIcon />} onClick={() => window.print()}>
               Print Invoice
             </Button>
-            {isPending ? (
+            {isPending && canWrite ? (
               <>
                 <Button
                   variant="contained"

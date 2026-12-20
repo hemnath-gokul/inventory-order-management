@@ -36,7 +36,7 @@ public class ReportController {
     private final ReportService reportService;
 
     @GetMapping("/sales")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'DEMO')")
     @Operation(summary = "Get sales report", description = "Returns revenue, order count, average order value, cost, and profit grouped by DAY, WEEK, or MONTH (ADMIN only).")
     public ResponseEntity<List<SalesReportRowResponse>> getSalesReport(
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
@@ -46,7 +46,7 @@ public class ReportController {
     }
 
     @GetMapping(value = "/sales", params = "format=csv")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'DEMO')")
     @Operation(summary = "Export sales report as CSV (via ?format=csv)", description = "Downloads the sales report as CSV (ADMIN only).")
     public ResponseEntity<byte[]> exportSalesReportViaFormatParam(
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
@@ -56,7 +56,7 @@ public class ReportController {
     }
 
     @GetMapping("/sales/export")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'DEMO')")
     @Operation(summary = "Export sales report as CSV", description = "Downloads the sales report as CSV (ADMIN only).")
     public ResponseEntity<byte[]> exportSalesReport(
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
@@ -66,7 +66,7 @@ public class ReportController {
     }
 
     @GetMapping("/top-products")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'DEMO')")
     @Operation(summary = "Get top selling products", description = "Returns top products by revenue and units sold within the date range (ADMIN only).")
     public ResponseEntity<List<TopProductReportResponse>> getTopProducts(
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
@@ -76,7 +76,7 @@ public class ReportController {
     }
 
     @GetMapping("/sales-by-category")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'DEMO')")
     @Operation(summary = "Get sales by category", description = "Returns aggregated units sold, revenue, cost, and profit grouped by category (ADMIN only).")
     public ResponseEntity<List<CategorySalesReportResponse>> getSalesByCategory(
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
@@ -85,7 +85,7 @@ public class ReportController {
     }
 
     @GetMapping("/low-stock")
-    @PreAuthorize("hasAnyRole('ADMIN', 'EMPLOYEE')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'EMPLOYEE', 'DEMO')")
     @Operation(summary = "Get low-stock report", description = "Returns paged active products at or below their reorder level (ADMIN or EMPLOYEE).")
     public ResponseEntity<PageResponse<LowStockReportResponse>> getLowStock(
             @ParameterObject @PageableDefault(size = 20, sort = "quantity") Pageable pageable) {
@@ -93,7 +93,7 @@ public class ReportController {
     }
 
     @GetMapping("/inventory-valuation")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'DEMO')")
     @Operation(summary = "Get inventory valuation report", description = "Returns paged active products with cost and retail valuation (ADMIN only).")
     public ResponseEntity<PageResponse<InventoryValuationResponse>> getInventoryValuation(
             @ParameterObject @PageableDefault(size = 20, sort = "name") Pageable pageable) {
@@ -101,14 +101,14 @@ public class ReportController {
     }
 
     @GetMapping(value = "/inventory-valuation", params = "format=csv")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'DEMO')")
     @Operation(summary = "Export inventory valuation as CSV (via ?format=csv)", description = "Downloads active inventory valuation as CSV (ADMIN only).")
     public ResponseEntity<byte[]> exportValuationViaFormatParam() {
         return csvResponse("inventory-valuation.csv", reportService.exportInventoryValuationCsv());
     }
 
     @GetMapping("/inventory-valuation/export")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'DEMO')")
     @Operation(summary = "Export inventory valuation as CSV", description = "Downloads active inventory valuation as CSV (ADMIN only).")
     public ResponseEntity<byte[]> exportValuation() {
         return csvResponse("inventory-valuation.csv", reportService.exportInventoryValuationCsv());

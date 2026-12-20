@@ -66,7 +66,7 @@ public class InventoryController {
     }
 
     @GetMapping
-    @PreAuthorize("hasAnyRole('ADMIN', 'EMPLOYEE')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'EMPLOYEE', 'DEMO')")
     @Operation(summary = "List inventory overview", description = "Returns paged stock levels with status, category filter, search, and sorting.")
     public ResponseEntity<PageResponse<InventoryItemResponse>> listInventory(
             @RequestParam(required = false) String search,
@@ -77,7 +77,7 @@ public class InventoryController {
     }
 
     @GetMapping("/{productId}/movements")
-    @PreAuthorize("hasAnyRole('ADMIN', 'EMPLOYEE')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'EMPLOYEE', 'DEMO')")
     @Operation(summary = "List product stock movements", description = "Returns paged stock movement history for a product filtered by type and date range.")
     public ResponseEntity<PageResponse<StockMovementResponse>> listMovements(
             @PathVariable Long productId,

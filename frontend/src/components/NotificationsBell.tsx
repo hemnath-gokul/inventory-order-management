@@ -23,6 +23,7 @@ import WarningAmberOutlinedIcon from '@mui/icons-material/WarningAmberOutlined';
 import { useNavigate } from 'react-router-dom';
 import { notificationsApi } from '../api/notificationsApi';
 import type { NotificationResponse } from '../api/types';
+import { usePermissions } from '../hooks/usePermissions';
 import { useToast } from '../hooks/useToast';
 import { extractErrorMessage } from '../utils/errorUtils';
 import { formatDateTime } from '../utils/formatters';
@@ -32,6 +33,7 @@ export function NotificationsBell() {
   const [unreadOnly, setUnreadOnly] = useState(false);
   const queryClient = useQueryClient();
   const navigate = useNavigate();
+  const { isReadOnly } = usePermissions();
   const { showError } = useToast();
 
   const open = Boolean(anchor);
@@ -74,7 +76,7 @@ export function NotificationsBell() {
   const items = listQuery.data?.content ?? [];
 
   const handleNotificationClick = (item: NotificationResponse) => {
-    if (!item.read) {
+    if (!item.read && !isReadOnly) {
       markReadMutation.mutate(item.id);
     }
     setAnchor(null);
@@ -112,14 +114,16 @@ export function NotificationsBell() {
             <Typography variant="subtitle2" fontWeight={700}>
               Notifications
             </Typography>
-            <Button
-              size="small"
-              startIcon={<DoneAllIcon fontSize="small" />}
-              disabled={unreadCount === 0 || markAllReadMutation.isPending}
-              onClick={() => markAllReadMutation.mutate()}
-            >
-              Mark all read
-            </Button>
+            {isReadOnly ? null : (
+              <Button
+                size="small"
+                startIcon={<DoneAllIcon fontSize="small" />}
+                disabled={unreadCount === 0 || markAllReadMutation.isPending}
+                onClick={() => markAllReadMutation.mutate()}
+              >
+                Mark all read
+              </Button>
+            )}
           </Stack>
           <FormControlLabel
             sx={{ mt: 0.5, ml: 0 }}
@@ -182,7 +186,7 @@ export function NotificationsBell() {
                         <Typography variant="body2" fontWeight={item.read ? 500 : 700} noWrap>
                           {item.productName} ({item.sku})
                         </Typography>
-                        {!item.read ? (
+                        {!item.read && !isReadOnly ? (
                           <Tooltip title="Mark as read">
                             <IconButton
                               size="small"
