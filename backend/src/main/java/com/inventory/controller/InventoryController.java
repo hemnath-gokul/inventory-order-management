@@ -62,6 +62,7 @@ public class InventoryController {
                 request.newQuantity(),
                 request.delta(),
                 request.reason(),
+                request.expectedVersion(),
                 authentication.getName()));
     }
 

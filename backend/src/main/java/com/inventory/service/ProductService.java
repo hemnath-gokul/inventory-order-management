@@ -112,6 +112,7 @@ public class ProductService {
     @Transactional
     public ProductResponse update(Long id, UpdateProductRequest request) {
         Product product = findWithDetailsById(id);
+        VersionCheck.requireVersion(product, request.expectedVersion());
         String sku = normalizeSku(request.sku());
         String name = request.name().trim();
 
@@ -139,7 +140,8 @@ public class ProductService {
         }
         // Quantity is intentionally excluded from UpdateProductRequest; stock adjustments arrive in Phase 4.
 
-        return catalogMapper.toProductResponse(productRepository.save(product));
+        // Flush so the response carries the incremented @Version; clients send it back as expectedVersion.
+        return catalogMapper.toProductResponse(productRepository.saveAndFlush(product));
     }
 
     @Transactional

@@ -27,7 +27,8 @@ public class InventoryMapper {
                 category.getName(),
                 quantity,
                 reorderLevel,
-                StockStatus.from(quantity, reorderLevel));
+                StockStatus.from(quantity, reorderLevel),
+                product.getVersion());
     }
 
     public StockMovementResponse toStockMovementResponse(StockMovement movement) {

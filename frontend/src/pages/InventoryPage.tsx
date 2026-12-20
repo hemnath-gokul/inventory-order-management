@@ -214,6 +214,7 @@ export function InventoryPage() {
         newQuantity: values.mode === 'target' ? Number(values.newQuantity) : undefined,
         delta: values.mode === 'delta' ? Number(values.delta) : undefined,
         reason: values.reason,
+        expectedVersion: adjustTarget!.version,
       }),
     onSuccess: (movement) => {
       invalidateStockQueries();

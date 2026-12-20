@@ -14,6 +14,7 @@ import com.inventory.entity.Product;
 import com.inventory.entity.User;
 import com.inventory.exception.BadRequestException;
 import com.inventory.exception.ConflictException;
+import com.inventory.exception.IdempotencyKeyReuseException;
 import com.inventory.exception.InsufficientStockException;
 import com.inventory.exception.ResourceNotFoundException;
 import com.inventory.repository.CustomerRepository;
@@ -40,6 +41,8 @@ import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
@@ -64,6 +67,20 @@ public class OrderService {
 
     @Transactional
     public OrderResponse createOrder(CreateOrderRequest request, String actingUserEmail) {
+        return createOrder(request, actingUserEmail, null, null);
+    }
+
+    /**
+     * Creates an order and, when an idempotency key is given, stores the key and request fingerprint
+     * on the order. A second insert with the same (user, key) fails on the unique constraint
+     * uk_orders_created_by_idempotency_key; {@link IdempotentOrderService} turns that into a replay.
+     */
+    @Transactional
+    public OrderResponse createOrder(
+            CreateOrderRequest request,
+            String actingUserEmail,
+            String idempotencyKey,
+            String requestFingerprint) {
         List<OrderItemRequest> sortedItems = validateAndSortItems(request.items());
         User actor = userRepository.findByEmailIgnoreCase(actingUserEmail)
                 .orElseThrow(() -> new ResourceNotFoundException("User", "email", actingUserEmail));
@@ -130,6 +147,8 @@ public class OrderService {
                 .total(total)
                 .notes(QueryUtils.trimToNull(request.notes()))
                 .createdBy(actor)
+                .idempotencyKey(idempotencyKey)
+                .requestFingerprint(idempotencyKey != null ? requestFingerprint : null)
                 .build();
 
         orderItems.forEach(order::addItem);
@@ -154,6 +173,30 @@ public class OrderService {
         log.info("Order created: orderNumber={} items={} total={} actor={}",
                 orderNumber, sortedItems.size(), total, actingUserEmail);
         return orderMapper.toOrderResponse(savedOrder);
+    }
+
+    /**
+     * Looks up the order that an earlier request with this Idempotency-Key created for this user.
+     *
+     * @throws IdempotencyKeyReuseException when the key was used with a different request body
+     */
+    @Transactional(readOnly = true)
+    public Optional<OrderResponse> findOrderByIdempotencyKey(
+            String actingUserEmail,
+            String idempotencyKey,
+            String requestFingerprint) {
+        User actor = userRepository.findByEmailIgnoreCase(actingUserEmail)
+                .orElseThrow(() -> new ResourceNotFoundException("User", "email", actingUserEmail));
+        return orderRepository.findWithDetailsByCreatedByIdAndIdempotencyKey(actor.getId(), idempotencyKey)
+                .map(order -> {
+                    if (!Objects.equals(order.getRequestFingerprint(), requestFingerprint)) {
+                        throw new IdempotencyKeyReuseException(
+                                "Idempotency-Key '" + idempotencyKey + "' was already used for order "
+                                        + order.getOrderNumber() + " with a different request body. "
+                                        + "Use a new key for a new order.");
+                    }
+                    return orderMapper.toOrderResponse(order);
+                });
     }
 
     @Transactional(readOnly = true)

@@ -133,6 +133,8 @@ export interface UpdateProductRequest {
   unitPrice: number;
   costPrice?: number | null;
   reorderLevel?: number;
+  /** Version the form was loaded with; the API answers 409 if someone saved in between. */
+  expectedVersion?: number;
 }
 
 export interface ListQueryParams {
@@ -156,6 +158,7 @@ export interface InventoryItemResponse {
   quantity: number;
   reorderLevel: number;
   status: StockStatus;
+  version: number;
 }
 
 export interface ReceiveStockRequest {
@@ -169,6 +172,8 @@ export interface AdjustStockRequest {
   newQuantity?: number;
   delta?: number;
   reason: string;
+  /** Version shown in the inventory list; the API answers 409 if stock changed since. */
+  expectedVersion?: number;
 }
 
 export interface StockMovementResponse {
