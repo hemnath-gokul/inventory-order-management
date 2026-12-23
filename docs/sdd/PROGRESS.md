@@ -31,3 +31,11 @@ Append after each session: date, branch, HEAD, completed IDs, changed files, che
 - **Decisions:** constitution 1.0.0 ratified. D5, D7 and D8 accepted as recommended. D6 is stricter than recommended: browser sign-in needs CSRF protection too.
 - **Review:** no application code changed after the 2026-12-23 checks. BUG-003 was confirmed and added to [BACKLOG.md](../../BACKLOG.md). The `zod` upgrade path was tried in a throwaway copy, see [DEPENDENCIES.md](DEPENDENCIES.md).
 - **Not checked:** the fixed screens in a real browser, Maven dependency vulnerabilities, live settings.
+
+## 2026-12-24: permanent Docker environment
+
+- **Branch:** `chore/docker-environment` from `cec3c74`. Committed locally, not pushed. Pull request 35 was not changed.
+- **Done:** [INFRA-001](../../specs/infra-001-docker-environment/spec.md) T1 to T11.
+- **Data:** restored from a verified backup into the volume `stockledger_mysql_data`. The original volume was not changed.
+- **Not checked:** the setup on macOS or Linux, and on a computer that has never downloaded the base images.
+- **Open:** T12, removing the old containers, images and volume. Needs the owner's approval.

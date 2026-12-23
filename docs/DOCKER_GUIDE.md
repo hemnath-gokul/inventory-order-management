@@ -87,7 +87,7 @@ Both use the same ports and database, so only one runs at a time. Each command s
 
 In development mode:
 
-- A React change shows in about a second. A Java change needs roughly 10 to 30 seconds.
+- A React change shows in about a second. A Java change needs about 20 seconds.
 - A Java mistake does not stop the application. The old version keeps running, and the error is in `.\scripts\docker-logs.ps1 -Service backend`.
 - After a change to `package.json` or `pom.xml`, run `.\scripts\docker-dev.ps1` again.
 
