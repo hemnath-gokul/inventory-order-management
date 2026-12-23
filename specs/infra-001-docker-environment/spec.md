@@ -6,7 +6,7 @@
 
 `localhost:3000` showed an old application without the demo login. `GET /api/auth/demo` answered 401.
 
-The containers came from a second copy of the repository, `C:\Inventory & Order Management System`. That copy stopped at commit `6042281` (12 December 2026), and its images were built at 00:43 that day. The demo login was added on 21 December (`5cc823d`). The old backend has no such address, and unknown addresses need a login, hence 401.
+The containers came from a second copy of the repository in another folder. That copy stopped at commit `6042281` (12 December 2026), and its images were built at 00:43 that day. The demo login was added on 21 December (`5cc823d`). The old backend has no such address, and unknown addresses need a login, hence 401.
 
 Three things let this go unnoticed:
 
@@ -31,6 +31,48 @@ Three things let this go unnoticed:
 
 Railway, Vercel, GitHub Actions, application features, MySQL 9, and joining data from different databases.
 
-## Rollback
+## State after the cleanup of 2026-12-24
 
-Stop the new project and start the old containers again. Their database volume is never opened by the new project. Reverting the branch restores the old files.
+| Item | State |
+|---|---|
+| Permanent environment | Compose project `stockledger`: `stockledger-frontend`, `stockledger-backend`, `stockledger-mysql` |
+| Current data | Volume `stockledger_mysql_data`, database version 10 |
+| Original data | Volume `inventoryordermanagementsystem_mysql_data`, database version 7. **Preserved**, no container uses it |
+| Verified backup of the original | `StockLedger-Backups\inventory-original-20261224-010905.sql` in the owner's user folder. SHA-256 starts with `777a9e80cf41` |
+| Removed with the owner's approval | Containers `inventory-frontend`, `inventory-backend`, `inventory-mysql`, their two images and network, and two test images |
+
+No volume and no backup was deleted. The original volume can go only after a new decision by the owner.
+
+## Recovery
+
+The old containers cannot be started again, because they were removed. The data has three separate copies.
+
+**Something is wrong with the application.** Go back to a commit that worked and run `.\scripts\docker-start.ps1`. If that commit has an older database version, also restore the backup from before the update.
+
+**The current data is damaged.** Restore the newest good backup with `.\scripts\docker-restore.ps1`. See the [Docker guide](../../docs/DOCKER_GUIDE.md#backup-and-recovery).
+
+**The original data is needed.** Restore the verified backup with the same script. The backend then upgrades it from version 7 to 10.
+
+**The verified backup is lost or damaged.** Make a new one from the original volume. It is opened read-only, and MySQL runs on a copy in memory:
+
+```powershell
+docker run -d --name stockledger-original-copy --network none --tmpfs /var/lib/mysql -e MYSQL_ROOT_PASSWORD=root_password_change_me -v inventoryordermanagementsystem_mysql_data:/old:ro --entrypoint sh mysql:8.0 -c "cp -a /old/. /var/lib/mysql/ && exec docker-entrypoint.sh mysqld"
+```
+
+Wait 20 seconds, then:
+
+```powershell
+docker exec stockledger-original-copy sh -c 'MYSQL_PWD=$MYSQL_ROOT_PASSWORD mysqldump -uroot --single-transaction --hex-blob --no-tablespaces inventory_db > /tmp/original.sql && tail -n 1 /tmp/original.sql'
+```
+
+It must print `-- Dump completed`. Copy the file out and remove the temporary container:
+
+```powershell
+docker cp stockledger-original-copy:/tmp/original.sql "$HOME\StockLedger-Backups\original-from-volume.sql"
+```
+
+```powershell
+docker rm -f stockledger-original-copy
+```
+
+The password is the development default from `.env.example`. Tested on 2026-12-24: every row equals the verified backup.

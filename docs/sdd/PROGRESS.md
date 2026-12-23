@@ -35,7 +35,9 @@ Append after each session: date, branch, HEAD, completed IDs, changed files, che
 ## 2026-12-24: permanent Docker environment
 
 - **Branch:** `chore/docker-environment` from `cec3c74`. Committed locally, not pushed. Pull request 35 was not changed.
-- **Done:** [INFRA-001](../../specs/infra-001-docker-environment/spec.md) T1 to T11.
+- **Done:** [INFRA-001](../../specs/infra-001-docker-environment/spec.md) T1 to T14.
 - **Data:** restored from a verified backup into the volume `stockledger_mysql_data`. The original volume was not changed.
 - **Not checked:** the setup on macOS or Linux, and on a computer that has never downloaded the base images.
-- **Open:** T12, removing the old containers, images and volume. Needs the owner's approval.
+- **Cleanup:** the old containers, images and network were removed with the owner's approval. The original database volume and all backups are kept.
+- **Recovery:** the old environment cannot be started again. Its data can be restored in two tested ways, see [Recovery](../../specs/infra-001-docker-environment/spec.md#recovery).
+- **Open:** a decision, later, on the original volume. Nothing depends on it.

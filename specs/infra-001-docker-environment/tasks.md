@@ -11,7 +11,9 @@
 - [x] T9 Restore into the permanent volume and compare every table (DK-03)
 - [x] T10 Check the permanent environment: scripts, browser, restart, recreated backend, both modes
 - [x] T11 [Docker guide](../../docs/DOCKER_GUIDE.md) and README
-- [ ] T12 Remove the old containers, images and volume. Needs the owner's approval
+- [x] T12 Remove the old containers, images and network, with the owner's approval. The original database volume and all backups are kept
+- [x] T13 Test the recovery steps: restore the verified backup, and make a new one from the original volume
+- [x] T14 Build `backend/Dockerfile` without arguments, as Railway does, and run it with the `prod` profile on MySQL 9.7
 
 ## Found while testing
 

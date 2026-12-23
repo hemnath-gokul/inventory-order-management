@@ -2,7 +2,7 @@
 
 | Decision | Choice | Why |
 |---|---|---|
-| Database | Restore a verified backup into a new volume | The old volume stays unchanged, so the old environment can be started again |
+| Database | Restore a verified backup into a new volume | The original volume stays unchanged and is a second copy of the original data |
 | MySQL version | Stay on 8.0 | Same as the old data and the tests. Production runs 9 and is not part of this change |
 | Modes | One base file and a small development override | Settings cannot drift apart, and both modes use one database |
 | Hot reload, frontend | Vite, with polling | File change events do not cross from Windows into containers |

@@ -137,6 +137,8 @@ It asks you to type `RESTORE`, saves the current data first, then replaces it.
 
 Backups contain customer details and password hashes. Keep them out of Git, email and shared folders.
 
+The volume `inventoryordermanagementsystem_mysql_data` holds the original data from before 24 December 2026. Nothing uses it, but do not delete it. How to read it: [Recovery](../specs/infra-001-docker-environment/spec.md#recovery).
+
 **Never run** `docker compose down -v`, `docker volume prune` or `docker system prune --volumes`. They can delete the database.
 
 ## Problems
