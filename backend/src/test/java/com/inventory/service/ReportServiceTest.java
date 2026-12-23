@@ -107,7 +107,7 @@ class ReportServiceTest {
 
     @Test
     void getSalesReport_rejectsInvalidDateRanges() {
-        LocalDate today = LocalDate.now();
+        LocalDate today = LocalDate.of(2026, 12, 23);
 
         assertThatThrownBy(() -> reportService.getSalesReport(today, today.minusDays(1), SalesGroupBy.DAY))
                 .isInstanceOf(BadRequestException.class)
@@ -120,7 +120,7 @@ class ReportServiceTest {
 
     @Test
     void exportSalesCsv_formatsHeaderAndRowsCleanly() {
-        when(reportRepository.getSalesReport(any(), any(), any()))
+        when(reportRepository.getSalesReport(any(), any(), any(), any()))
                 .thenReturn(List.of(new SalesReportRowResponse(
                         "2026-12-11",
                         2L,

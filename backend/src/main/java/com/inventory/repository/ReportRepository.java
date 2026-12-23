@@ -6,12 +6,18 @@ import com.inventory.dto.SalesReportRowResponse;
 import com.inventory.dto.TopProductReportResponse;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
+import jakarta.persistence.Query;
 import org.springframework.stereotype.Repository;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.sql.Timestamp;
+import java.time.Instant;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.time.ZoneOffset;
+import java.time.zone.ZoneOffsetTransition;
+import java.util.ArrayList;
 import java.util.List;
 
 @Repository
@@ -69,15 +75,23 @@ public class ReportRepository {
                 toMoney(row[4]));
     }
 
+    /**
+     * Groups completed sales by calendar period in {@code zone}. Stored values are UTC, so each one is
+     * shifted by the zone's offset first. The offsets come from Java because MySQL's CONVERT_TZ returns
+     * NULL for named zones when its time zone tables are not loaded.
+     */
     @SuppressWarnings("unchecked")
     public List<SalesReportRowResponse> getSalesReport(
             LocalDateTime from,
             LocalDateTime toExclusive,
-            SalesGroupBy groupBy) {
+            SalesGroupBy groupBy,
+            ZoneId zone) {
+        List<ZoneOffsetTransition> offsetChanges = offsetChanges(from, toExclusive, zone);
+        String localTime = "DATE_ADD(o.created_at, INTERVAL " + offsetSecondsSql(offsetChanges.size()) + " SECOND)";
         String periodExpr = switch (groupBy) {
-            case DAY -> "DATE_FORMAT(o.created_at, '%Y-%m-%d')";
-            case WEEK -> "DATE_FORMAT(o.created_at, '%x-W%v')";
-            case MONTH -> "DATE_FORMAT(o.created_at, '%Y-%m')";
+            case DAY -> "DATE_FORMAT(" + localTime + ", '%Y-%m-%d')";
+            case WEEK -> "DATE_FORMAT(" + localTime + ", '%x-W%v')";
+            case MONTH -> "DATE_FORMAT(" + localTime + ", '%Y-%m')";
         };
 
         String sql = """
@@ -103,10 +117,17 @@ public class ReportRepository {
                 ORDER BY period_label ASC
                 """.formatted(periodExpr);
 
-        List<Object[]> rows = entityManager.createNativeQuery(sql)
+        Query query = entityManager.createNativeQuery(sql)
                 .setParameter("fromDt", Timestamp.valueOf(from))
                 .setParameter("toDt", Timestamp.valueOf(toExclusive))
-                .getResultList();
+                .setParameter("offset0", zone.getRules().getOffset(from.toInstant(ZoneOffset.UTC)).getTotalSeconds());
+        for (int i = 0; i < offsetChanges.size(); i++) {
+            ZoneOffsetTransition change = offsetChanges.get(i);
+            query.setParameter("change" + i, Timestamp.valueOf(
+                    LocalDateTime.ofInstant(change.getInstant(), ZoneOffset.UTC)));
+            query.setParameter("offset" + (i + 1), change.getOffsetAfter().getTotalSeconds());
+        }
+        List<Object[]> rows = query.getResultList();
 
         return rows.stream().map(row -> {
             String period = row[0].toString();
@@ -198,6 +219,30 @@ public class ReportRepository {
                     cost,
                     revenue.subtract(cost).setScale(2, RoundingMode.HALF_UP));
         }).toList();
+    }
+
+    /** Daylight saving changes inside the range. India has none. */
+    private static List<ZoneOffsetTransition> offsetChanges(
+            LocalDateTime from, LocalDateTime toExclusive, ZoneId zone) {
+        List<ZoneOffsetTransition> changes = new ArrayList<>();
+        Instant end = toExclusive.toInstant(ZoneOffset.UTC);
+        ZoneOffsetTransition next = zone.getRules().nextTransition(from.toInstant(ZoneOffset.UTC));
+        while (next != null && next.getInstant().isBefore(end)) {
+            changes.add(next);
+            next = zone.getRules().nextTransition(next.getInstant());
+        }
+        return changes;
+    }
+
+    private static String offsetSecondsSql(int changeCount) {
+        if (changeCount == 0) {
+            return ":offset0";
+        }
+        StringBuilder sql = new StringBuilder("CASE");
+        for (int i = 0; i < changeCount; i++) {
+            sql.append(" WHEN o.created_at < :change").append(i).append(" THEN :offset").append(i);
+        }
+        return sql.append(" ELSE :offset").append(changeCount).append(" END").toString();
     }
 
     private BigDecimal toMoney(Object value) {

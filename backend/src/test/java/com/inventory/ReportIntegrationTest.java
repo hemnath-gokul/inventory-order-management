@@ -14,6 +14,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -22,9 +23,7 @@ import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
-import java.sql.Timestamp;
 import java.time.LocalDate;
-import java.time.LocalDateTime;
 import java.util.List;
 
 import static org.hamcrest.Matchers.containsString;
@@ -39,8 +38,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @SpringBootTest
 @AutoConfigureMockMvc
+@Import(AdjustableBusinessClockConfig.class)
 @Transactional
 class ReportIntegrationTest extends AbstractMySqlIntegrationTest {
+
+    private static final LocalDate TODAY = LocalDate.of(2026, 12, 23);
 
     @Autowired
     private MockMvc mockMvc;
@@ -54,6 +56,7 @@ class ReportIntegrationTest extends AbstractMySqlIntegrationTest {
     @BeforeEach
     void cleanDatabaseForTestTx() {
         TestDataHelper.clearDomainTables(jdbcTemplate);
+        AdjustableBusinessClockConfig.setNow("2026-12-23T06:30:00Z");
     }
 
     @Test
@@ -89,10 +92,9 @@ class ReportIntegrationTest extends AbstractMySqlIntegrationTest {
         mockMvc.perform(patch("/api/orders/" + order2 + "/complete")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + adminToken))
                 .andExpect(status().isOk());
-        LocalDate pastDate = LocalDate.now().minusDays(40);
-        LocalDateTime pastTs = pastDate.atTime(10, 0);
-        jdbcTemplate.update("UPDATE orders SET created_at = ?, updated_at = ? WHERE id = ?",
-                Timestamp.valueOf(pastTs), Timestamp.valueOf(pastTs), order2);
+        // Fixed times keep "today" independent of when and where the test runs.
+        setCreatedAt(order1, TODAY + " 05:00:00");
+        setCreatedAt(order2, TODAY.minusDays(40) + " 10:00:00");
 
         // Order 3 (PENDING) & Order 4 (CANCELLED): must NOT count as sales
         createOrder(adminToken, prodA, 1);
@@ -156,8 +158,8 @@ class ReportIntegrationTest extends AbstractMySqlIntegrationTest {
                 .andExpect(status().isForbidden());
 
         // Sales grouped by DAY and MONTH over 60-day range
-        String fromParam = LocalDate.now().minusDays(60).toString();
-        String toParam = LocalDate.now().toString();
+        String fromParam = TODAY.minusDays(60).toString();
+        String toParam = TODAY.toString();
 
         mockMvc.perform(get("/api/reports/sales")
                         .param("from", fromParam)
@@ -218,6 +220,10 @@ class ReportIntegrationTest extends AbstractMySqlIntegrationTest {
                         .param("to", fromParam)
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + adminToken))
                 .andExpect(status().isBadRequest());
+    }
+
+    private void setCreatedAt(long orderId, String utc) {
+        jdbcTemplate.update("UPDATE orders SET created_at = ?, updated_at = ? WHERE id = ?", utc, utc, orderId);
     }
 
     private long createCategory(String token, String name) throws Exception {

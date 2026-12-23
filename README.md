@@ -179,6 +179,8 @@ docker compose down
 | `CORS_ALLOWED_ORIGINS` | `http://localhost:3000,http://localhost:5173` | **Yes** | Comma-separated allowed browser origins (`*` disallowed). |
 | `SWAGGER_ENABLED` | `true` (`false` in `prod`) | No | Enables `/swagger-ui` and `/v3/api-docs`. |
 | `VITE_API_BASE_URL` | `http://localhost:8080` (`""` in Docker Nginx) | Yes (Vercel) | Frontend API base URL. |
+| `BUSINESS_TIME_ZONE` | `Asia/Kolkata` | No | Backend. Decides when a business day starts, for "today", reports, date filters and document numbers. Docker Compose does not pass it on. |
+| `VITE_BUSINESS_TIME_ZONE` | `Asia/Kolkata` | No | Frontend build. Must match `BUSINESS_TIME_ZONE`. |
 
 ---
 

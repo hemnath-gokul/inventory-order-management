@@ -1,5 +1,6 @@
 package com.inventory.service;
 
+import com.inventory.config.BusinessClock;
 import com.inventory.dto.InventoryItemResponse;
 import com.inventory.dto.PageResponse;
 import com.inventory.dto.StockMovementResponse;
@@ -23,7 +24,6 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.LocalDateTime;
 import java.util.Set;
 
 @Slf4j
@@ -42,6 +42,7 @@ public class InventoryService {
     private final UserRepository userRepository;
     private final NotificationService notificationService;
     private final InventoryMapper inventoryMapper;
+    private final BusinessClock businessClock;
 
     @Transactional
     public StockMovementResponse receiveStock(Long productId, int quantity, String reason, String actingUserEmail) {
@@ -180,15 +181,20 @@ public class InventoryService {
     public PageResponse<StockMovementResponse> listMovements(
             Long productId,
             MovementType type,
-            LocalDateTime from,
-            LocalDateTime to,
+            String from,
+            String to,
             Pageable pageable) {
         if (!productRepository.existsById(productId)) {
             throw new ResourceNotFoundException("Product", "id", productId);
         }
         Pageable safePageable = QueryUtils.sanitizePageable(pageable, MOVEMENT_ALLOWED_SORT_FIELDS, "createdAt");
         Page<StockMovementResponse> page = stockMovementRepository
-                .findMovements(productId, type, from, to, safePageable)
+                .findMovements(
+                        productId,
+                        type,
+                        businessClock.parseFilterToUtc(from),
+                        businessClock.parseFilterToUtc(to),
+                        safePageable)
                 .map(inventoryMapper::toStockMovementResponse);
         return PageResponse.from(page);
     }

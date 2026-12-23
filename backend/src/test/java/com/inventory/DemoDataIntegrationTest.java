@@ -10,6 +10,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -30,6 +31,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
+@Import(AdjustableBusinessClockConfig.class)
 class DemoDataIntegrationTest extends AbstractMySqlIntegrationTest {
 
     @Autowired
@@ -49,6 +51,8 @@ class DemoDataIntegrationTest extends AbstractMySqlIntegrationTest {
 
     @Test
     void loadSampleData_populatesDashboardAndIsIdempotent() throws Exception {
+        // Two minutes after midnight on New Year's Day in India: the hardest moment for "today".
+        AdjustableBusinessClockConfig.setNow("2026-12-31T18:32:00Z");
         String adminToken = loginAndGetToken("admin@inventory.local", "Admin1234");
 
         // A category that already exists with a sample name is reused, not duplicated.
@@ -97,13 +101,14 @@ class DemoDataIntegrationTest extends AbstractMySqlIntegrationTest {
 
         // Orders are spread over roughly the last 90 days, with some today.
         Integer distinctDays = jdbcTemplate.queryForObject(
-                "SELECT COUNT(DISTINCT DATE(created_at)) FROM orders", Integer.class);
+                "SELECT COUNT(DISTINCT DATE(CONVERT_TZ(created_at, '+00:00', '+05:30'))) FROM orders", Integer.class);
         assertThat(distinctDays).isGreaterThan(60);
         Integer ordersToday = jdbcTemplate.queryForObject(
-                "SELECT COUNT(*) FROM orders WHERE DATE(created_at) = CURRENT_DATE()", Integer.class);
+                "SELECT COUNT(*) FROM orders WHERE created_at >= ? AND created_at < ?", Integer.class,
+                "2026-12-31 18:30:00", "2027-01-01 18:30:00");
         assertThat(ordersToday).isGreaterThan(0);
         Integer mismatchedNumbers = jdbcTemplate.queryForObject(
-                "SELECT COUNT(*) FROM orders WHERE order_number <> CONCAT('ORD-', DATE_FORMAT(created_at, '%Y%m%d'), '-', LPAD(id, 4, '0'))",
+                "SELECT COUNT(*) FROM orders WHERE order_number <> CONCAT('ORD-', DATE_FORMAT(CONVERT_TZ(created_at, '+00:00', '+05:30'), '%Y%m%d'), '-', LPAD(id, 4, '0'))",
                 Integer.class);
         assertThat(mismatchedNumbers).isZero();
 

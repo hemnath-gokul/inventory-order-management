@@ -10,7 +10,7 @@ Follow [.specify/memory/constitution.md](.specify/memory/constitution.md) and [C
 **While working**
 - Work only on the requested phase. Scope each change to a named acceptance criterion.
 - Use disposable test data. Redact credentials, cookies, customer details and environment values from reports.
-- Run backend tests in UTC, like CI. See [docs/sdd/TESTING.md](docs/sdd/TESTING.md).
+- Tests must pass in any time zone. Get "today" from `BusinessClock`, never from `LocalDate.now()`. See [docs/sdd/TESTING.md](docs/sdd/TESTING.md).
 
 **Before finishing**
 - Never infer test success from a configured CI job.

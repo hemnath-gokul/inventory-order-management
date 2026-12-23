@@ -1,5 +1,6 @@
 package com.inventory.service;
 
+import com.inventory.config.BusinessClock;
 import com.inventory.dto.CategoryRequest;
 import com.inventory.dto.CreateOrderRequest;
 import com.inventory.dto.CreateProductRequest;
@@ -73,6 +74,7 @@ public class DemoDataService {
     private final PurchaseOrderService purchaseOrderService;
     private final InventoryService inventoryService;
     private final JdbcTemplate jdbcTemplate;
+    private final BusinessClock businessClock;
 
     private final AtomicBoolean loading = new AtomicBoolean(false);
 
@@ -191,7 +193,7 @@ public class DemoDataService {
     }
 
     private DemoDataSummaryResponse doLoad(String adminEmail) {
-        LocalDate today = LocalDate.now();
+        LocalDate today = businessClock.today();
         List<Long> supplierIds = seedSuppliers();
         List<Long> categoryIds = seedCategories();
         List<Long> categorySupplierIds = CATEGORIES.stream()
@@ -247,7 +249,7 @@ public class DemoDataService {
             )).id();
             ids.add(id);
         }
-        Timestamp ts = Timestamp.valueOf(stockedOn.atTime(10, 0));
+        Timestamp ts = storedAt(stockedOn, 10, 0);
         for (Long id : ids) {
             jdbcTemplate.update(
                     "UPDATE stock_movements SET created_at = ? WHERE product_id = ? AND reference_type = 'MANUAL'",
@@ -307,8 +309,8 @@ public class DemoDataService {
             }
 
             String poNumber = String.format("PO-%s-%04d", createdOn.format(DATE_FMT), po.id());
-            Timestamp createdTs = Timestamp.valueOf(createdOn.atTime(11, 30));
-            Timestamp receivedTs = Timestamp.valueOf(createdOn.plusDays(Math.min(4, daysAgo)).atTime(15, 0));
+            Timestamp createdTs = storedAt(createdOn, 11, 30);
+            Timestamp receivedTs = storedAt(createdOn.plusDays(Math.min(4, daysAgo)), 15, 0);
             jdbcTemplate.update(
                     "UPDATE purchase_orders SET po_number = ?, created_at = ?, updated_at = ? WHERE id = ?",
                     poNumber, createdTs, outcome == 'R' || outcome == 'P' ? receivedTs : createdTs, po.id());
@@ -330,9 +332,12 @@ public class DemoDataService {
             int daysAgo = i < 6 ? 0 : HISTORY_DAYS - ((i - 6) * HISTORY_DAYS) / (TOTAL_ORDERS - 6);
             daysAgo = Math.max(0, Math.min(HISTORY_DAYS, daysAgo));
             LocalDate orderDate = today.minusDays(daysAgo);
-            LocalDateTime orderTs = orderDate.atTime(9 + random.nextInt(12), random.nextInt(60));
-            if (daysAgo == 0 && orderTs.isAfter(LocalDateTime.now())) {
-                orderTs = LocalDateTime.now().minusMinutes(5L + i);
+            LocalDateTime orderTs = businessClock.toUtc(
+                    orderDate.atTime(9 + random.nextInt(12), random.nextInt(60)));
+            if (daysAgo == 0 && orderTs.isAfter(businessClock.nowUtc())) {
+                LocalDateTime recent = businessClock.nowUtc().minusMinutes(5L + i);
+                LocalDateTime dayStart = businessClock.startOfDayUtc(orderDate);
+                orderTs = recent.isBefore(dayStart) ? dayStart : recent;
             }
 
             Long customerId = (i % 5 == 0) ? null : customerIds.get(random.nextInt(customerIds.size()));
@@ -376,6 +381,11 @@ public class DemoDataService {
                     ts, "Order " + orderNumber, created.id());
         }
         return TOTAL_ORDERS;
+    }
+
+    /** Sample times are business hours in the store, saved as UTC like every other timestamp. */
+    private Timestamp storedAt(LocalDate businessDate, int hour, int minute) {
+        return Timestamp.valueOf(businessClock.toUtc(businessDate.atTime(hour, minute)));
     }
 
     private void seedLowStockShowcase(String adminEmail, List<Long> productIds) {

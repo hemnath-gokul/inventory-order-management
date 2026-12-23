@@ -31,7 +31,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.RoundingMode;
-import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.Comparator;
 import java.util.HashSet;
@@ -218,8 +217,8 @@ public class PurchaseOrderService {
     public PageResponse<PurchaseOrderSummaryResponse> listPurchaseOrders(
             PurchaseOrderStatus status,
             Long supplierId,
-            LocalDateTime dateFrom,
-            LocalDateTime dateTo,
+            String dateFrom,
+            String dateTo,
             String search,
             Pageable pageable) {
         Pageable safePageable = QueryUtils.sanitizePageable(pageable, ALLOWED_SORT_FIELDS, "createdAt");
@@ -227,8 +226,8 @@ public class PurchaseOrderService {
                 .searchPurchaseOrders(
                         status,
                         supplierId,
-                        dateFrom,
-                        dateTo,
+                        businessClock.parseFilterToUtc(dateFrom),
+                        businessClock.parseFilterToUtc(dateTo),
                         QueryUtils.trimToNull(search),
                         safePageable)
                 .map(purchaseOrderMapper::toSummaryResponse);

@@ -1,5 +1,6 @@
 package com.inventory.service;
 
+import com.inventory.config.BusinessClock;
 import com.inventory.config.OrderProperties;
 import com.inventory.dto.CreateOrderRequest;
 import com.inventory.dto.OrderItemRequest;
@@ -70,7 +71,8 @@ class OrderServiceTest {
                 userRepository,
                 inventoryService,
                 new OrderMapper(),
-                props);
+                props,
+                new BusinessClock("Asia/Kolkata"));
 
         actor = User.builder()
                 .id(1L)

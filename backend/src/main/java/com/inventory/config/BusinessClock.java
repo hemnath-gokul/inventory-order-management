@@ -1,10 +1,15 @@
 package com.inventory.config;
 
+import com.inventory.exception.BadRequestException;
 import java.time.Clock;
+import java.time.DateTimeException;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
+import java.time.format.DateTimeFormatter;
+import java.time.temporal.TemporalAccessor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
@@ -42,5 +47,34 @@ public class BusinessClock {
     /** The UTC timestamp at which the given business-zone date begins, for querying stored values. */
     public LocalDateTime startOfDayUtc(LocalDate date) {
         return date.atStartOfDay(zone).withZoneSameInstant(ZoneOffset.UTC).toLocalDateTime();
+    }
+
+    /** The current moment as a stored UTC value. */
+    public LocalDateTime nowUtc() {
+        return LocalDateTime.ofInstant(clock.instant(), ZoneOffset.UTC);
+    }
+
+    /** Converts a wall-clock time in the business time zone to a stored UTC value. */
+    public LocalDateTime toUtc(LocalDateTime businessTime) {
+        return businessTime.atZone(zone).withZoneSameInstant(ZoneOffset.UTC).toLocalDateTime();
+    }
+
+    /**
+     * Reads an ISO date-time filter as a stored UTC value. Text without a zone is business time.
+     * Text ending in {@code Z} or an offset is that exact instant. Blank text means no filter.
+     */
+    public LocalDateTime parseFilterToUtc(String text) {
+        if (text == null || text.isBlank()) {
+            return null;
+        }
+        try {
+            TemporalAccessor parsed = DateTimeFormatter.ISO_DATE_TIME.parseBest(
+                    text.trim(), OffsetDateTime::from, LocalDateTime::from);
+            return parsed instanceof OffsetDateTime instant
+                    ? instant.withOffsetSameInstant(ZoneOffset.UTC).toLocalDateTime()
+                    : toUtc((LocalDateTime) parsed);
+        } catch (DateTimeException ex) {
+            throw new BadRequestException("Invalid date-time filter. Use a value like 2026-12-23T00:00:00");
+        }
     }
 }

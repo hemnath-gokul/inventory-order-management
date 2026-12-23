@@ -80,7 +80,7 @@ public class ReportService {
     public List<SalesReportRowResponse> getSalesReport(LocalDate from, LocalDate to, SalesGroupBy groupBy) {
         DateRange range = validateAndResolveRange(from, to);
         SalesGroupBy resolvedGroup = groupBy != null ? groupBy : SalesGroupBy.DAY;
-        return reportRepository.getSalesReport(range.fromStart(), range.toExclusive(), resolvedGroup);
+        return reportRepository.getSalesReport(range.fromStart(), range.toExclusive(), resolvedGroup, businessClock.zone());
     }
 
     @Transactional(readOnly = true)
@@ -153,7 +153,7 @@ public class ReportService {
     }
 
     private DateRange validateAndResolveRange(LocalDate from, LocalDate to) {
-        LocalDate effectiveTo = to != null ? to : LocalDate.now();
+        LocalDate effectiveTo = to != null ? to : businessClock.today();
         LocalDate effectiveFrom = from != null ? from : effectiveTo.minusDays(DEFAULT_RANGE_DAYS);
 
         if (effectiveFrom.isAfter(effectiveTo)) {
@@ -162,7 +162,9 @@ public class ReportService {
         if (ChronoUnit.DAYS.between(effectiveFrom, effectiveTo) > MAX_DATE_RANGE_DAYS) {
             throw new BadRequestException("Date range must not exceed " + MAX_DATE_RANGE_DAYS + " days");
         }
-        return new DateRange(effectiveFrom.atStartOfDay(), effectiveTo.plusDays(1).atStartOfDay());
+        return new DateRange(
+                businessClock.startOfDayUtc(effectiveFrom),
+                businessClock.startOfDayUtc(effectiveTo.plusDays(1)));
     }
 
     private LowStockReportResponse toLowStockReport(Product product) {
