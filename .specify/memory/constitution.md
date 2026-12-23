@@ -1,6 +1,6 @@
 # StockLedger Constitution
 
-Engineering principles, proposed v1.
+Engineering principles, version 1.0.0.
 
 1. Keep Java 21, Spring Boot, MySQL and React/TypeScript in the existing modular application. Controllers validate DTOs and delegate. Services enforce business rules and transactions. Repositories own persistence.
 2. Save stock changes and ledger entries atomically. Preserve product locks, expectedVersion conflicts and order idempotency. A repeat checkout must never remove inventory twice.
@@ -14,6 +14,6 @@ Engineering principles, proposed v1.
 
 These principles apply to every feature plan. CONTRIBUTING.md holds the day-to-day coding rules. Accepted decisions go to ARCHITECTURE_DECISIONS.md.
 
-**Known gap**: principle 3 is not fully met today. Report ranges and order numbers use UTC days (docs/sdd/AUDIT.md, P4).
+**Amendments**: the project owner approves every change. Raise the major version when a principle is removed or redefined, the minor version when one is added, and the patch version for wording. Update the date below and note the change in docs/sdd/DECISIONS.md.
 
-**Version**: 1.0.0-draft | **Ratified**: pending owner approval | **Last Amended**: 2026-12-23
+**Version**: 1.0.0 | **Ratified**: 2026-12-24 | **Last Amended**: 2026-12-24

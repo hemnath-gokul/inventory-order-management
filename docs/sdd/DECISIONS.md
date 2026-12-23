@@ -1,15 +1,33 @@
-# Proposed decisions
+# Decisions
 
-This file holds **drafts**. When the owner accepts one, add it to [ARCHITECTURE_DECISIONS.md](../../ARCHITECTURE_DECISIONS.md) as the next ADR (ADR-004 is free) and link it here. That file stays the single record of accepted decisions.
+Planning decisions and their status. When a decision is built, add it to [ARCHITECTURE_DECISIONS.md](../../ARCHITECTURE_DECISIONS.md) as the next ADR (ADR-004 is free) and link it here. Feature 001 does this in task T032.
+
+**Constitution 1.0.0** was ratified by the owner on 2026-12-24. The seven principles are as proposed. Amendment rules were added under Governance.
 
 | ID | Decision | Status |
 |---|---|---|
-| SDD-01 | Keep the modular application. Reuse MySQL for session state to avoid a new service. Measure the added lookup cost. | Draft |
-| SDD-02 | Prefer a same-origin API proxy. Confirm proxy cookie handling before rollout. | Draft. Needs a Vercel change, see 001 D1 |
-| SDD-03 | Revoke individual browser sessions immediately. Changing a password revokes all sessions. Demo stays access-only. | Draft. Add admin resets, see 001 D4 |
-| SDD-04 | Use GitHub Spec Kit 1.5.1 for templates and `/speckit-*` commands. | Installed on this branch, awaiting review |
+| SDD-01 | Keep the modular application. Reuse MySQL for session state to avoid a new service. Measure the added lookup cost. | Accepted with D1 to D8, 2026-12-24 |
+| SDD-02 | Prefer a same-origin API proxy. Confirm proxy cookie handling before rollout. | Accepted by the owner 2026-12-23. Prepared, not applied |
+| SDD-03 | Revoke individual browser sessions immediately. Changing a password revokes all sessions. Demo stays access-only. | Accepted by the owner 2026-12-23, including admin resets |
+| SDD-04 | Use GitHub Spec Kit 1.5.1 for templates and `/speckit-*` commands. | Installed. Accepted 2026-12-24 |
+| SDD-05 | `BusinessClock` is the only source of "today". Storage stays UTC. A date filter without a zone means business time. | Implemented 2026-12-23. [BUG-001](../../specs/bug-001-business-day/spec.md) |
+| SDD-06 | Text in CSV exports is made formula-safe with a leading apostrophe. | Implemented 2026-12-23. [BUG-002](../../specs/bug-002-csv-formula-safety/spec.md) |
+| SDD-07 | Upgrade Vite, Vitest and jsdom by major version. Defer `zod` 4. | Implemented 2026-12-23. [DEPENDENCIES.md](DEPENDENCIES.md) |
 
-The open questions for feature 001 (D1 to D8) are in [research.md](../../specs/001-refresh-tokens/research.md).
+## Feature 001
+
+| ID | Decision | Status |
+|---|---|---|
+| D1 | Same-origin Vercel proxy, for preparation and local verification only | Accepted 2026-12-23 |
+| D2 | 15-minute access token, 7-day absolute session | Accepted 2026-12-23 |
+| D3 | Demo login keeps its current duration | Accepted 2026-12-23 |
+| D4 | Admin reset revokes all of that user's sessions | Accepted 2026-12-23 |
+| D5 | Postman and scripts use access tokens only | Accepted 2026-12-24 |
+| D6 | CSRF token and strict origin check on browser sign-in, renewal and logout. A separate cookie-free route for API clients | Accepted 2026-12-24. Supersedes the draft that left sign-in out |
+| D7 | Cart saving is not part of 001. Never restore another user's cart | Accepted 2026-12-24, in the backlog |
+| D8 | Repeat only orders, with the original key, identical content, same user and same session | Accepted 2026-12-24 |
+
+The reasoning is in [research.md](../../specs/001-refresh-tokens/research.md).
 
 For each accepted decision record the date, rationale, alternatives, consequences and any superseded decision.
 

@@ -16,7 +16,7 @@ npm run build
 Pop-Location
 ```
 
-If you work in Indian time (or any zone other than UTC), run the backend in UTC like CI. Without this, `ReportIntegrationTest` fails in the evening. See docs/sdd/TESTING.md.
+The backend tests must pass in any time zone. Run them a second time in UTC, like CI:
 
 ```powershell
 $env:JAVA_TOOL_OPTIONS = '-Duser.timezone=UTC'
@@ -31,4 +31,5 @@ Repeat before and after changes. Use the repository's current local startup inst
 3. Open two tabs, expire access again and request data together. Confirm coordinated renewal. Verify logout reaches both tabs while the second profile stays active.
 4. Change password through the API (there is no screen for it) and confirm all profiles must sign in again. Repeat with an admin password reset. Check disabled demo and read-only demo separately.
 5. Simulate offline logout, reconnect and retry. Confirm no automatic re-entry. Rehearse rollback with disposable sessions.
-6. Record AC01–AC15 as passed, failed or blocked in docs/sdd/TESTING.md. Include automated evidence for cases not covered by the browser walkthrough.
+6. From another site, try to sign in, renew and log out through the cookie routes. Each must return 403. Then sign in with Postman through `/login` and confirm that no cookie is set and orders still work.
+7. Record AC01–AC15 as passed, failed or blocked in docs/sdd/TESTING.md. Include automated evidence for cases not covered by the browser walkthrough.

@@ -22,18 +22,21 @@ Request flow: React → Axios bearer header → Spring Security → controller �
 
 ## Problems found
 
-| ID | Problem | Effect | Where it belongs |
-|---|---|---|---|
-| P1 | Frontend and API are on different sites | Session cookies would not work in production | 001, decision D1 |
-| P2 | A password change or reset leaves old tokens valid until they expire | A stolen token outlives the change | 001 |
-| P3 | Two unreliable baseline tests | False alarms | Small fix before 001, see [TESTING.md](TESTING.md) |
-| P4 | The dashboard uses Indian business days. `ReportService` date ranges and `OrderService` order numbers use UTC days | A sale at 02:00 in India counts as today on the dashboard and yesterday in reports | Separate bug fix, before 007 |
-| P5 | `escapeCsv` quotes text but does not neutralize spreadsheet formulas | A product name starting with `=` could run as a formula in Excel | 007 |
-| P6 | `npm audit`: 9 findings, 3 critical. Only `zod` (high) ships to users. The rest are test and build tools | Fixes need major upgrades | Separate maintenance task |
-| P7 | No tests for `AuthContext.tsx` or `axiosClient.ts` | 001 changes both | 001, T021 |
+Fixes marked *fixed* are on branch `docs/stockledger-sdd` and not deployed.
 
-P2, P4 and P5 come from reading the code. They were not reproduced.
+| ID | Problem | Effect | Status |
+|---|---|---|---|
+| P1 | Frontend and API are on different sites | Session cookies would not work in production | Open. Proxy [prepared](../../specs/001-refresh-tokens/contracts/vercel-proxy.md), not applied |
+| P2 | A password change or reset leaves old tokens valid until they expire | A stolen token outlives the change | Open, part of 001 |
+| P3 | Three unreliable tests. One came from an application weakness: saved times used the computer's time zone | False alarms | *Fixed*, see [TESTING.md](TESTING.md) |
+| P4 | The dashboard uses Indian business days. `ReportService` date ranges and `OrderService` order numbers use UTC days | A sale at 02:00 in India counts as today on the dashboard and yesterday in reports | *Fixed*, [BUG-001](../../specs/bug-001-business-day/spec.md) |
+| P5 | `escapeCsv` quotes text but does not neutralize spreadsheet formulas | A product name starting with `=` could run as a formula in Excel | *Fixed*, [BUG-002](../../specs/bug-002-csv-formula-safety/spec.md) |
+| P6 | `npm audit`: 9 findings, 3 critical. Only `zod` (high) ships to users. The rest are test and build tools | Fixes need major upgrades | *8 fixed*, `zod` deferred, see [DEPENDENCIES.md](DEPENDENCIES.md) |
+| P7 | No tests for `AuthContext.tsx` or `axiosClient.ts` | 001 changes both | Open, 001 task T021 |
+| P8 | Client mistakes return 500 instead of 4xx: badly typed parameters, malformed JSON, unknown addresses and unsupported methods. `GlobalExceptionHandler` has no rule for them | Wrong error for the client, and false alarms in the logs | Date-time filters *fixed*. The rest is confirmed and in the [backlog](../../BACKLOG.md) |
+
+P3, P4, P5 and the date part of P8 were reproduced by tests that failed before the fix. P2 comes from reading the code.
 
 ## Not checked
 
-Railway and Vercel settings, production data, real browser sessions, backups, Node 20 locally.
+Railway and Vercel settings, production data, real browser sessions, backups.

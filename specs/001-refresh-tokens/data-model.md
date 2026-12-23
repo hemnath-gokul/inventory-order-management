@@ -31,6 +31,7 @@ Changes from the pack: plural table names and epoch-second columns, both to matc
 - Keep consumed digests until the parent expires, to recognize reuse. Purge expired rows in bounded batches, children first. `LoginRateLimiter.purgeExpired` is the existing pattern for a scheduled cleanup.
 - Lock the account, session and credential in consistent order. Re-read status inside the transaction. Consume and insert a successor atomically.
 - For reuse, commit revocation before returning 401 so exception rollback cannot undo it. `LoginRateLimiter` solves the same problem with `REQUIRES_NEW`.
+- A session from `/login` (API clients) has no refresh credential and ends when its access token expires. One from `/session` (browsers) has credentials and lasts up to 7 days.
 - Include a session identifier in regular access tokens. Check current account and session state on protected requests.
 - A demo token has no session identifier. Accept that only when the account's current role is `ROLE_DEMO`.
 - Serialize password changes and admin resets with renewal.

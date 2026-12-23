@@ -1,8 +1,8 @@
 # Session handoff
 
-**Active feature:** 001. Specification corrected, no application code written.
-**Next:** T001. The owner answers D1 to D8 in [research.md](../../specs/001-refresh-tokens/research.md).
-**Baseline:** passes in UTC. Two unreliable tests, see [TESTING.md](TESTING.md).
+**Active feature:** 001. Specification approved, no feature code written.
+**Next:** start 001 at task T003, on its own branch. See [tasks.md](../../specs/001-refresh-tokens/tasks.md).
+**Baseline:** green in UTC and Asia/Kolkata, see [TESTING.md](TESTING.md).
 
 Append after each session: date, branch, HEAD, completed IDs, changed files, checks and evidence, blockers, next task. Never store token samples. Finished sprints are summarized in [DEVELOPMENT_PROGRESS.md](../../DEVELOPMENT_PROGRESS.md).
 
@@ -14,3 +14,20 @@ Append after each session: date, branch, HEAD, completed IDs, changed files, che
 - **Added:** `.specify/`, `AGENTS.md`, `docs/sdd/`, `specs/001-refresh-tokens/`. Local only: `CLAUDE.md`, `.claude/skills/`.
 - **Edited:** `README.md`, `CONTRIBUTING.md`, `BACKLOG.md`, `docs/deployment.md`. Facts and links only.
 - **Blockers:** decisions D1 to D4.
+
+## 2026-12-23: baseline stabilization
+
+- **Branch and HEAD:** `docs/stockledger-sdd` from `a137d0c`. Not committed, pushed or deployed.
+- **Done:** BUG-001 (business days), BUG-002 (CSV safety), three unreliable tests, 8 of 9 npm findings.
+- **Decisions:** D1 to D4 accepted. The Vercel proxy is prepared in a document only.
+- **Not changed:** database migrations, CI, Docker Compose, `vercel.json`, `pom.xml`, live settings.
+- **Not checked:** the fixed screens in a real browser, Maven dependency vulnerabilities, live settings.
+- **Open:** D5 to D8, approval of the constitution, `zod` 4, P1, P2, P7 and the general case of P8 in [AUDIT.md](AUDIT.md).
+
+## 2026-12-24: decisions approved and work committed
+
+- **Branch:** `docs/stockledger-sdd` from `a137d0c`. Committed locally in six commits, see `git log a137d0c..docs/stockledger-sdd`. Not pushed or deployed.
+- **Completed task IDs:** T001, T002.
+- **Decisions:** constitution 1.0.0 ratified. D5, D7 and D8 accepted as recommended. D6 is stricter than recommended: browser sign-in needs CSRF protection too.
+- **Review:** no application code changed after the 2026-12-23 checks. BUG-003 was confirmed and added to [BACKLOG.md](../../BACKLOG.md). The `zod` upgrade path was tried in a throwaway copy, see [DEPENDENCIES.md](DEPENDENCIES.md).
+- **Not checked:** the fixed screens in a real browser, Maven dependency vulnerabilities, live settings.

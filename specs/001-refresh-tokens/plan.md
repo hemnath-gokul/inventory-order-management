@@ -13,7 +13,7 @@ Keep today's bearer token, but make it short-lived and tie it to a session row i
 **Storage**: MySQL 8.0, Flyway (head is V10)
 **Testing**: JUnit 5, Testcontainers, JaCoCo (70% gate on services), Vitest
 **Target Platform**: Railway (API and MySQL), Vercel (frontend), Docker Compose
-**Constraints**: no new service, off by default, no downtime for existing API clients
+**Constraints**: no new service, off by default, no change for existing API clients except the shorter token
 **Scale/Scope**: single store, one backend instance
 
 ## Constitution Check
@@ -24,16 +24,16 @@ Keep today's bearer token, but make it short-lived and tie it to a session row i
 | 2 Stock and idempotency | Pass if FR-003 and FR-012 hold |
 | 3 Money and time | Pass. Expiry uses UTC |
 | 4 Flyway | Pass. New V11, no edits to applied versions |
-| 5 Security | Needs D1 and D6 decided |
-| 6 Evidence | Baseline has two unreliable tests. See `docs/sdd/TESTING.md` |
+| 5 Security | Pass. D1 to D8 decided. CSRF and origin checks on every cookie route |
+| 6 Evidence | Pass. Baseline is green in UTC and Asia/Kolkata. See `docs/sdd/TESTING.md` |
 | 7 Completion | Checked in the last phase |
 
 ## Order of work
 
-1. Resolve [research.md](./research.md). Add an opt-in mode disabled by default.
+1. Decisions are made, see [research.md](./research.md). Add an opt-in mode disabled by default.
 2. Write failing regression tests. Introduce the additive schema and session service. Extend AuthService, JwtService and JwtAuthenticationFilter without changing demo authority rules. Use injected time.
-3. Extend AuthController and SecurityConfig per [contracts/auth.md](./contracts/auth.md). Test origin and CSRF validation, session invalidation and no-store responses.
-4. Update authApi.ts, AuthContext.tsx and axiosClient.ts. Clear legacy browser keys on cutover. Bootstrap once with CSRF and refresh. Queue simultaneous 401s behind one renewal. Exclude auth endpoints and 403s. Preserve order keys. Cancel stale callbacks on logout and broadcast sign-out across tabs. Persist only a non-sensitive pending-logout flag on network failure.
+3. Extend AuthController and SecurityConfig per [contracts/auth.md](./contracts/auth.md). Add the browser route `/session` and keep `/login` cookie-free (D6). Test origin and CSRF validation, the bearer-only workflow, session invalidation and no-store responses.
+4. Update authApi.ts, AuthContext.tsx and axiosClient.ts. Clear legacy browser keys on cutover. Bootstrap once with CSRF and refresh. Queue simultaneous 401s behind one renewal. Exclude auth endpoints and 403s. Repeat only reads and keyed orders, and only for the same user and session (D8). Cancel stale callbacks on logout and broadcast sign-out across tabs. Persist only a non-sensitive pending-logout flag on network failure.
 5. Rehearse first on isolated staging. Capture redacted evidence and compare CI results. Update API docs and client examples.
 
 ## Files affected
@@ -52,7 +52,7 @@ frontend/src/  api/authApi.ts, api/axiosClient.ts, context/AuthContext.tsx, page
 
 ## Release order
 
-Merging to `main` publishes the frontend at once. Railway waits for a manual redeploy. The new frontend must therefore work against the old backend (FR-015).
+Merging to `main` publishes the frontend at once. Railway waits for a manual redeploy. The new frontend must therefore work against the old backend (FR-015): when `/csrf` returns anything but 200 with a token, it signs in through `/login` as today. Older copies of the website keep using `/login` too. With the new backend they are signed out after 15 minutes, until the page is reloaded.
 
 ## Rollback
 
