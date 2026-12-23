@@ -1,0 +1,48 @@
+# Development mode: hot reload for React and automatic restart for Java.
+# Use it on top of docker-compose.yml: .\scripts\docker-dev.ps1
+# It has the same project, ports and database, so only one mode runs at a time.
+
+services:
+  backend:
+    build:
+      target: dev
+    image: stockledger-backend:dev
+    init: true
+    labels:
+      com.stockledger.mode: development
+    volumes:
+      - ./backend/src:/workspace/src:ro
+      - ./backend/pom.xml:/workspace/pom.xml:ro
+      - maven_cache:/root/.m2
+    healthcheck:
+      # The first start compiles the code.
+      start_period: 240s
+
+  frontend:
+    build:
+      target: dev
+    image: stockledger-frontend:dev
+    init: true
+    labels:
+      com.stockledger.mode: development
+    environment:
+      VITE_API_BASE_URL: ""
+      VITE_BUSINESS_TIME_ZONE: ${BUSINESS_TIME_ZONE:-Asia/Kolkata}
+      DEV_PROXY_TARGET: http://backend:8080
+      # File change events do not cross from Windows into containers.
+      CHOKIDAR_USEPOLLING: "true"
+      CHOKIDAR_INTERVAL: "500"
+    ports: !override
+      - "${BIND_ADDRESS:-127.0.0.1}:${FRONTEND_PORT:-3000}:5173"
+    volumes:
+      - ./frontend:/app
+      - frontend_node_modules:/app/node_modules
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:5173/ >/dev/null || exit 1"]
+      start_period: 120s
+
+volumes:
+  maven_cache:
+    name: stockledger_maven_cache
+  frontend_node_modules:
+    name: stockledger_frontend_node_modules
