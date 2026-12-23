@@ -6,7 +6,7 @@ Step-by-step instructions to deploy the **Inventory & Order Management System** 
 
 ## Architecture Overview
 
-- **Railway:** Hosts a managed **MySQL 8** database and the Spring Boot backend built from [backend/Dockerfile](../backend/Dockerfile). Flyway migrations (`V1`–`V8`) apply automatically on first boot, and `DataSeeder` (`@Profile("dev")`) stays disabled in `prod`.
+- **Railway:** Hosts a managed **MySQL 8** database and the Spring Boot backend built from [backend/Dockerfile](../backend/Dockerfile). Flyway migrations (`V1`–`V10`) apply automatically on first boot, and `DataSeeder` (`@Profile("dev")`) stays disabled in `prod`.
 - **Vercel:** Hosts the static React/Vite SPA built from `/frontend`, with client-side route rewrites handled by [frontend/vercel.json](../frontend/vercel.json).
 
 ---

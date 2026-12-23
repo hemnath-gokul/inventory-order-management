@@ -1,0 +1,34 @@
+# Verification • PowerShell
+From the repository root with Java 21, Docker running and Node 20 matching CI. Use disposable test services. Run each command separately and record failures. npm ci recreates node_modules.
+
+```powershell
+git status --short
+git rev-parse HEAD
+docker info
+Push-Location backend
+.\mvnw.cmd clean verify -B
+Pop-Location
+Push-Location frontend
+npm ci
+npm run lint
+npm test -- --run
+npm run build
+Pop-Location
+```
+
+If you work in Indian time (or any zone other than UTC), run the backend in UTC like CI. Without this, `ReportIntegrationTest` fails in the evening. See docs/sdd/TESTING.md.
+
+```powershell
+$env:JAVA_TOOL_OPTIONS = '-Duser.timezone=UTC'
+```
+
+Clear it afterwards with `Remove-Item Env:JAVA_TOOL_OPTIONS`.
+
+Repeat before and after changes. Use the repository's current local startup instructions (README, Quick Start). Docker Compose on port 3000 is same-origin. Vite on port 5173 is not, until T027 adds a proxy. With 001 implemented, test through the intended HTTPS proxy using a short test-only expiry and two independent browser profiles.
+
+1. Sign in, reload, confirm current identity. Check cookie attributes without copying values.
+2. Prepare an order for one unit. Allow access to expire, submit once, verify one order and one stock deduction. Compare the ledger with the starting count.
+3. Open two tabs, expire access again and request data together. Confirm coordinated renewal. Verify logout reaches both tabs while the second profile stays active.
+4. Change password through the API (there is no screen for it) and confirm all profiles must sign in again. Repeat with an admin password reset. Check disabled demo and read-only demo separately.
+5. Simulate offline logout, reconnect and retry. Confirm no automatic re-entry. Rehearse rollback with disposable sessions.
+6. Record AC01–AC15 as passed, failed or blocked in docs/sdd/TESTING.md. Include automated evidence for cases not covered by the browser walkthrough.

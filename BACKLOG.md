@@ -3,6 +3,9 @@
 Work is planned in short sprints. Each story has acceptance criteria (AC) that the tests check.
 Status: `Done`, `In progress`, `To do`.
 
+This file records finished sprints and small follow-ups. Larger planned features are in
+[docs/sdd/ROADMAP.md](docs/sdd/ROADMAP.md).
+
 ## Sprint 1: Concurrency safety (2026-12-20)
 
 Sprint goal: two people using the app at the same moment, or a flaky network, can never corrupt
@@ -65,7 +68,7 @@ existing `OrderConcurrencyTest` and `InventoryConcurrencyTest`.
 - Apply `expectedVersion` to purchase order receiving and customer/supplier edits.
 - Purge idempotency keys older than N days if the orders table grows large (today keys live on the
   order row, so they cost one indexed column).
-- Read-only demo account for recruiters (handled outside this sprint).
+- Read-only demo account for recruiters (done in Sprint 2, US-201 to US-203).
 
 ## Sprint 2 (2026-12-20)
 
