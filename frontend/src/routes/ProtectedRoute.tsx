@@ -1,5 +1,7 @@
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
+import { Box } from '@mui/material';
 import { LoadingState } from '../components/LoadingState';
+import { ServerStatusNotice } from '../components/ServerStatusNotice';
 import { useAuth } from '../hooks/useAuth';
 
 export function ProtectedRoute() {
@@ -7,7 +9,12 @@ export function ProtectedRoute() {
   const location = useLocation();
 
   if (isLoading) {
-    return <LoadingState message="Checking session…" minHeight={360} />;
+    return (
+      <Box sx={{ maxWidth: 480, mx: 'auto', mt: 8, px: 2 }}>
+        <ServerStatusNotice />
+        <LoadingState message="Checking session…" />
+      </Box>
+    );
   }
 
   if (!isAuthenticated) {

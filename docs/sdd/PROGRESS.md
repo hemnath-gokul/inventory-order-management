@@ -42,6 +42,15 @@ Append after each session: date, branch, HEAD, completed IDs, changed files, che
 - **Recovery:** the old environment cannot be started again. Its data can be restored in two tested ways, see [Recovery](../../specs/infra-001-docker-environment/spec.md#recovery).
 - **Open:** a decision, later, on the original volume. Nothing depends on it.
 
+## 2026-12-24: Railway Free
+
+- **Branch:** `perf/railway-free` from `f0a978c`. Committed locally, not pushed. Pull request 35 and `chore/docker-environment` were not changed.
+- **Done:** [INFRA-002](../../specs/infra-002-railway-free/spec.md), checked locally.
+- **Checks:** backend 168 of 168 in Asia/Kolkata and in UTC, frontend 98 of 98. Details are in the specification.
+- **Not checked:** sleeping and waking on Railway itself.
+- **Not changed:** live settings, live data, database migrations.
+- **Next:** the owner approves the steps in the [Railway Free guide](../RAILWAY_FREE.md#order-of-deployment).
+
 ## 2026-12-24: safer database restore
 
 - **Branch:** `chore/docker-environment`, pull request 36. Pull request 35 is merged.
@@ -51,3 +60,11 @@ Append after each session: date, branch, HEAD, completed IDs, changed files, che
 - **Done after it:** DK-12 to DK-14. 21 checks failed with the script from `5cdb4f7`. All 68 pass now. The eight backups with data on the owner's computer, versions 7 and 10, pass the completeness check.
 - **Limits:** see "What the script cannot do" in the [Docker guide](../DOCKER_GUIDE.md#backup-and-recovery).
 - **Not checked:** PowerShell 7. The test needs Docker and Windows, so it does not run in CI.
+
+## 2026-12-24: requests belong to their session
+
+- **Branch:** `perf/railway-free`, pull request 37. `chore/docker-environment` was merged into it, without rewriting history.
+- **Found in review, and confirmed:** a request that waited for the server took the token of whoever was signed in after the wait. An order of one user was sent as the next user. A late 401 could also sign out the next user, and the next user could briefly see cached data.
+- **Done:** RF-10 in [INFRA-002](../../specs/infra-002-railway-free/spec.md), with 11 new tests.
+- **Checks:** frontend 109 of 109.
+- **Not changed:** the backend, live settings, live data.

@@ -78,3 +78,21 @@ example, if the order was completed in between, the replay shows COMPLETED.
 - Demo JWTs use the normal expiry (`JWT_EXPIRATION_MS`).
 
 **Alternatives considered.** Public demo credentials in the README (password becomes public and anyone could log in through the normal form, which mixes demo traffic into the login rate limiter); a separate demo database that resets nightly (more infrastructure on a free tier for little gain).
+
+## ADR-004: Let the live demo sleep instead of keeping it awake (2026-12-24)
+
+**Context.** The demo must run on Railway Free: 0.5 GB per service and $5 of usage a month. Always on, even the smaller version costs more than that. Railway puts a service to sleep only when it sends nothing.
+
+**Decision.**
+
+1. The backend closes unused database connections after 30 seconds, and keeps none open.
+2. The backend waits up to three minutes at start-up for a database that is still waking.
+3. No database answers `503` with `Retry-After`, never `401` or `500`.
+4. In the frontend, one health check waits for the server and all other requests queue behind it. A login or an order is therefore sent once, after the server is awake.
+5. The unread alerts refresh when the page changes, not every minute. An open tab must not keep the server awake.
+6. Java uses 40% of the memory for data, the simple garbage collector, the quick compiler and a class archive made during the image build.
+7. Because requests can now wait for minutes, each one belongs to the session it was made in. When the user signs out or changes, waiting requests are cancelled and never sent with another user's token.
+
+**Consequences.** The first visitor after a quiet period waits. The first request after 30 quiet seconds opens a new database connection. A visitor who stays on one page sees new alerts only after moving to another page. The image is about 120 MB larger.
+
+**Alternatives considered.** A regular ping to keep the server awake (uses up the $5 and defeats the purpose); a native image (much less memory, but a long build and a risk for Hibernate and Flyway); another host (a second migration of live data for the same limits).

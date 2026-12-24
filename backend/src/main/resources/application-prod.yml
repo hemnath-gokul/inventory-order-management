@@ -1,5 +1,8 @@
 server:
   port: ${PORT:8080}
+  tomcat:
+    threads:
+      max: 20
 
 spring:
   datasource:
@@ -7,6 +10,14 @@ spring:
     username: ${DB_USERNAME}
     password: ${DB_PASSWORD}
     driver-class-name: com.mysql.cj.jdbc.Driver
+    # Railway puts a service to sleep only when it sends nothing, and an open connection sends.
+    # So close unused connections, and wait at start-up for a database that is still waking.
+    hikari:
+      minimum-idle: 0
+      idle-timeout: 30000
+      initialization-fail-timeout: 180000
+      data-source-properties:
+        connectTimeout: 10000
   jpa:
     show-sql: false
 
@@ -15,7 +26,9 @@ logging:
     format:
       console: ecs
   level:
+    root: WARN
     com.inventory: INFO
+    org.flywaydb: INFO
 
 springdoc:
   api-docs:
@@ -24,6 +37,13 @@ springdoc:
     enabled: ${SWAGGER_ENABLED:false}
 
 app:
+  # A sleeping server restarts on every wake, so timed jobs also run soon after start-up.
+  security:
+    login-rate-limit:
+      cleanup-initial-delay-ms: 60000
+  inventory:
+    low-stock-job:
+      run-on-startup: true
   cors:
     allowed-origins: ${CORS_ALLOWED_ORIGINS}
   admin:

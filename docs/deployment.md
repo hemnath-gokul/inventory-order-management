@@ -4,6 +4,8 @@ Step-by-step instructions to deploy the **Inventory & Order Management System** 
 
 ---
 
+The live demo is meant to cost nothing. After the first setup, follow the [Railway Free guide](RAILWAY_FREE.md) for memory, sleeping and rollback.
+
 ## Architecture Overview
 
 - **Railway:** Hosts a managed **MySQL 8** database and the Spring Boot backend built from [backend/Dockerfile](../backend/Dockerfile). Flyway migrations (`V1`–`V10`) apply automatically on first boot, and `DataSeeder` (`@Profile("dev")`) stays disabled in `prod`.

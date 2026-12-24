@@ -17,6 +17,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.authentication.InternalAuthenticationServiceException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -37,18 +38,23 @@ public class AuthService {
     private final LoginRateLimiter loginRateLimiter;
     private final DemoAccountProperties demoProperties;
 
-    @Transactional(readOnly = true)
     public LoginResponse login(LoginRequest request) {
         return login(request, "unknown");
     }
 
-    @Transactional(readOnly = true)
+    /**
+     * Not one transaction on purpose. It would hold a database connection while the password is checked,
+     * and {@link LoginRateLimiter} needs a second one, so many failed logins at once would block each other.
+     */
     public LoginResponse login(LoginRequest request, String clientIp) {
         String normalizedEmail = request.email().trim().toLowerCase(Locale.ROOT);
         loginRateLimiter.checkAllowed(clientIp, normalizedEmail);
         try {
             authenticationManager.authenticate(
                     new UsernamePasswordAuthenticationToken(normalizedEmail, request.password()));
+        } catch (InternalAuthenticationServiceException ex) {
+            // The database did not answer. That is not a wrong password.
+            throw ex;
         } catch (AuthenticationException ex) {
             loginRateLimiter.recordFailure(clientIp, normalizedEmail);
             log.warn("Failed authentication attempt for email={} ip={}", normalizedEmail, clientIp);

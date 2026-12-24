@@ -63,6 +63,18 @@ describe('LoginPage', () => {
     expect(await screen.findByText('Dashboard Home')).toBeInTheDocument();
   });
 
+  it('sends one demo login while the first is still waiting', async () => {
+    vi.mocked(authApi.demoStatus).mockResolvedValue({ enabled: true });
+    const user = userEvent.setup();
+    const loginAsDemo = vi.fn(() => new Promise<void>(() => undefined));
+    renderLoginPage(createAuthValue({ loginAsDemo }));
+
+    await user.dblClick(await screen.findByRole('button', { name: /try the demo/i }));
+
+    expect(loginAsDemo).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('button', { name: 'Sign In' })).toBeDisabled();
+  });
+
   it('shows validation errors when submitting empty fields', async () => {
     const user = userEvent.setup();
     const authValue = createAuthValue();
