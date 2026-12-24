@@ -1,6 +1,6 @@
 # Bug fix: an empty number field is saved as 0
 
-**ID:** BUG-005. **Created:** 2026-12-24, against `6567d4e`. **Status:** done and checked locally. Not merged
+**ID:** BUG-005. **Created:** 2026-12-24, against `6567d4e`. **Status:** done, merged on 2026-12-24 (`a7f27d0`) and live
 
 ## Problem
 

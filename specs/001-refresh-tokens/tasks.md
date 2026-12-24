@@ -27,7 +27,7 @@ Paths: `BE` is `backend/src/main/java/com/inventory`, `BT` is `backend/src/test/
 
 - [ ] T010 [US1] Session service: issue, rotate, revoke, purge in BE/service (FR-001, FR-002, FR-006)
 - [ ] T011 [US2] Check session state in BE/config/JwtAuthenticationFilter.java, with the demo exception (FR-004, FR-007)
-- [ ] T012 [US1] Return 503 on database failure during authentication (FR-014)
+- [ ] T012 [US1] Return 503 on database failure during authentication (FR-014). Already true for reading the user. Extend it to the session check
 - [ ] T013 [US1] Create the session in a writing transaction in BE/service/AuthService.java (FR-001)
 
 ## Phase 4: HTTP contract (pack T05)

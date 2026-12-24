@@ -91,8 +91,10 @@ Found while testing BUG-003, on a disposable database. Nothing wrong is saved in
 | Receive 2,147,483,647 pieces | 500, the stock total overflows |
 | Adjust stock by +2,147,483,647 | 409 "would result in negative stock", although it adds stock |
 | Order with a total above 9,999,999,999.99 | 500, the money column is too small |
+| Date filter that becomes the year 10000 in UTC, such as `9999-12-31T23:00:00-05:00` | 500, because the year is checked before the change to UTC |
 
-AC: a number that cannot be stored returns 400 and names the limit. The owner chooses the limit.
+AC: a number or date that cannot be stored returns 400 and names the limit. Lower limits for the business
+are a separate decision of the owner.
 
 ### Keep the cart after a forced login — Not started
 
@@ -118,15 +120,16 @@ Found while testing BUG-005, older than it. Clearing the quantity in New Order s
 
 AC: the field may be empty while typing. An empty field blocks Place Order instead of becoming 1.
 
-### DEPS-002: Update the Jackson and Tomcat patch versions — Not started, recommended next
+### DEPS-002: Update the Java libraries with known findings — Done, not deployed
 
-Version properties in `pom.xml`, then the full backend check. See
-[DEPENDENCIES.md](docs/sdd/DEPENDENCIES.md#java-libraries).
+Tomcat, Jackson, Commons Lang and the Log4j API, on 2026-12-24. The versions, the checks and the rollback are in the
+[specification](specs/deps-002-java-patches/spec.md).
 
 ### DEPS-003: Spring Boot 4 — Not started
 
 Free support for 3.5 ended on 30 June 2026. A major upgrade that needs its own specification. It also
-covers the Flyway notice.
+covers the Flyway notice and deletes the four version properties of DEPS-002. Go to 4.2, because free support
+for 4.0 ends on 31 December 2026.
 
 ### DEPS-004: Automatic checks for Java libraries — Not started
 
