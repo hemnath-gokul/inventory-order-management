@@ -163,3 +163,11 @@ The deployment work is complete. These operational tasks are deferred. They need
 | Feature 001: sessions and refresh tokens | This is Phase 7 | Not started |
 
 **Next:** Dependabot alerts, then BUG-004 with the cart quantity, then DEPS-003, then feature 001.
+
+## 2026-12-25: BUG-006, cart quantity
+
+- **Branch:** `fix/bug-006-cart-quantity` from `915b203`. Waiting for review, not merged.
+- **Done:** [BUG-006](../../specs/bug-006-cart-quantity/spec.md) T1 to T5. Web app only.
+- **Checks:** 239 frontend tests, and the cart in Chromium, Firefox and WebKit with a disposable database.
+- **Not changed:** server, database, CI, Docker files, live settings, live data.
+- **After a merge:** Vercel publishes the web app at once. Railway needs no new version.
