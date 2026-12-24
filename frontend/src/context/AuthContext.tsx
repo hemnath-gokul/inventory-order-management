@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import { authApi } from '../api/authApi';
 import { registerUnauthorizedHandler, setInMemoryToken } from '../api/axiosClient';
+import { isServerUnreachable } from '../api/serverStatus';
 import type { LoginRequest, LoginResponse, RoleName, UserSummary } from '../api/types';
 import { AuthContext, type AuthContextValue } from './auth-context';
 
@@ -85,8 +86,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           // Ignore storage errors.
         }
       })
-      .catch(() => {
-        if (!cancelled) {
+      .catch((error) => {
+        // A server that does not answer says nothing about the session, so keep it.
+        if (!cancelled && !isServerUnreachable(error)) {
           clearSession();
         }
       })

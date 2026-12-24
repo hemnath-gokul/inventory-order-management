@@ -6,6 +6,7 @@ import { useForm } from 'react-hook-form';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { z } from 'zod';
 import { authApi } from '../api/authApi';
+import { ServerStatusNotice } from '../components/ServerStatusNotice';
 import { useAuth } from '../hooks/useAuth';
 import { extractErrorMessage } from '../utils/errorUtils';
 
@@ -126,6 +127,8 @@ export function LoginPage() {
           Enter your credentials to access the inventory workspace.
         </Typography>
 
+        <ServerStatusNotice />
+
         {submitError ? (
           <Alert severity="error" sx={{ mb: 2.5 }} aria-live="polite">
             {submitError}
@@ -160,7 +163,7 @@ export function LoginPage() {
               variant="contained"
               size="large"
               fullWidth
-              disabled={isSubmitting}
+              disabled={isSubmitting || demoLoading}
               sx={{ mt: 0.5 }}
             >
               {isSubmitting ? 'Signing in…' : 'Sign In'}

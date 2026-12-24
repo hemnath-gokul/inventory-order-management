@@ -32,6 +32,7 @@ import WarehouseOutlinedIcon from '@mui/icons-material/WarehouseOutlined';
 import { Link as RouterLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import type { RoleName } from '../api/types';
 import { NotificationsBell } from '../components/NotificationsBell';
+import { ServerStatusNotice } from '../components/ServerStatusNotice';
 import { useAuth } from '../hooks/useAuth';
 import { formatRoleLabel } from '../utils/formatters';
 
@@ -268,6 +269,7 @@ export function AppLayout() {
             You are viewing a read-only demo. Browse every screen freely; buttons that change data are hidden.
           </Alert>
         ) : null}
+        <ServerStatusNotice />
         <Outlet />
       </Box>
     </Box>

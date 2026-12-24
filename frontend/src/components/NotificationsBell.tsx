@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Badge,
@@ -20,7 +20,7 @@ import CheckIcon from '@mui/icons-material/Check';
 import DoneAllIcon from '@mui/icons-material/DoneAll';
 import NotificationsNoneOutlinedIcon from '@mui/icons-material/NotificationsNoneOutlined';
 import WarningAmberOutlinedIcon from '@mui/icons-material/WarningAmberOutlined';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { notificationsApi } from '../api/notificationsApi';
 import type { NotificationResponse } from '../api/types';
 import { usePermissions } from '../hooks/usePermissions';
@@ -33,6 +33,7 @@ export function NotificationsBell() {
   const [unreadOnly, setUnreadOnly] = useState(false);
   const queryClient = useQueryClient();
   const navigate = useNavigate();
+  const { pathname } = useLocation();
   const { isReadOnly } = usePermissions();
   const { showError } = useToast();
 
@@ -41,8 +42,14 @@ export function NotificationsBell() {
   const unreadCountQuery = useQuery({
     queryKey: ['notifications', 'unread-count'],
     queryFn: notificationsApi.getUnreadCount,
-    refetchInterval: 60_000,
+    staleTime: 60_000,
   });
+
+  // Refresh when the visitor changes page, not on a timer. A timer in a forgotten tab would keep the
+  // free server awake all day.
+  useEffect(() => {
+    void queryClient.refetchQueries({ queryKey: ['notifications', 'unread-count'], stale: true });
+  }, [pathname, queryClient]);
 
   const listQuery = useQuery({
     queryKey: ['notifications', 'list', unreadOnly],
