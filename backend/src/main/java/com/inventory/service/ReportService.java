@@ -155,7 +155,9 @@ public class ReportService {
 
     private DateRange validateAndResolveRange(LocalDate from, LocalDate to) {
         LocalDate effectiveTo = to != null ? to : businessClock.today();
+        BusinessClock.requireStorableYear(effectiveTo.getYear());
         LocalDate effectiveFrom = from != null ? from : effectiveTo.minusDays(DEFAULT_RANGE_DAYS);
+        BusinessClock.requireStorableYear(effectiveFrom.getYear());
 
         if (effectiveFrom.isAfter(effectiveTo)) {
             throw new BadRequestException("'from' date must be on or before 'to' date");

@@ -56,7 +56,8 @@ class BusinessClockTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"yesterday", "2026-12-23", "2026-02-30T00:00:00", "2026-12-23T25:00:00"})
+    @ValueSource(strings = {"yesterday", "2026-12-23", "2026-02-30T00:00:00", "2026-12-23T25:00:00",
+            "+10000-01-01T00:00:00", "+999999999-12-31T00:00:00", "-0001-01-01T00:00:00"})
     void parseFilterToUtc_rejectsInvalidText(String text) {
         assertThatThrownBy(() -> at("2026-12-23T00:00:00Z").parseFilterToUtc(text))
                 .isInstanceOf(BadRequestException.class);
@@ -65,5 +66,11 @@ class BusinessClockTest {
     @Test
     void nowUtc_isTheUtcWallClock() {
         assertThat(at("2026-12-22T18:30:00Z").nowUtc()).isEqualTo(LocalDateTime.of(2026, 12, 22, 18, 30));
+    }
+
+    @Test
+    void parseFilterToUtc_acceptsTheLastDayTheDatabaseCanHold() {
+        assertThat(at("2026-12-23T00:00:00Z").parseFilterToUtc("9999-12-31T23:59:59"))
+                .isEqualTo(LocalDateTime.of(9999, 12, 31, 18, 29, 59));
     }
 }

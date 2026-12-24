@@ -1,5 +1,6 @@
 package com.inventory.config;
 
+import jakarta.servlet.DispatcherType;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -57,6 +58,10 @@ public class SecurityConfig {
                         .authenticationEntryPoint(authenticationEntryPoint)
                         .accessDeniedHandler(accessDeniedHandler))
                 .authorizeHttpRequests(auth -> auth
+                        // The server's own second pass, which only writes an error answer. The user is no longer
+                        // known there, so refusing it would turn every such error into 401 and sign the user out.
+                        // A caller's request to /error is not this pass and still needs a sign-in.
+                        .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/auth/login").permitAll()
                         .requestMatchers("/api/auth/demo").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/health").permitAll()

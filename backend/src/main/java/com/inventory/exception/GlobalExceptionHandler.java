@@ -1,5 +1,8 @@
 package com.inventory.exception;
 
+import com.fasterxml.jackson.core.JsonParseException;
+import com.fasterxml.jackson.databind.JsonMappingException;
+import com.fasterxml.jackson.databind.exc.MismatchedInputException;
 import com.inventory.dto.ErrorResponse;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.extern.slf4j.Slf4j;
@@ -7,7 +10,9 @@ import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.data.mapping.PropertyReferenceException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.BadCredentialsException;
@@ -15,14 +20,22 @@ import org.springframework.security.authentication.InternalAuthenticationService
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.transaction.CannotCreateTransactionException;
 import org.springframework.validation.FieldError;
+import org.springframework.web.HttpMediaTypeNotAcceptableException;
+import org.springframework.web.HttpMediaTypeNotSupportedException;
+import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 import java.time.Instant;
+import java.time.LocalDate;
+import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 @Slf4j
 @RestControllerAdvice
@@ -168,6 +181,7 @@ public class GlobalExceptionHandler {
                 .path(request.getRequestURI())
                 .build();
         return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+                .contentType(MediaType.APPLICATION_JSON)
                 .header("Retry-After", String.valueOf(ex.getRetryAfterSeconds()))
                 .body(body);
     }
@@ -186,6 +200,7 @@ public class GlobalExceptionHandler {
                 .path(request.getRequestURI())
                 .build();
         return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                .contentType(MediaType.APPLICATION_JSON)
                 .header(HttpHeaders.RETRY_AFTER, "5")
                 .body(body);
     }
@@ -196,6 +211,79 @@ public class GlobalExceptionHandler {
             NoResourceFoundException ex,
             HttpServletRequest request) {
         return buildErrorResponse(HttpStatus.NOT_FOUND, "Not found", request.getRequestURI(), null);
+    }
+
+    /** Text that is not the expected number, date or choice, such as {@code ?status=abc} or {@code /orders/abc}. */
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ResponseEntity<ErrorResponse> handleUnreadableParameter(
+            MethodArgumentTypeMismatchException ex,
+            HttpServletRequest request) {
+        return buildErrorResponse(
+                HttpStatus.BAD_REQUEST,
+                "Invalid value for '" + ex.getName() + "'." + hint(ex.getRequiredType()),
+                request.getRequestURI(),
+                null);
+    }
+
+    @ExceptionHandler(MissingServletRequestParameterException.class)
+    public ResponseEntity<ErrorResponse> handleMissingParameter(
+            MissingServletRequestParameterException ex,
+            HttpServletRequest request) {
+        return buildErrorResponse(
+                HttpStatus.BAD_REQUEST,
+                "Missing required parameter '" + ex.getParameterName() + "'.",
+                request.getRequestURI(),
+                null);
+    }
+
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity<ErrorResponse> handleUnreadableBody(
+            HttpMessageNotReadableException ex,
+            HttpServletRequest request) {
+        String field = ex.getMostSpecificCause() instanceof JsonParseException ? "" : fieldName(ex.getCause());
+        Class<?> expected = ex.getCause() instanceof MismatchedInputException mismatch ? mismatch.getTargetType() : null;
+        return buildErrorResponse(
+                HttpStatus.BAD_REQUEST,
+                field.isEmpty()
+                        ? "The request body is missing or is not the expected JSON."
+                        : "Invalid value for '" + field + "' in the request body." + hint(expected),
+                request.getRequestURI(),
+                null);
+    }
+
+    @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
+    public ResponseEntity<ErrorResponse> handleMethodNotSupported(
+            HttpRequestMethodNotSupportedException ex,
+            HttpServletRequest request) {
+        String[] supported = ex.getSupportedMethods();
+        return withHeaders(ex.getHeaders(), buildErrorResponse(
+                HttpStatus.METHOD_NOT_ALLOWED,
+                "This address does not support that method."
+                        + (supported == null ? "" : " Use " + String.join(" or ", supported) + "."),
+                request.getRequestURI(),
+                null));
+    }
+
+    @ExceptionHandler(HttpMediaTypeNotSupportedException.class)
+    public ResponseEntity<ErrorResponse> handleContentTypeNotSupported(
+            HttpMediaTypeNotSupportedException ex,
+            HttpServletRequest request) {
+        return withHeaders(ex.getHeaders(), buildErrorResponse(
+                HttpStatus.UNSUPPORTED_MEDIA_TYPE,
+                "Send the request body as JSON, with the header Content-Type: application/json.",
+                request.getRequestURI(),
+                null));
+    }
+
+    @ExceptionHandler(HttpMediaTypeNotAcceptableException.class)
+    public ResponseEntity<ErrorResponse> handleResponseTypeNotAvailable(
+            HttpMediaTypeNotAcceptableException ex,
+            HttpServletRequest request) {
+        return buildErrorResponse(
+                HttpStatus.NOT_ACCEPTABLE,
+                "This address cannot answer in the requested format. Check the Accept header.",
+                request.getRequestURI(),
+                null);
     }
 
     @ExceptionHandler(Exception.class)
@@ -210,6 +298,48 @@ public class GlobalExceptionHandler {
                 null);
     }
 
+    /** Says what is allowed, without repeating what was sent. */
+    private static String hint(Class<?> expected) {
+        if (expected == null) {
+            return "";
+        }
+        if (expected.isEnum()) {
+            return Arrays.stream(expected.getEnumConstants())
+                    .map(choice -> ((Enum<?>) choice).name())
+                    .collect(Collectors.joining(", ", " Use one of: ", "."));
+        }
+        if (expected == Long.class || expected == Integer.class || expected == int.class) {
+            return " Use a whole number, for example 25.";
+        }
+        if (expected == Boolean.class || expected == boolean.class) {
+            return " Use true or false.";
+        }
+        return expected == LocalDate.class ? " Use a date like 2026-12-23." : "";
+    }
+
+    /** The place in the JSON, such as {@code items[0].quantity}. Empty when the whole body is wrong. */
+    private static String fieldName(Throwable cause) {
+        if (!(cause instanceof JsonMappingException mapping)) {
+            return "";
+        }
+        StringBuilder name = new StringBuilder();
+        for (JsonMappingException.Reference step : mapping.getPath()) {
+            if (step.getFieldName() == null) {
+                name.append('[').append(step.getIndex()).append(']');
+            } else {
+                name.append(name.isEmpty() ? "" : ".").append(step.getFieldName());
+            }
+        }
+        return name.toString();
+    }
+
+    private static ResponseEntity<ErrorResponse> withHeaders(HttpHeaders headers, ResponseEntity<ErrorResponse> response) {
+        return ResponseEntity.status(response.getStatusCode())
+                .headers(headers)
+                .headers(response.getHeaders())
+                .body(response.getBody());
+    }
+
     private ResponseEntity<ErrorResponse> buildErrorResponse(
             HttpStatus status,
             String message,
@@ -222,6 +352,7 @@ public class GlobalExceptionHandler {
                 .path(path)
                 .fieldErrors(fieldErrors)
                 .build();
-        return ResponseEntity.status(status).body(body);
+        // Always JSON, even when the caller asked for something else. Otherwise the error itself cannot be sent.
+        return ResponseEntity.status(status).contentType(MediaType.APPLICATION_JSON).body(body);
     }
 }

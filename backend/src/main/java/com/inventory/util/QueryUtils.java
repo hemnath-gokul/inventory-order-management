@@ -33,6 +33,11 @@ public final class QueryUtils {
         int page = Math.max(0, pageable.getPageNumber());
         int size = Math.min(Math.max(1, pageable.getPageSize()), MAX_PAGE_SIZE);
 
+        if ((long) page * size > Integer.MAX_VALUE) {
+            // Spring Data cannot skip more rows than this.
+            throw new BadRequestException("Page number is too large");
+        }
+
         Sort sort = pageable.getSort();
         if (sort.isUnsorted()) {
             Sort resolved = defaultSortField != null ? Sort.by(Sort.Direction.ASC, defaultSortField) : Sort.unsorted();

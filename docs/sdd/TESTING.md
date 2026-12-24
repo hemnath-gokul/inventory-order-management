@@ -48,6 +48,20 @@ An earlier version of the second commit kept the old 5-second test limit. Three 
 
 Before the fix, all 12 boundary tests in `BusinessDayIntegrationTest` failed in Asia/Kolkata, and the CSV safety test failed in both time zones. A 13th boundary test, for daylight saving, was written with the fix.
 
+## Phase 6
+
+BUG-003, checked on 2026-12-24. The Zod upgrade has its own record in its specification.
+
+| Check | Before (`44bcd5b`) | After (`3068302`) |
+|---|---|---|
+| Maven clean verify, UTC | **Pass**: 168 of 168 | **Pass**: 253 of 253 |
+| Maven clean verify, Asia/Kolkata | Not repeated | **Pass**: 253 of 253 |
+| JaCoCo service lines, gate 70% | 89.90% (961 of 1069) | **89.93%** (965 of 1073) |
+| JaCoCo error handling lines | 77.91% (67 of 86) | **97.74%** (130 of 133) |
+| JaCoCo all lines | 90.57% (1824 of 2014) | **91.67%** (1916 of 2090) |
+| 95 requests to a real server that answer 500 | 49 | 0 |
+| Together with the Zod upgrade, in a separate checkout, UTC | Not applicable | **Pass**: 253 backend tests |
+
 ## Running the backend tests in another time zone
 
 ```powershell

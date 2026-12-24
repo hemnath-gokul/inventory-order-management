@@ -33,7 +33,7 @@ Fixes marked *fixed* are on branch `docs/stockledger-sdd` and not deployed.
 | P5 | `escapeCsv` quotes text but does not neutralize spreadsheet formulas | A product name starting with `=` could run as a formula in Excel | *Fixed*, [BUG-002](../../specs/bug-002-csv-formula-safety/spec.md) |
 | P6 | `npm audit`: 9 findings, 3 critical. Only `zod` (high) ships to users. The rest are test and build tools | Fixes need major upgrades | *8 fixed*, `zod` deferred, see [DEPENDENCIES.md](DEPENDENCIES.md) |
 | P7 | No tests for `AuthContext.tsx` or `axiosClient.ts` | 001 changes both | Open, 001 task T021 |
-| P8 | Client mistakes return 500 instead of 4xx: badly typed parameters, malformed JSON, unknown addresses and unsupported methods. `GlobalExceptionHandler` has no rule for them | Wrong error for the client, and false alarms in the logs | Date-time filters *fixed*. The rest is confirmed and in the [backlog](../../BACKLOG.md) |
+| P8 | Client mistakes return 500 instead of 4xx: badly typed parameters, malformed JSON, unknown addresses and unsupported methods. `GlobalExceptionHandler` has no rule for them | Wrong error for the client, and false alarms in the logs | *Fixed*, [BUG-003](../../specs/bug-003-http-errors/spec.md) |
 
 P3, P4, P5 and the date part of P8 were reproduced by tests that failed before the fix. P2 comes from reading the code.
 
