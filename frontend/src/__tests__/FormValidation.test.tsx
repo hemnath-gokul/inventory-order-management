@@ -122,38 +122,39 @@ describe('form validation', () => {
   });
 
   it.each<[FormName, string, string, string]>([
-    ['receive', 'Quantity to receive', '', 'Quantity must be at least 1'],
-    ['receive', 'Quantity to receive', '0', 'Quantity must be at least 1'],
-    ['receive', 'Quantity to receive', '-3', 'Quantity must be at least 1'],
-    ['receive', 'Reason / reference note (optional)', 'x'.repeat(256), 'Max 255 characters'],
-    ['adjustTarget', TARGET, '-1', 'Must be >= 0'],
-    ['adjustTarget', REASON, '', 'Reason is required for adjustments'],
-    ['adjustTarget', REASON, '   ', 'Reason is required for adjustments'],
-    ['adjustDelta', DELTA, '0', 'Enter a non-zero signed delta (e.g. -2 or +5)'],
-    ['adjustDelta', DELTA, '', 'Enter a non-zero signed delta (e.g. -2 or +5)'],
-    ['product', 'SKU', '', 'SKU must be 2–64 chars (letters, digits, hyphens, underscores)'],
-    ['product', 'SKU', 'RICE 10', 'SKU must be 2–64 chars (letters, digits, hyphens, underscores)'],
-    ['product', 'Name', '  ', 'Product name is required'],
-    ['product', 'Name', 'x'.repeat(151), 'Max 150 characters'],
-    ['product', 'Unit Price', '-0.01', 'Unit price must be >= 0'],
-    ['product', 'Cost Price', '-1', 'Cost price must be >= 0'],
-    ['product', 'Initial Quantity', '-1', 'Quantity must be >= 0'],
-    ['product', 'Reorder Level', '-1', 'Reorder level must be >= 0'],
-    ['product', 'Description', 'x'.repeat(1001), 'Max 1000 characters'],
-    ['category', 'Name', ' ', 'Category name is required'],
-    ['category', 'Name', 'x'.repeat(101), 'Max 100 characters'],
-    ['category', 'Description', 'x'.repeat(256), 'Max 255 characters'],
-    ['supplier', 'Supplier Name', '', 'Supplier name is required'],
-    ['supplier', 'Email', 'sales@', 'Enter a valid email'],
-    ['supplier', 'Phone', '1'.repeat(31), 'Max 30 characters'],
-    ['customer', 'Customer name', ' ', 'Customer name is required'],
-    ['customer', 'Email', 'asha.example.com', 'Enter a valid email address'],
-    ['customer', 'Address', 'x'.repeat(256), 'Max 255 characters'],
-    ['user', 'Full Name', '', 'Full name is required'],
-    ['user', 'Email', '', 'Email is required'],
-    ['user', 'Email', 'ravi@example', 'Enter a valid email'],
-    ['user', 'Password', 'password', 'At least 8 characters with 1 letter and 1 digit'],
-  ])('%s: refuses %s "%.12s" and says why', async (name, label, value, message) => {
+    ['receive', 'Quantity to receive', 'Quantity must be at least 1', ''],
+    ['receive', 'Quantity to receive', 'Quantity must be at least 1', '0'],
+    ['receive', 'Quantity to receive', 'Quantity must be at least 1', '-3'],
+    ['receive', 'Reason / reference note (optional)', 'Max 255 characters', 'x'.repeat(256)],
+    ['adjustTarget', TARGET, 'Must be >= 0', '-1'],
+    ['adjustTarget', REASON, 'Reason is required for adjustments', ''],
+    ['adjustTarget', REASON, 'Reason is required for adjustments', '   '],
+    ['adjustDelta', DELTA, 'Enter a non-zero signed delta (e.g. -2 or +5)', '0'],
+    ['adjustDelta', DELTA, 'Enter a non-zero signed delta (e.g. -2 or +5)', ''],
+    ['product', 'SKU', 'SKU must be 2–64 chars (letters, digits, hyphens, underscores)', ''],
+    ['product', 'SKU', 'SKU must be 2–64 chars (letters, digits, hyphens, underscores)', 'RICE 10'],
+    ['product', 'Name', 'Product name is required', '  '],
+    ['product', 'Name', 'Max 150 characters', 'x'.repeat(151)],
+    ['product', 'Unit Price', 'Unit price must be >= 0', '-0.01'],
+    ['product', 'Cost Price', 'Cost price must be >= 0', '-1'],
+    ['product', 'Initial Quantity', 'Quantity must be >= 0', '-1'],
+    ['product', 'Reorder Level', 'Reorder level must be >= 0', '-1'],
+    ['product', 'Description', 'Max 1000 characters', 'x'.repeat(1001)],
+    ['category', 'Name', 'Category name is required', ' '],
+    ['category', 'Name', 'Max 100 characters', 'x'.repeat(101)],
+    ['category', 'Description', 'Max 255 characters', 'x'.repeat(256)],
+    ['supplier', 'Supplier Name', 'Supplier name is required', ''],
+    ['supplier', 'Email', 'Enter a valid email', 'sales@'],
+    ['supplier', 'Phone', 'Max 30 characters', '1'.repeat(31)],
+    ['customer', 'Customer name', 'Customer name is required', ' '],
+    ['customer', 'Email', 'Enter a valid email address', 'asha.example.com'],
+    ['customer', 'Address', 'Max 255 characters', 'x'.repeat(256)],
+    ['user', 'Full Name', 'Full name is required', ''],
+    ['user', 'Email', 'Email is required', ''],
+    ['user', 'Email', 'Enter a valid email', 'ravi@example'],
+    ['user', 'Email', 'Max 150 characters', `${'x'.repeat(150)}@example.com`],
+    ['user', 'Password', 'At least 8 characters with 1 letter and 1 digit', 'password'],
+  ])('%s: checks %s and says "%s"', async (name, label, message, value) => {
     const dialog = await submit(name, { [label]: value });
 
     expect(await within(dialog).findByText(message)).toBeInTheDocument();
@@ -170,7 +171,8 @@ describe('form validation', () => {
   ])('%s: refuses the decimal 1.5 for %s', async (name, label) => {
     const dialog = await submit(name, { [label]: '1.5' });
 
-    await waitFor(() => expect(within(dialog).getByLabelText(label)).toBeInvalid());
+    expect(await within(dialog).findByText('Enter a whole number')).toBeInTheDocument();
+    expect(within(dialog).getByLabelText(label)).toBeInvalid();
     expect(forms[name].save()).not.toHaveBeenCalled();
   });
 

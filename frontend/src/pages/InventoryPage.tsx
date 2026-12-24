@@ -52,7 +52,7 @@ import { formatDateTime, toEndOfDayIso, toStartOfDayIso } from '../utils/formatt
 import { MONO_FONT_FAMILY } from '../utils/theme';
 
 const receiveSchema = z.object({
-  quantity: z.coerce.number().int().min(1, 'Quantity must be at least 1'),
+  quantity: z.coerce.number().int('Enter a whole number').min(1, 'Quantity must be at least 1'),
   reason: z.string().trim().max(255, 'Max 255 characters').optional().or(z.literal('')),
 });
 
@@ -63,8 +63,10 @@ type ReceiveFormValues = z.output<typeof receiveSchema>;
 const adjustSchema = z
   .object({
     mode: z.enum(['target', 'delta']),
-    newQuantity: z.union([z.coerce.number().int().min(0, 'Must be >= 0'), z.literal('')]).optional(),
-    delta: z.union([z.coerce.number().int(), z.literal('')]).optional(),
+    newQuantity: z
+      .union([z.coerce.number().int('Enter a whole number').min(0, 'Must be >= 0'), z.literal('')])
+      .optional(),
+    delta: z.union([z.coerce.number().int('Enter a whole number'), z.literal('')]).optional(),
     reason: z.string().trim().min(1, 'Reason is required for adjustments').max(255, 'Max 255 characters'),
   })
   .superRefine((values, ctx) => {

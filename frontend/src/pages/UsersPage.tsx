@@ -40,7 +40,7 @@ const PASSWORD_REGEX = /^(?=.*[A-Za-z])(?=.*\d).{8,}$/;
 
 const createUserSchema = z.object({
   fullName: z.string().trim().min(1, 'Full name is required').max(100, 'Max 100 characters'),
-  email: z.string().trim().min(1, 'Email is required').email('Enter a valid email').max(150),
+  email: z.string().trim().min(1, 'Email is required').email('Enter a valid email').max(150, 'Max 150 characters'),
   password: z
     .string()
     .regex(PASSWORD_REGEX, 'At least 8 characters with 1 letter and 1 digit'),
