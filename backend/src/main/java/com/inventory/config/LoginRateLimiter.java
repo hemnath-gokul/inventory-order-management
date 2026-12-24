@@ -26,8 +26,7 @@ import java.util.Locale;
  *
  * <p>State lives in the database rather than in memory, so a lockout survives restarts and
  * redeploys and is shared by every backend instance. Writes run in their own transaction
- * ({@code REQUIRES_NEW}) because login runs inside a read-only transaction and its failure
- * path throws, which would otherwise roll the failure count back.
+ * ({@code REQUIRES_NEW}), so a caller that fails afterwards cannot roll the failure count back.
  */
 @Slf4j
 @Component
@@ -140,7 +139,7 @@ public class LoginRateLimiter {
      * @return number of rows removed
      */
     @Scheduled(fixedDelayString = "${app.security.login-rate-limit.cleanup-interval-ms:3600000}",
-            initialDelayString = "${app.security.login-rate-limit.cleanup-interval-ms:3600000}")
+            initialDelayString = "${app.security.login-rate-limit.cleanup-initial-delay-ms:3600000}")
     public int purgeExpired() {
         long now = now();
         Integer removed = writeTx.execute(status -> jdbcTemplate.update(

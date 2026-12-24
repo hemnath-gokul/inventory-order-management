@@ -9,6 +9,7 @@ import com.inventory.service.CustomUserDetailsService;
 import com.inventory.service.HealthService;
 import com.inventory.service.JwtService;
 import org.junit.jupiter.api.Test;
+import org.springframework.transaction.CannotCreateTransactionException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.context.annotation.Import;
@@ -19,6 +20,7 @@ import java.time.Instant;
 
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -37,6 +39,18 @@ class HealthControllerTest {
 
     @MockitoBean
     private CustomUserDetailsService customUserDetailsService;
+
+    @Test
+    void signedInUserGets503NotA401WhileTheDatabaseWakesUp() throws Exception {
+        when(jwtService.extractUsername("valid-token")).thenReturn("user@inventory.local");
+        when(customUserDetailsService.loadUserByUsername("user@inventory.local"))
+                .thenThrow(new CannotCreateTransactionException("no connection"));
+
+        mockMvc.perform(get("/api/health").header("Authorization", "Bearer valid-token"))
+                .andExpect(status().isServiceUnavailable())
+                .andExpect(header().string("Retry-After", "5"))
+                .andExpect(jsonPath("$.message").value("The database is starting. Please try again in a few seconds."));
+    }
 
     @Test
     void healthEndpointRemainsPublicAndReturnsUpAndTimestamp() throws Exception {

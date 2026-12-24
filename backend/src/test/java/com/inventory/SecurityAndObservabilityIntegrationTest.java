@@ -71,6 +71,13 @@ class SecurityAndObservabilityIntegrationTest extends AbstractMySqlIntegrationTe
     }
 
     @Test
+    void publicAddressThatDoesNotExist_returns404() throws Exception {
+        mockMvc.perform(get("/swagger-ui/does-not-exist"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.message").value("Not found"));
+    }
+
+    @Test
     void unsupportedSortProperty_returns400BadRequest() throws Exception {
         String adminToken = loginAndGetAdminToken();
 
