@@ -124,6 +124,18 @@ Fixed on 2026-12-25. The rules, the tests and the browser results are in the
 - [x] An empty, wrong or too large quantity has a message and blocks Place Order.
 - [x] When the stock drops during checkout, the typed quantity stays and the new limit is shown.
 - [x] A double click sends one request.
+- [x] The new limit is shown for every product in the cart, not only for those on the shown page.
+
+### BUG-007: A repeated order can be told "not enough stock" although it was saved — Not started
+
+Found on 2026-12-25 while checking BUG-006. Older than it. Two requests with the same `Idempotency-Key` arrive at the same
+moment. The second one looks for a saved order before the first one is finished, waits for the stock, and is then refused with
+409. It happened in 37 of 40 tries when the stock was enough for one order only.
+
+Stock is taken once, and one more repeat returns the saved order. The risk is a person who believes the message, changes the
+cart and orders again.
+
+AC: a repeat with the same key and the same body returns the saved order, also when it arrives while the first one is running.
 
 ### DEPS-002: Update the Java libraries with known findings — Done
 
