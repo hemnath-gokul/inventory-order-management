@@ -194,7 +194,8 @@ export function NewOrderPage() {
     [cart],
   );
   const parsedDiscount = discountInput.trim() === '' ? 0 : Number(discountInput);
-  const discountTooPrecise = /\.\d{3,}$/.test(discountInput.trim());
+  // Checks the number, not its text: 1e-3 has too many decimals, 5.000 does not.
+  const discountTooPrecise = Number(parsedDiscount.toFixed(2)) !== parsedDiscount;
   const discountInvalid =
     discountUnreadable ||
     discountTooPrecise ||
