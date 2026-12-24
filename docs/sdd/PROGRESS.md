@@ -41,3 +41,10 @@ Append after each session: date, branch, HEAD, completed IDs, changed files, che
 - **Cleanup:** the old containers, images and network were removed with the owner's approval. The original database volume and all backups are kept.
 - **Recovery:** the old environment cannot be started again. Its data can be restored in two tested ways, see [Recovery](../../specs/infra-001-docker-environment/spec.md#recovery).
 - **Open:** a decision, later, on the original volume. Nothing depends on it.
+
+## 2026-12-24: safer database restore
+
+- **Branch:** `chore/docker-environment`, pull request 36. Pull request 35 is merged.
+- **Found in review, and confirmed:** the restore script saved the current data while the backend was still running. In a test with constant writes, 22 saved records were lost. A damaged file also emptied the database and left the backend stopped.
+- **Done:** DK-11 in [INFRA-001](../../specs/infra-001-docker-environment/spec.md). `scripts/tests/docker-restore.test.ps1` failed 11 checks with the old script and passes with the new one.
+- **Not checked:** PowerShell 7. The test needs Docker and Windows, so it does not run in CI.

@@ -26,6 +26,7 @@ Three things let this go unnoticed:
 - **DK-08** No script deletes a volume or runs a prune command.
 - **DK-09** Login rules, demo restrictions, CORS checks and security headers are not weakened.
 - **DK-10** `docker compose up --build` still works on a fresh clone without the scripts.
+- **DK-11** A restore never loses a saved record. The file is tried in a temporary database first, nothing can write between the safety backup and the restore, and a failed restore puts the previous data back. Only the volume `stockledger_mysql_data` can be restored into.
 
 ## Out of scope
 
@@ -50,6 +51,8 @@ The old containers cannot be started again, because they were removed. The data 
 **Something is wrong with the application.** Go back to a commit that worked and run `.\scripts\docker-start.ps1`. If that commit has an older database version, also restore the backup from before the update.
 
 **The current data is damaged.** Restore the newest good backup with `.\scripts\docker-restore.ps1`. See the [Docker guide](../../docs/DOCKER_GUIDE.md#backup-and-recovery).
+
+**A restore failed.** See [If a restore fails](../../docs/DOCKER_GUIDE.md#if-a-restore-fails).
 
 **The original data is needed.** Restore the verified backup with the same script. The backend then upgrades it from version 7 to 10.
 
