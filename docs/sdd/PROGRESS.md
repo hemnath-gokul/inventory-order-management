@@ -63,5 +63,5 @@ Append after each session: date, branch, HEAD, completed IDs, changed files, che
 - **Branch:** `perf/railway-free`, pull request 37. `chore/docker-environment` was merged into it, without rewriting history.
 - **Found in review, and confirmed:** a request that waited for the server took the token of whoever was signed in after the wait. An order of one user was sent as the next user. A late 401 could also sign out the next user, and the next user could briefly see cached data.
 - **Done:** RF-10 in [INFRA-002](../../specs/infra-002-railway-free/spec.md), with 11 new tests.
-- **Checks:** frontend 110 of 110.
+- **Checks:** frontend 109 of 109.
 - **Not changed:** the backend, live settings, live data.

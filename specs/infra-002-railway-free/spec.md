@@ -49,8 +49,9 @@ One extra run also counted every program file in the backend's memory, as a new 
 | Check | Result |
 |---|---|
 | `mvnw clean verify`, in Asia/Kolkata and in UTC | 168 of 168 each time, coverage gate met |
-| Frontend types, lint, tests, build | Passed, 110 of 110 tests |
+| Frontend types, lint, tests, build | Passed, 109 of 109 tests |
 | User changes while the server wakes | The waiting order is not sent. Before RF-10, it was sent with the token of the next user |
+| Browser: order placed, signed out, employee signed in, all while the server slept | Order not sent, message shown, only the employee's own requests followed |
 | Sign-in, demo, dashboard, 7 reports, orders, repeated order, cancel, demo write refused | 19 of 19 checks passed through the stand-in |
 | No visitors for 5 minutes | Both stopped sending and were put to sleep |
 | Wake-up with both asleep, first request refused | Ready after 9.4 s, demo dashboard after 9.8 s |
