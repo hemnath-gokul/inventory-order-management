@@ -120,7 +120,7 @@ Found while testing BUG-005, older than it. Clearing the quantity in New Order s
 
 AC: the field may be empty while typing. An empty field blocks Place Order instead of becoming 1.
 
-### DEPS-002: Update the Java libraries with known findings — Done, not deployed
+### DEPS-002: Update the Java libraries with known findings — Done
 
 Tomcat, Jackson, Commons Lang and the Log4j API, on 2026-12-24. The versions, the checks and the rollback are in the
 [specification](specs/deps-002-java-patches/spec.md).
@@ -128,7 +128,7 @@ Tomcat, Jackson, Commons Lang and the Log4j API, on 2026-12-24. The versions, th
 ### DEPS-003: Spring Boot 4 — Not started
 
 Free support for 3.5 ended on 30 June 2026. A major upgrade that needs its own specification. It also
-covers the Flyway notice and deletes the four version properties of DEPS-002. Go to 4.2, because free support
+may end the Flyway notice (its makers test with MySQL 9.4, the live server runs 9.7) and deletes the four version properties of DEPS-002. Go to 4.2, because free support
 for 4.0 ends on 31 December 2026.
 
 ### DEPS-004: Automatic checks for Java libraries — Not started
