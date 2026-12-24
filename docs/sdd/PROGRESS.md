@@ -50,3 +50,18 @@ Append after each session: date, branch, HEAD, completed IDs, changed files, che
 - **Not checked:** sleeping and waking on Railway itself.
 - **Not changed:** live settings, live data, database migrations.
 - **Next:** the owner approves the steps in the [Railway Free guide](../RAILWAY_FREE.md#order-of-deployment).
+
+## 2026-12-24: safer database restore
+
+- **Branch:** `chore/docker-environment`, pull request 36. Pull request 35 is merged.
+- **Found in review, and confirmed:** the restore script saved the current data while the backend was still running. In a test with constant writes, 22 saved records were lost. A damaged file also emptied the database and left the backend stopped.
+- **Done:** DK-11 in [INFRA-001](../../specs/infra-001-docker-environment/spec.md). `scripts/tests/docker-restore.test.ps1` failed 11 checks with the old script and passes with the new one.
+- **Not checked:** PowerShell 7. The test needs Docker and Windows, so it does not run in CI.
+
+## 2026-12-24: requests belong to their session
+
+- **Branch:** `perf/railway-free`, pull request 37. `chore/docker-environment` was merged into it, without rewriting history.
+- **Found in review, and confirmed:** a request that waited for the server took the token of whoever was signed in after the wait. An order of one user was sent as the next user. A late 401 could also sign out the next user, and the next user could briefly see cached data.
+- **Done:** RF-10 in [INFRA-002](../../specs/infra-002-railway-free/spec.md), with 11 new tests.
+- **Checks:** frontend 110 of 110.
+- **Not changed:** the backend, live settings, live data.

@@ -133,7 +133,37 @@ To go back to a backup:
 .\scripts\docker-restore.ps1 -BackupFile "$HOME\StockLedger-Backups\NAME.sql"
 ```
 
-It asks you to type `RESTORE`, saves the current data first, then replaces it.
+What it does, in this order:
+
+1. Loads the file into a temporary database. A damaged, wrong or incomplete file is refused here.
+2. Asks you to type `RESTORE`.
+3. Stops the backend and checks that no other program is connected. The site shows errors during this time, usually for less than a minute.
+4. Saves the current data as `stockledger-before-restore-...sql`.
+5. Replaces the data, compares every table with the backup, and starts the backend again.
+
+Close database programs such as MySQL Workbench first. If one is connected, the script stops and changes nothing.
+
+### If a restore fails
+
+- **"Nothing was changed":** correct what the message says and try again.
+- **"Your previous data is back":** the application works as before. The backup could not be used.
+- **"The database is not complete":** the backend stays stopped, so nobody works with half of the data. Your data is in the file that the message names. Correct the cause, which is shown above the message. A full disk is a common one. Then restore that file:
+
+```powershell
+.\scripts\docker-restore.ps1 -BackupFile "$HOME\StockLedger-Backups\stockledger-before-restore-DATE-TIME.sql"
+```
+
+```powershell
+docker start stockledger-backend
+```
+
+- **You closed the window in the middle, or the computer stopped:** restore the newest `stockledger-before-restore-...sql` in the same way.
+
+These cases are tested with throwaway databases. The test does not touch your data:
+
+```powershell
+.\scripts\tests\docker-restore.test.ps1
+```
 
 Backups contain customer details and password hashes. Keep them out of Git, email and shared folders.
 

@@ -9,6 +9,7 @@ $ProjectName = 'stockledger'
 $MysqlContainer = 'stockledger-mysql'
 $BackendContainer = 'stockledger-backend'
 $FrontendContainer = 'stockledger-frontend'
+$MysqlVolume = 'stockledger_mysql_data'
 # Outside the repository, so a backup can never be committed or copied into an image.
 $BackupFolder = Join-Path $HOME 'StockLedger-Backups'
 
@@ -162,20 +163,84 @@ function Invoke-WithFiles([string]$Arguments, [string]$InputFile, [string]$Outpu
     $info.RedirectStandardInput = $true
     $info.RedirectStandardOutput = [bool]$OutputFile
     $process = [System.Diagnostics.Process]::Start($info)
-    if ($InputFile) {
-        $source = [System.IO.File]::OpenRead($InputFile)
-        try { $source.CopyTo($process.StandardInput.BaseStream) } finally { $source.Dispose() }
-    } elseif ($InputText) {
-        $bytes = [System.Text.Encoding]::ASCII.GetBytes($InputText.Replace("`r`n", "`n"))
-        $process.StandardInput.BaseStream.Write($bytes, 0, $bytes.Length)
+    $complete = $true
+    try {
+        if ($InputFile) {
+            $source = [System.IO.File]::OpenRead($InputFile)
+            try { $source.CopyTo($process.StandardInput.BaseStream) } finally { $source.Dispose() }
+        } elseif ($InputText) {
+            $bytes = [System.Text.Encoding]::ASCII.GetBytes($InputText.Replace("`r`n", "`n"))
+            $process.StandardInput.BaseStream.Write($bytes, 0, $bytes.Length)
+        }
+        $process.StandardInput.Close()
+    } catch [System.IO.IOException] {
+        # The program stopped before it had read everything, for example at a mistake in a backup.
+        $complete = $false
     }
-    $process.StandardInput.Close()
     if ($OutputFile) {
         $target = [System.IO.File]::Create($OutputFile)
         try { $process.StandardOutput.BaseStream.CopyTo($target) } finally { $target.Dispose() }
     }
     $process.WaitForExit()
+    if (-not $complete -and $process.ExitCode -eq 0) { return 1 }
     return $process.ExitCode
+}
+
+# Asks a database container a question as root. Returns the lines, or $null when it failed.
+function Get-SqlLines([string]$Container, [string]$Sql) {
+    $output = [System.IO.Path]::GetTempFileName()
+    try {
+        $code = Invoke-WithFiles -Arguments "exec -i $Container sh" -OutputFile $output -InputText @"
+export MYSQL_PWD="`$MYSQL_ROOT_PASSWORD"
+exec mysql -h127.0.0.1 -uroot -N -e "$Sql" 2>/dev/null
+"@
+        if ($code -ne 0) { return $null }
+        return , @(Get-Content -LiteralPath $output)
+    } finally { Remove-Item -LiteralPath $output -ErrorAction SilentlyContinue }
+}
+
+# One line for each table, with a checksum of its content. Returns $null when it failed.
+function Get-TableChecksums([string]$Container) {
+    $output = [System.IO.Path]::GetTempFileName()
+    try {
+        $code = Invoke-WithFiles -Arguments "exec -i $Container sh" -OutputFile $output -InputText @'
+export MYSQL_PWD="$MYSQL_ROOT_PASSWORD"
+tables=$(mysql -uroot -N -e "select table_name from information_schema.tables where table_schema='$MYSQL_DATABASE' and table_type='BASE TABLE' order by 1") || exit 1
+for t in $tables; do
+  line=$(mysql -uroot -N -e "checksum table \`$MYSQL_DATABASE\`.\`$t\`") || exit 1
+  echo "${line#*.}"
+done
+'@
+        if ($code -ne 0) { return $null }
+        return , @(Get-Content -LiteralPath $output)
+    } finally { Remove-Item -LiteralPath $output -ErrorAction SilentlyContinue }
+}
+
+function Import-Backup([string]$Container, [string]$File) {
+    return Invoke-WithFiles -Arguments "exec -i $Container sh -c `"MYSQL_PWD=`$MYSQL_ROOT_PASSWORD exec mysql -uroot --default-character-set=utf8mb4 `$MYSQL_DATABASE`"" -InputFile $File
+}
+
+# Loads a backup into a temporary database, in memory, and returns the checksums of its tables.
+# Returns $null when the backup cannot be loaded.
+function Get-BackupChecksums([string]$File) {
+    $temporary = "stockledger-restore-test-$PID"
+    $image = (Get-Container $MysqlContainer).Image
+    $name = (& docker exec $MysqlContainer printenv MYSQL_DATABASE)
+    $started = Invoke-Quiet 'docker' @('run', '-d', '--name', $temporary, '--tmpfs', '/var/lib/mysql', '-e', "MYSQL_ROOT_PASSWORD=$([Guid]::NewGuid().ToString('N'))", '-e', "MYSQL_DATABASE=$name", $image)
+    if (-not $started) { Stop-WithMessage 'The temporary database could not be started.' }
+    try {
+        $ready = $false
+        for ($i = 0; $i -lt 90 -and -not $ready; $i++) {
+            Start-Sleep -Seconds 1
+            $ready = $null -ne (Get-SqlLines $temporary 'select 1')
+        }
+        if (-not $ready) { Stop-WithMessage 'The temporary database did not become ready.' }
+        if ((Import-Backup $temporary $File) -ne 0) { return $null }
+        return , (Get-TableChecksums $temporary)
+    } finally {
+        # Only the temporary container made above. Its data was in memory.
+        Invoke-Quiet 'docker' @('rm', '-f', $temporary) | Out-Null
+    }
 }
 
 # The password is read inside the container, so it never appears on screen or in the command history.
