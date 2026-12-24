@@ -15,7 +15,7 @@ Small retail and wholesale businesses often track stock, sales and supplier orde
 ## Live Demo
 
 - **Frontend (Vercel):** https://inventory-order-management-system-ashen-two.vercel.app
-- **Backend API (Railway):** https://inventory-order-management-production-47578042.up.railway.app *(free/trial-tier backends may take ~30–60s to wake on first request)*
+- **Backend API (Railway):** https://inventory-order-management-production-47578042.up.railway.app *(sleeps when nobody uses it; the first visit wakes it and the page shows the progress)*
 - **Deployment Guide:** See [docs/deployment.md](docs/deployment.md) for Railway + Vercel setup steps.
 
 ### Try it in one click (no password)

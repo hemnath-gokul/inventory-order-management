@@ -41,3 +41,12 @@ Append after each session: date, branch, HEAD, completed IDs, changed files, che
 - **Cleanup:** the old containers, images and network were removed with the owner's approval. The original database volume and all backups are kept.
 - **Recovery:** the old environment cannot be started again. Its data can be restored in two tested ways, see [Recovery](../../specs/infra-001-docker-environment/spec.md#recovery).
 - **Open:** a decision, later, on the original volume. Nothing depends on it.
+
+## 2026-12-24: Railway Free
+
+- **Branch:** `perf/railway-free` from `f0a978c`. Committed locally, not pushed. Pull request 35 and `chore/docker-environment` were not changed.
+- **Done:** [INFRA-002](../../specs/infra-002-railway-free/spec.md), checked locally.
+- **Checks:** backend 168 of 168 in Asia/Kolkata and in UTC, frontend 98 of 98. Details are in the specification.
+- **Not checked:** sleeping and waking on Railway itself.
+- **Not changed:** live settings, live data, database migrations.
+- **Next:** the owner approves the steps in the [Railway Free guide](../RAILWAY_FREE.md#order-of-deployment).
