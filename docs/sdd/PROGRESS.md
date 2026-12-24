@@ -2,7 +2,7 @@
 
 **Phase 5, deployment:** complete on 2026-12-24. See [Phase 5 closed](#2026-12-24-phase-5-closed) for the operational tasks that wait.
 **Phase 6, reliability:** complete and live on 2026-12-24, backend and web app. See [Phase 6 live](#2026-12-24-phase-6-live). Phase 7 is not started.
-**BUG-004, numbers and dates that cannot be stored:** done on 2026-12-25 on `fix/bug-004-limits`, waiting for review. See the [specification](../../specs/bug-004-limits/spec.md). After a merge, the server part needs a manual Railway release. Old and new versions work together.
+**BUG-004, numbers and dates that cannot be stored:** done on 2026-12-25, merged with [pull request 45](https://github.com/hemnath-gokul/inventory-order-management/pull/45). See the [specification](../../specs/bug-004-limits/spec.md). The server part still needs a manual Railway release. Old and new versions work together.
 **Feature 001:** specification approved, no feature code written. It starts at task T003, see [tasks.md](../../specs/001-refresh-tokens/tasks.md).
 **Baseline:** 264 backend tests and 215 frontend tests. See [TESTING.md](TESTING.md).
 

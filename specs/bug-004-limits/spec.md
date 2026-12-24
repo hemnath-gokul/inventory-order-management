@@ -1,6 +1,6 @@
 # Bug fix: numbers and dates that the database cannot hold
 
-**ID:** BUG-004. **Created:** 2026-12-25, against `915b203`. **Status:** done on its branch, waiting for review
+**ID:** BUG-004. **Created:** 2026-12-25, against `915b203`. **Status:** done
 
 ## Problem
 
