@@ -1,16 +1,16 @@
 # Bug fix: clear HTTP errors for client mistakes
 
-**ID:** BUG-003 (audit item P8). **Created:** 2026-12-24, against `44bcd5b`
+**ID:** BUG-003 (audit item P8). **Created:** 2026-12-24, against `44bcd5b`. **Status:** done and checked locally, see [Results](#results). Not deployed
 
 ## Problem
 
 When a request is wrong, the API often answers `500 An unexpected error occurred`. That tells the caller the server is broken, hides what to correct, and fills the log with stack traces. In two cases a signed-in user gets `401`, which makes the web app sign them out.
 
-## Existing behavior
+## Behavior before the fix
 
 Measured on `44bcd5b` with a local server and a disposable MySQL 8.0, signed in as an administrator unless stated.
 
-| Case | Example | Now | Expected |
+| Case | Example | Before | Expected |
 |---|---|---|---|
 | Invalid enum: order, stock, movement or purchase order status, report grouping | `GET /api/orders?status=abc` | 500 | 400 |
 | Invalid or too large number, in a parameter or in the address | `?customerId=abc`, `/api/orders/abc` | 500 | 400 |
@@ -120,7 +120,7 @@ Quality rules:
 
 | Part | Change |
 |---|---|
-| `GlobalExceptionHandler` | Five new rules: type mismatch, unreadable body, missing parameter, unsupported method, and the two media-type errors. Error answers are always JSON. |
+| `GlobalExceptionHandler` | Six new rules: type mismatch, unreadable body, missing parameter, unsupported method, unsupported content type, unavailable response type. Error answers are always JSON. |
 | `SecurityConfig` | The internal second pass for errors is allowed. A direct request to `/error` still needs a sign-in. |
 | `ApiErrorAttributes` (new) | Gives errors from that second pass the `ErrorResponse` fields. |
 | `QueryUtils`, `BusinessClock` | Upper limits for page number and year. |
@@ -141,18 +141,40 @@ The limits are not business rules. MySQL dates end at the year 9999, and Spring 
 | `GlobalExceptionHandlerTest` | Missing parameter, and failures that must stay 500, 503 or 409 |
 | `QueryUtilsTest`, `BusinessClockTest` | HE-07 at the exact limits |
 
+## Results
+
+Measured on 2026-12-24 with the code from commit `3068302`.
+
+| Check | Result |
+|---|---|
+| Failing tests first | 78 of the 107 tests in the changed classes failed before the fix |
+| Maven clean verify, UTC and Asia/Kolkata | 253 of 253 in each. It was 168 |
+| Coverage gate | Met. See [TESTING.md](../../docs/sdd/TESTING.md#phase-6) |
+| The same 95 requests to a real server, before and after | 55 answers changed. `500`: 49 before, 0 after |
+| The second table above | Unchanged |
+| Stored records | The same numbers before and after |
+| Stack traces in the log | None for these requests |
+| Database paused while saving, in a browser | 503 with a clear message. The user stayed signed in and kept what they had typed |
+| Docker image | Builds. The memory settings and the Dockerfile are not changed |
+
+### Limits
+
+- Tomcat itself refuses a few malformed addresses, such as `/api/orders/%zz`, before the application sees them. The answer is a correct 400, but as a plain HTML page.
+- `page=abc` still falls back to the first page instead of an error. This was so before and is kept.
+- Receiving about two billion pieces at once still returns 500, because the stock total overflows. This is a missing business limit, so it is in the [backlog](../../BACKLOG.md) and not decided here.
+
 ## Rollback
 
 Revert the commits. There is no data or configuration to restore. The decimal rule is a commit of its own and can be reverted alone.
 
 ## Checklist
 
-- [ ] T1 Record today's answers
-- [ ] T2 Failing tests
-- [ ] T3 Rules in `GlobalExceptionHandler` (HE-01 to HE-05)
-- [ ] T4 Second pass for errors (HE-06, HE-10)
-- [ ] T5 Limits and list entries (HE-07, HE-08)
-- [ ] T6 Decimals (HE-09)
-- [ ] T7 Swagger (HE-11)
-- [ ] T8 Full verification in UTC and Asia/Kolkata, and the measurements repeated
-- [ ] T9 Project records
+- [x] T1 Record today's answers
+- [x] T2 Failing tests
+- [x] T3 Rules in `GlobalExceptionHandler` (HE-01 to HE-05)
+- [x] T4 Second pass for errors (HE-06, HE-10)
+- [x] T5 Limits and list entries (HE-07, HE-08)
+- [x] T6 Decimals (HE-09)
+- [x] T7 Swagger (HE-11)
+- [x] T8 Full verification in UTC and Asia/Kolkata, and the measurements repeated
+- [x] T9 Project records

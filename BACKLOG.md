@@ -70,28 +70,24 @@ existing `OrderConcurrencyTest` and `InventoryConcurrencyTest`.
   order row, so they cost one indexed column).
 - Read-only demo account for recruiters (done in Sprint 2, US-201 to US-203).
 
-### BUG-003: Client mistakes return 500 instead of 4xx — Not started
+### BUG-003: Client mistakes return 500 instead of 4xx — Done
 
 > As an API client, I want a clear 4xx error when my request is wrong, so that I do not mistake it for
 > a server failure.
 
-Confirmed on 2026-12-24 by a throwaway test, signed in as an admin. Each of these returned 500:
+Fixed on 2026-12-24. The measurements, the error contract and the tests are in the
+[specification](specs/bug-003-http-errors/spec.md).
 
-| Request | Expected |
-|---|---|
-| `GET /api/orders?status=abc`, `GET /api/orders?customerId=abc` | 400 |
-| `GET /api/orders/abc` | 400 |
-| `GET /api/reports/sales?from=yesterday`, `GET /api/reports/sales?groupBy=abc` | 400 |
-| `POST /api/orders` with malformed JSON | 400 |
-| `GET /api/nope` | 404 |
-| `DELETE /api/orders` | 405 |
+- [x] Every wrong request in the specification returns its 4xx status in the usual `ErrorResponse` shape.
+- [x] The message names the parameter, but does not repeat its value or show a Java class name.
+- [x] Real server errors still return 500. Valid requests are unchanged.
 
-Cause: `GlobalExceptionHandler` has no rule for these Spring exceptions, so its catch-all answers.
+### BUG-004: Stock numbers have no upper limit — Not started
 
-AC:
-1. Every request above returns the expected status in the usual `ErrorResponse` shape.
-2. The message names the parameter, but does not repeat its value or show a Java class name.
-3. Real server errors still return 500. Valid requests are unchanged.
+Found while testing BUG-003. Receiving 2,147,483,647 pieces overflows the stock total and returns 500.
+Nothing is saved. A very large negative adjustment is refused, but with a misleading message.
+
+AC: a quantity that cannot be stored returns 400 and names the limit. The owner chooses the limit.
 
 ### Keep the cart after a forced login — Not started
 

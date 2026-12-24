@@ -1,9 +1,9 @@
 # Session handoff
 
 **Phase 5, deployment:** complete on 2026-12-24. See [Phase 5 closed](#2026-12-24-phase-5-closed) for the operational tasks that wait.
-**Next:** Phase 6, not started. It waits for the owner's approval. Planned: BUG-003 in [BACKLOG.md](../../BACKLOG.md) and the `zod` upgrade in [DEPENDENCIES.md](DEPENDENCIES.md).
+**Phase 6, reliability:** done and checked locally on two branches, not pushed. See [Phase 6](#2026-12-24-phase-6-http-errors-and-zod-4). Phase 7 is not started.
 **Feature 001:** specification approved, no feature code written. It starts at task T003, see [tasks.md](../../specs/001-refresh-tokens/tasks.md).
-**Baseline:** 168 backend and 109 frontend tests pass. See [INFRA-002](../../specs/infra-002-railway-free/spec.md#checks), and [TESTING.md](TESTING.md) for the history.
+**Baseline:** 253 backend tests with BUG-003, 163 frontend tests with the Zod upgrade. See [TESTING.md](TESTING.md).
 
 Append after each session: date, branch, HEAD, completed IDs, changed files, checks and evidence, blockers, next task. Never store token samples. Finished sprints are summarized in [DEVELOPMENT_PROGRESS.md](../../DEVELOPMENT_PROGRESS.md).
 
@@ -92,3 +92,13 @@ The deployment work is complete. These operational tasks are deferred. They need
 | Remove the MySQL public endpoint | Owner's decision | Guide, step 7 |
 | Sign in as an administrator on the live site | Any time | Guide, step 6 |
 | Back up the live database regularly, and test a restore | Before every deployment, and on a schedule the owner chooses | Guide, step 1. Backups never go into the repository |
+
+## 2026-12-24: Phase 6, HTTP errors and Zod 4
+
+- **Branches:** `fix/bug-003-http-errors` and `chore/deps-001-zod-4`, both from `44bcd5b`. Committed locally, not pushed or deployed. Each can be merged or reverted without the other.
+- **Done:** [BUG-003](../../specs/bug-003-http-errors/spec.md) T1 to T9. DEPS-001 has its specification on its own branch.
+- **Checks:** both branches alone and together. The forms were compared in a real browser with the old and the new version.
+- **Found:** BUG-004 in [BACKLOG.md](../../BACKLOG.md), and more on the other branch.
+- **Not changed:** database migrations, CI, Docker files, live settings, live data.
+- **Not checked:** the live site, because nothing was deployed.
+- **Next:** the owner reviews both branches.

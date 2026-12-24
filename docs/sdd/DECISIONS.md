@@ -1,6 +1,6 @@
 # Decisions
 
-Planning decisions and their status. When a decision is built, add it to [ARCHITECTURE_DECISIONS.md](../../ARCHITECTURE_DECISIONS.md) as the next ADR (ADR-004 is free) and link it here. Feature 001 does this in task T032.
+Planning decisions and their status. When a decision is built, add it to [ARCHITECTURE_DECISIONS.md](../../ARCHITECTURE_DECISIONS.md) as the next ADR (ADR-005 is free) and link it here. Feature 001 does this in task T032.
 
 **Constitution 1.0.0** was ratified by the owner on 2026-12-24. The seven principles are as proposed. Amendment rules were added under Governance.
 
@@ -14,6 +14,7 @@ Planning decisions and their status. When a decision is built, add it to [ARCHIT
 | SDD-06 | Text in CSV exports is made formula-safe with a leading apostrophe. | Implemented 2026-12-23. [BUG-002](../../specs/bug-002-csv-formula-safety/spec.md) |
 | SDD-07 | Upgrade Vite, Vitest and jsdom by major version. Defer `zod` 4. | Implemented 2026-12-23. [DEPENDENCIES.md](DEPENDENCIES.md) |
 | SDD-08 | One Compose project, `stockledger`, for every copy of the repository. Images carry their commit, and scripts rebuild outdated ones. | Implemented 2026-12-24. [INFRA-001](../../specs/infra-001-docker-environment/spec.md) |
+| SDD-09 | Client mistakes get a 4xx in the existing `ErrorResponse` shape, from `GlobalExceptionHandler`. Security allows the server's internal second pass to `/error`, so an error is not hidden behind a false 401. Whole-number fields refuse decimals. | Implemented 2026-12-24. [BUG-003](../../specs/bug-003-http-errors/spec.md) |
 
 ## Feature 001
 
