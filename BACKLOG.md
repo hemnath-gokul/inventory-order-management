@@ -82,12 +82,17 @@ Fixed on 2026-12-24. The measurements, the error contract and the tests are in t
 - [x] The message names the parameter, but does not repeat its value or show a Java class name.
 - [x] Real server errors still return 500. Valid requests are unchanged.
 
-### BUG-004: Stock numbers have no upper limit — Not started
+### BUG-004: Stock and order numbers have no upper limit — Not started
 
-Found while testing BUG-003. Receiving 2,147,483,647 pieces overflows the stock total and returns 500.
-Nothing is saved. A very large negative adjustment is refused, but with a misleading message.
+Found while testing BUG-003, on a disposable database. Nothing wrong is saved in these cases.
 
-AC: a quantity that cannot be stored returns 400 and names the limit. The owner chooses the limit.
+| Request | Now |
+|---|---|
+| Receive 2,147,483,647 pieces | 500, the stock total overflows |
+| Adjust stock by +2,147,483,647 | 409 "would result in negative stock", although it adds stock |
+| Order with a total above 9,999,999,999.99 | 500, the money column is too small |
+
+AC: a number that cannot be stored returns 400 and names the limit. The owner chooses the limit.
 
 ### Keep the cart after a forced login — Not started
 

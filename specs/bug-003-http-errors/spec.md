@@ -161,7 +161,7 @@ Measured on 2026-12-24 with the code from commit `3068302`.
 
 - Tomcat itself refuses a few malformed addresses, such as `/api/orders/%zz`, before the application sees them. The answer is a correct 400, but as a plain HTML page.
 - `page=abc` still falls back to the first page instead of an error. This was so before and is kept.
-- Receiving about two billion pieces at once still returns 500, because the stock total overflows. This is a missing business limit, so it is in the [backlog](../../BACKLOG.md) and not decided here.
+- Receiving about two billion pieces at once, or an order total above 9,999,999,999.99, still returns 500. These are missing business limits, so they are in the [backlog](../../BACKLOG.md) as BUG-004 and not decided here.
 
 ## Rollback
 
