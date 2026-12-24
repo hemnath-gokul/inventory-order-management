@@ -107,7 +107,7 @@ class ReportServiceTest {
 
     @Test
     void getSalesReport_rejectsInvalidDateRanges() {
-        LocalDate today = LocalDate.now();
+        LocalDate today = LocalDate.of(2026, 12, 23);
 
         assertThatThrownBy(() -> reportService.getSalesReport(today, today.minusDays(1), SalesGroupBy.DAY))
                 .isInstanceOf(BadRequestException.class)
@@ -120,7 +120,7 @@ class ReportServiceTest {
 
     @Test
     void exportSalesCsv_formatsHeaderAndRowsCleanly() {
-        when(reportRepository.getSalesReport(any(), any(), any()))
+        when(reportRepository.getSalesReport(any(), any(), any(), any()))
                 .thenReturn(List.of(new SalesReportRowResponse(
                         "2026-12-11",
                         2L,
@@ -135,5 +135,19 @@ class ReportServiceTest {
 
         assertThat(csv).contains("Period,Order Count,Revenue,Average Order Value,Cost,Profit");
         assertThat(csv).contains("2026-12-11,2,220.00,110.00,120.00,100.00");
+    }
+
+    @Test
+    void exportSalesCsv_keepsALossAsANegativeNumber() {
+        when(reportRepository.getSalesReport(any(), any(), any(), any()))
+                .thenReturn(List.of(new SalesReportRowResponse(
+                        "2026-12-11", 1L, new BigDecimal("50.00"), new BigDecimal("50.00"),
+                        new BigDecimal("80.00"), new BigDecimal("-30.00"))));
+
+        String csv = new String(
+                reportService.exportSalesCsv(LocalDate.of(2026, 12, 11), LocalDate.of(2026, 12, 11), SalesGroupBy.DAY),
+                StandardCharsets.UTF_8);
+
+        assertThat(csv).endsWith("2026-12-11,1,50.00,50.00,80.00,-30.00\n");
     }
 }

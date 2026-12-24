@@ -14,6 +14,7 @@ import com.inventory.entity.StockStatus;
 import com.inventory.exception.BadRequestException;
 import com.inventory.repository.ProductRepository;
 import com.inventory.repository.ReportRepository;
+import com.inventory.util.CsvText;
 import com.inventory.util.QueryUtils;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -80,7 +81,7 @@ public class ReportService {
     public List<SalesReportRowResponse> getSalesReport(LocalDate from, LocalDate to, SalesGroupBy groupBy) {
         DateRange range = validateAndResolveRange(from, to);
         SalesGroupBy resolvedGroup = groupBy != null ? groupBy : SalesGroupBy.DAY;
-        return reportRepository.getSalesReport(range.fromStart(), range.toExclusive(), resolvedGroup);
+        return reportRepository.getSalesReport(range.fromStart(), range.toExclusive(), resolvedGroup, businessClock.zone());
     }
 
     @Transactional(readOnly = true)
@@ -121,7 +122,7 @@ public class ReportService {
         List<SalesReportRowResponse> rows = getSalesReport(from, to, groupBy);
         StringBuilder sb = new StringBuilder("Period,Order Count,Revenue,Average Order Value,Cost,Profit\n");
         for (SalesReportRowResponse row : rows) {
-            sb.append(escapeCsv(row.period())).append(',')
+            sb.append(CsvText.field(row.period())).append(',')
                     .append(row.orderCount()).append(',')
                     .append(row.revenue()).append(',')
                     .append(row.averageOrderValue()).append(',')
@@ -140,9 +141,9 @@ public class ReportService {
                 "Product ID,SKU,Name,Category,Quantity,Cost Price,Unit Price,Total Cost Value,Total Retail Value\n");
         for (InventoryValuationResponse row : rows) {
             sb.append(row.productId()).append(',')
-                    .append(escapeCsv(row.sku())).append(',')
-                    .append(escapeCsv(row.name())).append(',')
-                    .append(escapeCsv(row.categoryName())).append(',')
+                    .append(CsvText.field(row.sku())).append(',')
+                    .append(CsvText.field(row.name())).append(',')
+                    .append(CsvText.field(row.categoryName())).append(',')
                     .append(row.quantity()).append(',')
                     .append(row.costPrice()).append(',')
                     .append(row.unitPrice()).append(',')
@@ -153,7 +154,7 @@ public class ReportService {
     }
 
     private DateRange validateAndResolveRange(LocalDate from, LocalDate to) {
-        LocalDate effectiveTo = to != null ? to : LocalDate.now();
+        LocalDate effectiveTo = to != null ? to : businessClock.today();
         LocalDate effectiveFrom = from != null ? from : effectiveTo.minusDays(DEFAULT_RANGE_DAYS);
 
         if (effectiveFrom.isAfter(effectiveTo)) {
@@ -162,7 +163,9 @@ public class ReportService {
         if (ChronoUnit.DAYS.between(effectiveFrom, effectiveTo) > MAX_DATE_RANGE_DAYS) {
             throw new BadRequestException("Date range must not exceed " + MAX_DATE_RANGE_DAYS + " days");
         }
-        return new DateRange(effectiveFrom.atStartOfDay(), effectiveTo.plusDays(1).atStartOfDay());
+        return new DateRange(
+                businessClock.startOfDayUtc(effectiveFrom),
+                businessClock.startOfDayUtc(effectiveTo.plusDays(1)));
     }
 
     private LowStockReportResponse toLowStockReport(Product product) {
@@ -197,18 +200,6 @@ public class ReportService {
                 unitPrice,
                 costPrice.multiply(qtyBd).setScale(2, RoundingMode.HALF_UP),
                 unitPrice.multiply(qtyBd).setScale(2, RoundingMode.HALF_UP));
-    }
-
-    private String escapeCsv(String value) {
-        if (value == null) {
-            return "";
-        }
-        boolean needsQuotes = value.contains(",") || value.contains("\"")
-                || value.contains("\n") || value.contains("\r");
-        if (!needsQuotes) {
-            return value;
-        }
-        return "\"" + value.replace("\"", "\"\"") + "\"";
     }
 
     private record DateRange(LocalDateTime fromStart, LocalDateTime toExclusive) {

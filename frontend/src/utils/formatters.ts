@@ -2,6 +2,16 @@
 export const CURRENCY_CODE = 'INR';
 const NUMBER_LOCALE = 'en-IN';
 
+/** The store's calendar. Must match the backend's BUSINESS_TIME_ZONE. */
+export const BUSINESS_TIME_ZONE = import.meta.env.VITE_BUSINESS_TIME_ZONE || 'Asia/Kolkata';
+
+const businessDateFormatter = new Intl.DateTimeFormat('en-US', {
+  timeZone: BUSINESS_TIME_ZONE,
+  year: 'numeric',
+  month: 'numeric',
+  day: 'numeric',
+});
+
 const currencyFormatter = new Intl.NumberFormat(NUMBER_LOCALE, {
   style: 'currency',
   currency: CURRENCY_CODE,
@@ -80,25 +90,21 @@ export function formatRoleLabel(role: string | undefined): string {
   return role.replace(/^ROLE_/, '');
 }
 
-export function formatLocalDateParam(date: Date): string {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const day = String(date.getDate()).padStart(2, '0');
-  return `${year}-${month}-${day}`;
-}
-
+/** A business date (YYYY-MM-DD) counted back from today at the store, wherever the visitor is. */
 export function daysAgoDateParam(days: number): string {
-  const d = new Date();
-  d.setDate(d.getDate() - days);
-  return formatLocalDateParam(d);
+  const parts = businessDateFormatter.formatToParts(new Date());
+  const part = (type: Intl.DateTimeFormatPartTypes) => Number(parts.find((p) => p.type === type)?.value);
+  // UTC is used only as a plain calendar here, so daylight saving cannot skip or repeat a day.
+  return new Date(Date.UTC(part('year'), part('month') - 1, part('day') - days)).toISOString().slice(0, 10);
 }
 
+/** Date filters carry no zone. The API reads them as business time. */
 export function toStartOfDayIso(dateStr: string): string | undefined {
   return dateStr ? `${dateStr}T00:00:00` : undefined;
 }
 
 export function toEndOfDayIso(dateStr: string): string | undefined {
-  return dateStr ? `${dateStr}T23:59:59` : undefined;
+  return dateStr ? `${dateStr}T23:59:59.999999` : undefined;
 }
 
 /** Formats a date-only value (YYYY-MM-DD) in local time, avoiding the UTC shift of `new Date('YYYY-MM-DD')`. */

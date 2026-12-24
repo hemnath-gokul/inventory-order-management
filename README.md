@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/hemnath-gokul/inventory-order-management/actions/workflows/ci.yml/badge.svg)](https://github.com/hemnath-gokul/inventory-order-management/actions/workflows/ci.yml)
 
-Full-stack inventory ledger, POS order fulfillment, low-stock alerting, and analytics platform built with **Java 21 / Spring Boot 3.4**, **MySQL 8 + Flyway**, and **React 18 + TypeScript + Material UI + Recharts**.
+Full-stack inventory ledger, POS order fulfillment, low-stock alerting, and analytics platform built with **Java 21 / Spring Boot 3.5**, **MySQL 8 + Flyway**, and **React 18 + TypeScript + Material UI + Recharts**.
 
 ---
 
@@ -67,7 +67,6 @@ flowchart LR
     Controller["REST Controllers (/api/**)"]
     Service["Transactional Services + JaCoCo Verified Logic"]
     Repo["Spring Data JPA / Hibernate (validate)"]
-    DB[("MySQL 8.0 + Flyway V1–V8")]
     DB[("MySQL 8.0 + Flyway V1–V10")]
 
     Browser --> Nginx
@@ -106,8 +105,8 @@ erDiagram
 
 | Layer | Technologies |
 | --- | --- |
-| **Backend** | Java 21, Spring Boot 3.4, Spring Security (JJWT 0.12), Spring Data JPA (Hibernate), Bean Validation, Lombok, Actuator, springdoc-openapi |
-| **Database** | MySQL 8.0, Flyway (`V1`–`V8` migrations, `ddl-auto=validate`) |
+| **Backend** | Java 21, Spring Boot 3.5, Spring Security (JJWT 0.13), Spring Data JPA (Hibernate), Bean Validation, Lombok, Actuator, springdoc-openapi |
+| **Database** | MySQL 8.0, Flyway (`V1`–`V10` migrations, `ddl-auto=validate`) |
 | **Frontend** | React 18, TypeScript, Vite, React Router, Axios, TanStack Query, Material UI v6, React Hook Form + Zod, Recharts |
 | **Testing & CI** | JUnit 5, Mockito, Testcontainers (MySQL 8), JaCoCo (`>= 70%` service coverage), Vitest + React Testing Library, GitHub Actions |
 | **Containers** | Multi-stage Dockerfiles (`eclipse-temurin:21-jre-alpine`, `nginx:1.27-alpine`), Docker Compose |
@@ -180,6 +179,8 @@ docker compose down
 | `CORS_ALLOWED_ORIGINS` | `http://localhost:3000,http://localhost:5173` | **Yes** | Comma-separated allowed browser origins (`*` disallowed). |
 | `SWAGGER_ENABLED` | `true` (`false` in `prod`) | No | Enables `/swagger-ui` and `/v3/api-docs`. |
 | `VITE_API_BASE_URL` | `http://localhost:8080` (`""` in Docker Nginx) | Yes (Vercel) | Frontend API base URL. |
+| `BUSINESS_TIME_ZONE` | `Asia/Kolkata` | No | Backend. Decides when a business day starts, for "today", reports, date filters and document numbers. Docker Compose does not pass it on. |
+| `VITE_BUSINESS_TIME_ZONE` | `Asia/Kolkata` | No | Frontend build. Must match `BUSINESS_TIME_ZONE`. |
 
 ---
 
@@ -224,12 +225,10 @@ All money is shown in Indian rupees with Indian digit grouping (for example `₹
 - **Single Stock Mutation Authority (`InventoryService`) & Deadlock Prevention:** Products expose no direct quantity mutation on `PUT /api/products/{id}`. Multi-item order creation and cancellation acquire pessimistic row locks (`SELECT ... FOR UPDATE`) in **ascending `productId` order** to prevent circular deadlocks under concurrency, backed by `@Version` optimistic locking.
 - **Immutable Financial Snapshots:** `order_items` persists `product_name_snapshot`, `sku_snapshot`, `unit_price`, and `cost_price_snapshot` at checkout time so future price edits never corrupt historical invoices or profit reports.
 - **Soft Deletes & Integrity Guards:** Deactivating categories or suppliers checks for active dependent products (`409 Conflict` if referenced) rather than cascading destructive deletes.
-- **Flyway Schema Ownership:** `spring.jpa.hibernate.ddl-auto=validate` guarantees Hibernate only validates entity mappings against versioned migrations (`V1`–`V8`).
+- **Flyway Schema Ownership:** `spring.jpa.hibernate.ddl-auto=validate` guarantees Hibernate only validates entity mappings against versioned migrations (`V1`–`V10`).
 - **Security & Observability Hardening:** Added `CorsProperties` origin allowlist validation, `LoginRateLimiter` (`5` failed attempts / `15m` lock returning `HTTP 429`), explicit HTTP security headers (`nosniff`, `DENY`, `Referrer-Policy`, `Permissions-Policy`), `QueryUtils.sanitizePageable` sort allowlists (blocking arbitrary `?sort=passwordHash` probing), `prod` dev-secret rejection, `SWAGGER_ENABLED=false` in `prod`, `X-Request-Id` correlation in SLF4J MDC + ECS structured prod logs, and Actuator restricted to `/actuator/health` & `/actuator/info`.
-- **Flyway Schema Ownership:** `spring.jpa.hibernate.ddl-auto=validate` guarantees Hibernate only validates entity mappings against versioned migrations (`V1`–`V7`).
 - **Lost-Update Protection (Sprint 1, ADR-001):** `PUT /api/products/{id}` and `POST /api/inventory/adjust` accept an optional `expectedVersion`. If the product changed after the client read it, the API returns `HTTP 409 Conflict` instead of silently overwriting the other change. The frontend sends the version it displayed.
 - **Idempotent Order Creation (Sprint 1, ADR-002):** `POST /api/orders` accepts an `Idempotency-Key` header. A retry with the same key and body returns the original order (`Idempotent-Replayed: true`) without removing stock again; the same key with a different body returns `HTTP 422`. A unique `(created_by, idempotency_key)` constraint keeps this correct even when duplicates arrive at the same moment.
-- **Phase 8 Security & Observability Review Fixes:** Added `CorsProperties` origin allowlist validation, `LoginRateLimiter` (`5` failed attempts / `15m` lock returning `HTTP 429`), explicit HTTP security headers (`nosniff`, `DENY`, `Referrer-Policy`, `Permissions-Policy`), `QueryUtils.sanitizePageable` sort allowlists (blocking arbitrary `?sort=passwordHash` probing), `prod` dev-secret rejection, `SWAGGER_ENABLED=false` in `prod`, `X-Request-Id` correlation in SLF4J MDC + ECS structured prod logs, and Actuator restricted to `/actuator/health` & `/actuator/info`.
 
 ---
 
@@ -260,7 +259,7 @@ The live demo runs the backend and MySQL on Railway and the frontend on Vercel. 
 ## Current Limitations
 
 - Single-store, single-currency design: amounts are in Indian rupees (INR) and business dates use the `Asia/Kolkata` time zone by default (`app.business-time-zone`).
-- Two fixed roles (`ADMIN`, `EMPLOYEE`); no fine-grained permissions or multi-tenant support.
+- Three fixed roles (`ADMIN`, `EMPLOYEE` and the read-only `DEMO`); no fine-grained permissions or multi-tenant support.
 - Authentication uses a single access token (24h default) with no refresh tokens or server-side revocation; the token is kept in `sessionStorage`.
 - No payment processing, tax calculation or email delivery of invoices.
 - The demo backend runs on a free/trial tier and may take 30–60 seconds to wake up.
@@ -275,6 +274,8 @@ The live demo runs the backend and MySQL on Railway and the frontend on Vercel. 
 - Barcode scanning for the POS order screen.
 - Email or webhook delivery of low-stock alerts.
 - Route-level code splitting to reduce the initial frontend bundle size.
+
+Planned features are specified before they are built. See [docs/sdd/ROADMAP.md](docs/sdd/ROADMAP.md).
 
 ---
 

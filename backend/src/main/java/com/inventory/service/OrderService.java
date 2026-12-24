@@ -1,5 +1,6 @@
 package com.inventory.service;
 
+import com.inventory.config.BusinessClock;
 import com.inventory.config.OrderProperties;
 import com.inventory.dto.CreateOrderRequest;
 import com.inventory.dto.OrderItemRequest;
@@ -33,8 +34,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
-import java.time.LocalDate;
-import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -64,6 +63,7 @@ public class OrderService {
     private final InventoryService inventoryService;
     private final OrderMapper orderMapper;
     private final OrderProperties orderProperties;
+    private final BusinessClock businessClock;
 
     @Transactional
     public OrderResponse createOrder(CreateOrderRequest request, String actingUserEmail) {
@@ -155,7 +155,7 @@ public class OrderService {
         Order savedOrder = orderRepository.save(order);
         String orderNumber = String.format(
                 "ORD-%s-%04d",
-                LocalDate.now().format(ORDER_DATE_FORMAT),
+                businessClock.today().format(ORDER_DATE_FORMAT),
                 savedOrder.getId());
         savedOrder.setOrderNumber(orderNumber);
         savedOrder = orderRepository.saveAndFlush(savedOrder);
@@ -203,8 +203,8 @@ public class OrderService {
     public PageResponse<OrderSummaryResponse> listOrders(
             OrderStatus status,
             Long customerId,
-            LocalDateTime dateFrom,
-            LocalDateTime dateTo,
+            String dateFrom,
+            String dateTo,
             String search,
             String callerEmail,
             boolean isAdmin,
@@ -215,8 +215,8 @@ public class OrderService {
                 .searchOrders(
                         status,
                         customerId,
-                        dateFrom,
-                        dateTo,
+                        businessClock.parseFilterToUtc(dateFrom),
+                        businessClock.parseFilterToUtc(dateTo),
                         QueryUtils.trimToNull(search),
                         createdByFilter,
                         safePageable)

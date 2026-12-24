@@ -1,0 +1,59 @@
+# Verification record
+
+| Check | Baseline (`a137d0c`) | After stabilization | After 001 |
+|---|---|---|---|
+| Maven clean verify, UTC like CI | **Pass**: 106 of 106 | **Pass**: 162 of 162 | Not run |
+| Maven clean verify, Asia/Kolkata | **Fail**: 105 of 106 (B1) | **Pass**: 162 of 162 | Not run |
+| JaCoCo service lines, gate 70% | **89.15%** (937 of 1051) | **89.39%** (944 of 1056) | Not run |
+| Flyway on an empty MySQL 8.0 | **Pass**: V1 to V10 | **Pass**: V1 to V10, no new migration | Not run |
+| Frontend lint and TypeScript | **Pass** | **Pass** | Not run |
+| Frontend tests | **Unreliable**: 76 of 77, then 77 of 77 twice (B2) | **Pass**: 83 of 83, see repeats below | Not run |
+| Frontend build | **Pass**: 1,427.52 kB, 420.56 kB gzip | **Pass**: 1,432.61 kB, 422.61 kB gzip | Not run |
+| Docker frontend build stage | Not run | **Pass** (`node:20-alpine`) | Not run |
+| npm audit | 9 findings, 3 critical | 1 finding, high (`zod`) | Not run |
+| Concurrent checkout | **Pass**, automated tests | **Pass**, automated tests | Not run |
+| Browser session lifecycle | Feature does not exist | Feature does not exist | Not run |
+| Migration rollback | Not run | Not needed, no migration | Not run |
+
+Both rounds ran on 2026-12-23. The second was repeated on 2026-12-24 with the same results before committing. Setup: Windows 11, Java 21, Docker 29.10.1, disposable Testcontainers MySQL. Integration tests run through Surefire as part of `clean verify`. There is no Failsafe plugin.
+
+## Frontend repeats
+
+| Run | Result |
+|---|---|
+| Final code, full suite, 8 fresh Node 20.20 containers with 4 CPUs each, like CI | 17 of 17 runs passed, including all 8 first runs. 3 more passed on 2026-12-24 |
+| Final code, full suite, local Node 24.14 | 3 of 3 passed |
+| Computer set to Asia/Kolkata, America/Los_Angeles and UTC | Passed in each |
+| `ReorderSuggestionsPage` alone, Node 20 | 20 of 20 passed |
+| `ReorderSuggestionsPage`, 32 runs on an overloaded machine | The race appeared 4 times in the old test and 0 times in the fixed one. Both also had plain time-outs from the overload |
+
+## Commits checked on their own
+
+| Commit | Check | Result |
+|---|---|---|
+| Business-day fix | Maven clean verify, Asia/Kolkata | 140 of 140 passed. The other 22 tests arrive with the CSV fix |
+| Reorder test fix, with the old tools | Lint, types, build, full suite twice on 3 fresh Node 20 installs | All passed, 83 of 83 each time |
+
+An earlier version of the second commit kept the old 5-second test limit. Three form tests timed out on its first run while the backend suite was also running, so the raised limits moved into that commit.
+
+## Problems and root causes
+
+**B1. `ReportIntegrationTest` failed in Indian time. Fixed.** JPA filled in "created at" using the computer's time zone. `main()` hides that by switching to UTC, but tests do not run `main()`. After 18:30 in India, a new order looked like tomorrow's. JPA now asks for UTC directly. The test also uses a fixed business date, so it cannot fail around midnight. UTC was **not** forced on the test run.
+
+**B2. `ReorderSuggestionsPage` had a race. Fixed.** The page draws the rows, then selects them in a later step. The test read the total in between. It now waits for the total.
+
+**B3. `DashboardPage` gave up too early. Fixed.** Found while testing the upgraded tools: it failed on 3 of 4 fresh installs, because the test library stops looking after 1 second. The ceiling is now 5 seconds. No fixed delay was added.
+
+## Proof that the new tests catch the bugs
+
+Before the fix, all 12 boundary tests in `BusinessDayIntegrationTest` failed in Asia/Kolkata, and the CSV safety test failed in both time zones. A 13th boundary test, for daylight saving, was written with the fix.
+
+## Running the backend tests in another time zone
+
+```powershell
+$env:JAVA_TOOL_OPTIONS = "-Duser.timezone=UTC"; .\mvnw clean verify; Remove-Item Env:JAVA_TOOL_OPTIONS
+```
+
+When starting two runs side by side, leave about 20 seconds between them. Started together, one failed to find Docker.
+
+Append command, commit, date, result and sanitized evidence per run. Record skipped checks separately.

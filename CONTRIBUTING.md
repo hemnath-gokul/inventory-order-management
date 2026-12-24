@@ -17,8 +17,17 @@ Thanks for your interest in improving StockLedger. This guide covers the convent
 8. **Secrets & logging:** Never commit or hardcode secrets, credentials or keys, and never log passwords or JWTs.
 9. **Testing:** Cover business rules and endpoints with tests. `./mvnw clean verify` (backend) and `npm run lint && npm test -- --run && npm run build` (frontend) must pass before opening a pull request.
 
+## Planned Features (Spec-Driven Development)
+Larger features are written down before they are coded:
+1. Pick an item from [docs/sdd/ROADMAP.md](docs/sdd/ROADMAP.md).
+2. Write or review its folder in `specs/<number>-<name>/`: `spec.md` (what), `plan.md` (how), `tasks.md` (steps).
+3. Build it one task at a time, tests first, on a branch with the same name, such as `001-refresh-tokens`.
+4. Record accepted design decisions in [ARCHITECTURE_DECISIONS.md](ARCHITECTURE_DECISIONS.md).
+
+Small fixes do not need a spec. The project rules are in [.specify/memory/constitution.md](.specify/memory/constitution.md).
+
 ## Commits & Pull Requests
 - Use [Conventional Commits](https://www.conventionalcommits.org/): `feat(scope): ...`, `fix(scope): ...`, `docs: ...`, `test: ...`, `chore: ...`.
 - Keep commits small and focused on one change.
-- Branch names: `feature/<topic>`, `fix/<topic>`, `chore/<topic>`, `docs/<topic>`.
+- Branch names: `feature/<topic>`, `fix/<topic>`, `chore/<topic>`, `docs/<topic>`, or the spec folder name for a planned feature.
 - Fill in the pull request template and make sure CI is green before requesting review.

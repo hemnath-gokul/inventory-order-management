@@ -1,5 +1,6 @@
 package com.inventory.service;
 
+import com.inventory.config.BusinessClock;
 import com.inventory.dto.StockMovementResponse;
 import com.inventory.entity.Category;
 import com.inventory.entity.MovementType;
@@ -56,7 +57,8 @@ class InventoryServiceTest {
         NotificationService notificationService =
                 new NotificationService(notificationRepository, productRepository, mapper);
         inventoryService = new InventoryService(
-                productRepository, stockMovementRepository, userRepository, notificationService, mapper);
+                productRepository, stockMovementRepository, userRepository, notificationService, mapper,
+                new BusinessClock("Asia/Kolkata"));
 
         Category category = Category.builder().id(1L).name("Electronics").active(true).build();
         product = Product.builder()

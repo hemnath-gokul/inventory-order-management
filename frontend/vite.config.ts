@@ -12,5 +12,7 @@ export default defineConfig({
     environment: 'jsdom',
     setupFiles: './src/test/setup.ts',
     css: true,
+    // A ceiling for slow machines, not a delay. The slowest form tests need up to 4 seconds on 4 CPUs.
+    testTimeout: 15_000,
   },
 });
