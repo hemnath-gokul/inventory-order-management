@@ -19,6 +19,11 @@ export const productsApi = {
     return data;
   },
 
+  async get(id: number): Promise<ProductResponse> {
+    const { data } = await axiosClient.get<ProductResponse>(`/api/products/${id}`);
+    return data;
+  },
+
   async create(payload: CreateProductRequest): Promise<ProductResponse> {
     const { data } = await axiosClient.post<ProductResponse>('/api/products', payload);
     return data;

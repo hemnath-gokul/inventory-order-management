@@ -44,6 +44,8 @@ import { newIdempotencyKey } from '../utils/idempotency';
 import { MONO_FONT_FAMILY } from '../utils/theme';
 
 const ESTIMATED_TAX_RATE = 0.1;
+/** A big cart must not flood the small server with requests. */
+const LOOKUPS_AT_ONCE = 5;
 
 interface CartItem {
   productId: number;
@@ -51,6 +53,8 @@ interface CartItem {
   name: string;
   unitPrice: number;
   maxStock: number;
+  /** False when the product was taken out of the catalog while it was in the cart. */
+  active: boolean;
   /** Exactly what stands in the field. It may be empty or wrong while someone is typing. */
   typedQuantity: string;
   /** Browsers give '' for text they cannot read, such as "2e". That is not the same as empty. */
@@ -60,6 +64,7 @@ interface CartItem {
 /** What is wrong with the typed quantity, or null when it can be ordered. */
 function quantityError(item: CartItem): string | null {
   const quantity = Number(item.typedQuantity);
+  if (!item.active) return 'No longer for sale';
   if (item.unreadable) return 'Enter a whole number';
   if (item.typedQuantity.trim() === '') return 'Enter a quantity';
   if (!Number.isInteger(quantity)) return 'Enter a whole number';
@@ -134,15 +139,36 @@ export function NewOrderPage() {
 
   // One key per order attempt. Retrying the same cart (double click, timeout, network error) reuses
   // the key so the server returns the first order; changing the cart starts a new attempt.
-  const pendingAttemptRef = useRef<{ key: string; payload: string } | null>(null);
+  const pendingAttemptRef = useRef<{ key: string; payload: string; mayExist: boolean } | null>(null);
   // Known at once, while the button is only disabled with the next drawing. A double click is faster.
   const submittingRef = useRef(false);
+  const submissionsRef = useRef(0);
 
-  /** Someone else may have bought the stock. The limits change, the typed quantities do not. */
-  const refreshCartLimits = async () => {
-    const { data } = await productsQuery.refetch();
-    const stock = new Map(data?.content.map((product) => [product.id, product.quantity]));
-    setCart((prev) => prev.map((item) => ({ ...item, maxStock: stock.get(item.productId) ?? item.maxStock })));
+  /**
+   * Someone else may have bought the stock. The limits change, the typed quantities do not.
+   * The shown page is loaded again anyway. Only products that are not on it need a request of their own.
+   */
+  const refreshCartLimits = async (productIds: number[]) => {
+    const submission = submissionsRef.current;
+    const shown = await productsQuery.refetch();
+    const latest = new Map((shown.isError ? [] : (shown.data?.content ?? [])).map((product) => [product.id, product]));
+    const hidden = productIds.filter((id) => !latest.has(id));
+    for (let i = 0; i < hidden.length; i += LOOKUPS_AT_ONCE) {
+      const answers = await Promise.allSettled(hidden.slice(i, i + LOOKUPS_AT_ONCE).map((id) => productsApi.get(id)));
+      for (const answer of answers) {
+        if (answer.status === 'fulfilled') latest.set(answer.value.id, answer.value);
+      }
+    }
+    // A newer order may have taken this stock itself. Its lower limit would block the repeat of that order.
+    if (submission !== submissionsRef.current) {
+      return;
+    }
+    setCart((prev) =>
+      prev.map((item) => {
+        const product = latest.get(item.productId);
+        return product ? { ...item, active: product.active, maxStock: product.active ? product.quantity : 0 } : item;
+      }),
+    );
   };
 
   const createOrderMutation = useMutation({
@@ -159,12 +185,19 @@ export function NewOrderPage() {
       showSuccess(`Order ${createdOrder.orderNumber} created`);
       navigate(`/orders/${createdOrder.id}`);
     },
-    onError: (err) => {
+    onError: (err, { payload }) => {
       const msg = extractErrorMessage(err, 'Unable to place order');
       setSubmitError(msg);
-      // Only a clear refusal. After a lost answer the order may exist, and lower stock would block its repeat.
-      if (isAxiosError(err) && err.response?.status === 409) {
-        void refreshCartLimits();
+      // 409 is too little stock, 400 a product that is no longer sold.
+      const refused = isAxiosError(err) && [400, 409].includes(err.response?.status ?? 0);
+      const attempt = pendingAttemptRef.current;
+      if (!refused && attempt) {
+        attempt.mayExist = true;
+      }
+      // After a lost answer the order may exist, and lower stock would block its repeat. This also holds when
+      // the repeat is refused: it can overtake the first request, which then takes the stock.
+      if (refused && !attempt?.mayExist) {
+        void refreshCartLimits(payload.items.map((item) => item.productId));
       }
       showError(msg);
     },
@@ -190,7 +223,7 @@ export function NewOrderPage() {
       const existing = prev.find((item) => item.productId === product.id);
       if (existing) {
         return prev.map((item) =>
-          item.productId === product.id ? stepQuantity({ ...item, maxStock: product.quantity }, 1) : item,
+          item.productId === product.id ? stepQuantity({ ...item, active: true, maxStock: product.quantity }, 1) : item,
         );
       }
       return [
@@ -201,6 +234,7 @@ export function NewOrderPage() {
           name: product.name,
           unitPrice: product.unitPrice,
           maxStock: product.quantity,
+          active: true,
           typedQuantity: '1',
           unreadable: false,
         },
@@ -252,9 +286,10 @@ export function NewOrderPage() {
     };
     const payloadJson = JSON.stringify(payload);
     if (pendingAttemptRef.current?.payload !== payloadJson) {
-      pendingAttemptRef.current = { key: newIdempotencyKey(), payload: payloadJson };
+      pendingAttemptRef.current = { key: newIdempotencyKey(), payload: payloadJson, mayExist: false };
     }
     submittingRef.current = true;
+    submissionsRef.current += 1;
     createOrderMutation.mutate({ payload, idempotencyKey: pendingAttemptRef.current.key });
   };
 
