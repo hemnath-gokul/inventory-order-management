@@ -83,6 +83,7 @@ Checked on 2026-12-24. The comparison of the old and new release is in the [spec
 | Maven clean verify, UTC and Asia/Kolkata | 253 of 253 | **Pass**: 264 of 264 in both |
 | JaCoCo service, error handling and all lines | 89.93%, 97.74%, 91.67% | The same |
 | Frontend tests, lint, types, build, `npm audit` | 163 of 163, 0 findings | The same |
+| Together with BUG-005, on the merged `main` (`a7f27d0`) | Not applicable | **Pass**: 264 backend and 215 frontend tests, the same coverage |
 | OSV findings in the Java libraries | 35 | 14, none in the updated libraries |
 | Production image with 500 MB: start, load, database stop, sleep and wake | Pass | **Pass**, the same memory |
 
