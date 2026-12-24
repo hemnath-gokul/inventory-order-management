@@ -52,38 +52,43 @@ import { formatDateTime, toEndOfDayIso, toStartOfDayIso } from '../utils/formatt
 import { MONO_FONT_FAMILY } from '../utils/theme';
 
 const receiveSchema = z.object({
-  quantity: z.coerce.number().int().min(1, 'Quantity must be at least 1'),
+  quantity: z.coerce.number().int('Enter a whole number').min(1, 'Quantity must be at least 1'),
   reason: z.string().trim().max(255, 'Max 255 characters').optional().or(z.literal('')),
 });
 
-type ReceiveFormValues = z.infer<typeof receiveSchema>;
+// A number field holds text while it is being edited. The schema turns it into a number.
+type ReceiveFormInput = z.input<typeof receiveSchema>;
+type ReceiveFormValues = z.output<typeof receiveSchema>;
 
 const adjustSchema = z
   .object({
     mode: z.enum(['target', 'delta']),
-    newQuantity: z.union([z.coerce.number().int().min(0, 'Must be >= 0'), z.literal('')]).optional(),
-    delta: z.union([z.coerce.number().int(), z.literal('')]).optional(),
+    newQuantity: z
+      .union([z.coerce.number().int('Enter a whole number').min(0, 'Must be >= 0'), z.literal('')])
+      .optional(),
+    delta: z.union([z.coerce.number().int('Enter a whole number'), z.literal('')]).optional(),
     reason: z.string().trim().min(1, 'Reason is required for adjustments').max(255, 'Max 255 characters'),
   })
   .superRefine((values, ctx) => {
     if (values.mode === 'target') {
       if (values.newQuantity === '' || values.newQuantity === undefined) {
         ctx.addIssue({
-          code: z.ZodIssueCode.custom,
+          code: 'custom',
           path: ['newQuantity'],
           message: 'Enter target stock quantity',
         });
       }
     } else if (values.delta === '' || values.delta === undefined || Number(values.delta) === 0) {
       ctx.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: 'custom',
         path: ['delta'],
         message: 'Enter a non-zero signed delta (e.g. -2 or +5)',
       });
     }
   });
 
-type AdjustFormValues = z.infer<typeof adjustSchema>;
+type AdjustFormInput = z.input<typeof adjustSchema>;
+type AdjustFormValues = z.output<typeof adjustSchema>;
 
 function renderStatusChip(status: StockStatus) {
   if (status === 'OUT_OF_STOCK') {
@@ -169,12 +174,12 @@ export function InventoryPage() {
     enabled: Boolean(historyTarget),
   });
 
-  const receiveForm = useForm<ReceiveFormValues>({
+  const receiveForm = useForm<ReceiveFormInput, unknown, ReceiveFormValues>({
     resolver: zodResolver(receiveSchema),
     defaultValues: { quantity: 10, reason: '' },
   });
 
-  const adjustForm = useForm<AdjustFormValues>({
+  const adjustForm = useForm<AdjustFormInput, unknown, AdjustFormValues>({
     resolver: zodResolver(adjustSchema),
     defaultValues: { mode: 'target', newQuantity: 0, delta: 0, reason: '' },
   });

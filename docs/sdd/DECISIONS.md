@@ -12,7 +12,7 @@ Planning decisions and their status. When a decision is built, add it to [ARCHIT
 | SDD-04 | Use GitHub Spec Kit 1.5.1 for templates and `/speckit-*` commands. | Installed. Accepted 2026-12-24 |
 | SDD-05 | `BusinessClock` is the only source of "today". Storage stays UTC. A date filter without a zone means business time. | Implemented 2026-12-23. [BUG-001](../../specs/bug-001-business-day/spec.md) |
 | SDD-06 | Text in CSV exports is made formula-safe with a leading apostrophe. | Implemented 2026-12-23. [BUG-002](../../specs/bug-002-csv-formula-safety/spec.md) |
-| SDD-07 | Upgrade Vite, Vitest and jsdom by major version. Defer `zod` 4. | Implemented 2026-12-23. [DEPENDENCIES.md](DEPENDENCIES.md) |
+| SDD-07 | Upgrade Vite, Vitest and jsdom by major version. Defer `zod` 4. | Implemented 2026-12-23. The `zod` part was replaced on 2026-12-24 by the upgrade in [DEPS-001](../../specs/deps-001-zod-4/spec.md) |
 | SDD-08 | One Compose project, `stockledger`, for every copy of the repository. Images carry their commit, and scripts rebuild outdated ones. | Implemented 2026-12-24. [INFRA-001](../../specs/infra-001-docker-environment/spec.md) |
 | SDD-09 | Client mistakes get a 4xx in the existing `ErrorResponse` shape, from `GlobalExceptionHandler`. Security allows the server's internal second pass to `/error`, so an error is not hidden behind a false 401. Whole-number fields refuse decimals. | Implemented 2026-12-24. [BUG-003](../../specs/bug-003-http-errors/spec.md) |
 

@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { productsApi } from '../api/productsApi';
@@ -118,5 +118,37 @@ describe('NewPurchaseOrderPage', () => {
 
     expect(await screen.findByText('Product already added on another line')).toBeInTheDocument();
     expect(purchaseOrdersApi.create).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['Quantity for line 1', '', 'Required'],
+    ['Quantity for line 1', '0', 'Whole number ≥ 1'],
+    ['Quantity for line 1', '-4', 'Whole number ≥ 1'],
+    ['Quantity for line 1', '1.5', 'Whole number ≥ 1'],
+    ['Unit cost for line 1', '', 'Required'],
+    ['Unit cost for line 1', '-1', 'Amount ≥ 0, max 2 decimals'],
+    ['Unit cost for line 1', '1.234', 'Amount ≥ 0, max 2 decimals'],
+  ])('refuses %s "%s"', async (label, value, message) => {
+    renderNew({
+      supplierId: 3,
+      items: [{ productId: 10, sku: 'CAB-010', name: 'HDMI Cable', quantityOrdered: 9, unitCost: 2.5 }],
+    });
+    const field = await screen.findByRole('spinbutton', { name: label });
+
+    fireEvent.change(field, { target: { value } });
+    fireEvent.click(screen.getByRole('button', { name: 'Create Draft' }));
+
+    expect(await screen.findByText(message)).toBeInTheDocument();
+    expect(field).toBeInvalid();
+    expect(purchaseOrdersApi.create).not.toHaveBeenCalled();
+  });
+
+  it('refuses notes that are too long', async () => {
+    renderNew();
+
+    fireEvent.change(await screen.findByLabelText(/Notes/), { target: { value: 'x'.repeat(501) } });
+    fireEvent.click(screen.getByRole('button', { name: 'Create Draft' }));
+
+    expect(await screen.findByText('Max 500 characters')).toBeInTheDocument();
   });
 });

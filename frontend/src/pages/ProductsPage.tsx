@@ -52,11 +52,13 @@ const productFormSchema = z.object({
   supplierId: z.union([z.coerce.number().int().positive(), z.literal('')]).optional(),
   unitPrice: z.coerce.number().min(0, 'Unit price must be >= 0'),
   costPrice: z.union([z.coerce.number().min(0, 'Cost price must be >= 0'), z.literal('')]).optional(),
-  quantity: z.coerce.number().int().min(0, 'Quantity must be >= 0').optional(),
-  reorderLevel: z.coerce.number().int().min(0, 'Reorder level must be >= 0'),
+  quantity: z.coerce.number().int('Enter a whole number').min(0, 'Quantity must be >= 0').optional(),
+  reorderLevel: z.coerce.number().int('Enter a whole number').min(0, 'Reorder level must be >= 0'),
 });
 
-type ProductFormValues = z.infer<typeof productFormSchema>;
+// A number field holds text while it is being edited. The schema turns it into a number.
+type ProductFormInput = z.input<typeof productFormSchema>;
+type ProductFormValues = z.output<typeof productFormSchema>;
 
 export function ProductsPage() {
   const { hasRole } = useAuth();
@@ -125,7 +127,7 @@ export function ProductsPage() {
     queryFn: () => suppliersApi.list({ page: 0, size: 100, sort: 'name,asc', active: true }),
   });
 
-  const form = useForm<ProductFormValues>({
+  const form = useForm<ProductFormInput, unknown, ProductFormValues>({
     resolver: zodResolver(productFormSchema),
     defaultValues: {
       sku: '',
