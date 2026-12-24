@@ -111,8 +111,8 @@ public class OrderService {
                     : BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
             BigDecimal lineTotal = StorageLimits.requireStorableAmount(
                     unitPrice.multiply(BigDecimal.valueOf(itemReq.quantity())).setScale(2, RoundingMode.HALF_UP),
-                    "items[" + request.items().indexOf(itemReq) + "].quantity",
-                    "Line total of product '" + product.getSku() + "'");
+                    () -> "items[" + request.items().indexOf(itemReq) + "].quantity",
+                    () -> "Line total of product '" + product.getSku() + "'");
             subtotal = subtotal.add(lineTotal);
 
             orderItems.add(OrderItem.builder()

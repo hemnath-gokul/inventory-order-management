@@ -196,7 +196,7 @@ public class PurchaseOrderService {
             PurchaseOrderItem poItem = poItemsByProductId.get(itemReq.productId());
             Product product = poItem.getProduct();
             StorageLimits.requireStorableStock((long) product.getQuantity() + itemReq.quantity(),
-                    "items[" + request.items().indexOf(itemReq) + "].quantity", product.getSku());
+                    () -> "items[" + request.items().indexOf(itemReq) + "].quantity", product.getSku());
             poItem.setQuantityReceived(poItem.getQuantityReceived() + itemReq.quantity());
 
             inventoryService.receiveStock(

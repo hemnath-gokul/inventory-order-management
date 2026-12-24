@@ -295,6 +295,30 @@ class NumericLimitsIntegrationTest extends AbstractMySqlIntegrationTest {
         refusedWithoutChange(() -> order("", high, 2, low, 1), "items[0].quantity", MAX_MONEY);
     }
 
+    /** The request is not sorted by product number, but the server works in that order. */
+    @ParameterizedTest
+    @ValueSource(ints = {0, 1, 2})
+    void unsortedRequest_isRefusedAtTheRightPlaceAndChangesNothing(int wrong) throws Exception {
+        Long first = product("1.00", 9);
+        Long second = product("1.00", 9);
+        Long third = product("1.00", 9);
+        Long[] sent = {second, third, first};
+        String place = "items[" + wrong + "].quantity";
+
+        jdbc.update("UPDATE products SET unit_price = ? WHERE id = ?", new BigDecimal(MAX_MONEY), sent[wrong]);
+        refusedWithoutChange(() -> order("", second, 2, third, 2, first, 2), place, MAX_MONEY);
+
+        String ordered = "{\"productId\":%d,\"quantityOrdered\":5,\"unitCost\":1}";
+        Integer id = read(post("/api/purchase-orders", "{\"supplierId\":%d,\"items\":[%s,%s,%s]}".formatted(supplierId,
+                ordered.formatted(first), ordered.formatted(second), ordered.formatted(third)))
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString(), "$.id");
+        patch("/api/purchase-orders/" + id + "/order").andExpect(status().isOk());
+        jdbc.update("UPDATE products SET quantity = ? WHERE id = ?", MAX_VALUE, sent[wrong]);
+        String received = "{\"productId\":%d,\"quantity\":2}";
+        refusedWithoutChange(() -> post("/api/purchase-orders/" + id + "/receive", "{\"items\":[%s,%s,%s]}".formatted(
+                received.formatted(second), received.formatted(third), received.formatted(first))), place, "2147483647");
+    }
+
     @Test
     void order_forMoreThanTheStock_isStillAConflict() throws Exception {
         Long id = product(MAX_MONEY, 1);

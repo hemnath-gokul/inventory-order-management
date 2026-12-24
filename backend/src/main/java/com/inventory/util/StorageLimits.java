@@ -2,6 +2,7 @@ package com.inventory.util;
 
 import com.inventory.exception.BadRequestException;
 import java.math.BigDecimal;
+import java.util.function.Supplier;
 
 /** The largest values the database columns can hold. These are technical limits, not business rules. */
 public final class StorageLimits {
@@ -19,16 +20,26 @@ public final class StorageLimits {
 
     /** Every request value can be small enough while their product or sum is not. */
     public static BigDecimal requireStorableAmount(BigDecimal amount, String field, String name) {
+        return requireStorableAmount(amount, () -> field, () -> name);
+    }
+
+    /** For a line of a long request: its place is only looked up when the line is refused, so once at most. */
+    public static BigDecimal requireStorableAmount(BigDecimal amount, Supplier<String> field, Supplier<String> name) {
         if (amount.compareTo(MAX_AMOUNT_VALUE) > 0) {
-            throw new BadRequestException(field, name + " must not be more than " + MAX_AMOUNT);
+            throw new BadRequestException(field.get(), name.get() + " must not be more than " + MAX_AMOUNT);
         }
         return amount;
     }
 
     /** Takes a {@code long}, because an {@code int} sum has already overflowed when it arrives here. */
     public static int requireStorableStock(long quantity, String field, String sku) {
+        return requireStorableStock(quantity, () -> field, sku);
+    }
+
+    /** For a line of a long request, see {@link #requireStorableAmount(BigDecimal, Supplier, Supplier)}. */
+    public static int requireStorableStock(long quantity, Supplier<String> field, String sku) {
         if (quantity > MAX_QUANTITY) {
-            throw new BadRequestException(field, "Stock of product '" + sku + "' must not be more than " + MAX_QUANTITY);
+            throw new BadRequestException(field.get(), "Stock of product '" + sku + "' must not be more than " + MAX_QUANTITY);
         }
         return Math.toIntExact(quantity);
     }
