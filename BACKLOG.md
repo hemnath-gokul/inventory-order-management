@@ -102,12 +102,14 @@ for a different user, clear it on logout, and check prices and stock again befor
 
 > As a stock keeper, I want an empty field to be refused, so that I do not wipe a stock count by accident.
 
-Confirmed in a browser on 2026-12-24, in the version before and after the Zod upgrade.
+The first two were confirmed in a browser on 2026-12-24, before and after the Zod upgrade. The others were confirmed with a form test.
 
 | Form | Empty field | Now | Expected |
 |---|---|---|---|
 | Adjust stock | New target quantity | The stock is set to 0 | "Enter target stock quantity", and nothing is sent |
 | Product | Cost Price | Saved as 0 | Saved as "not known" |
+| Product | Unit Price | Saved as 0, so the product is free | "Enter a price", and nothing is sent |
+| Product | Reorder Level | Saved as 0, so the low-stock warning comes only at 0 | Refused with a message |
 
 Cause: the form turns empty text into the number 0 before it checks for an empty field.
 
