@@ -4,7 +4,8 @@
 **Phase 6, reliability:** complete and live on 2026-12-24, backend and web app. See [Phase 6 live](#2026-12-24-phase-6-live). Phase 7 is not started.
 **BUG-004, numbers and dates that cannot be stored:** done on 2026-12-25, merged with [pull request 45](https://github.com/hemnath-gokul/inventory-order-management/pull/45). See the [specification](../../specs/bug-004-limits/spec.md). The server part still needs a manual Railway release. Old and new versions work together.
 **Feature 001:** specification approved, no feature code written. It starts at task T003, see [tasks.md](../../specs/001-refresh-tokens/tasks.md).
-**Baseline:** 264 backend tests and 215 frontend tests. See [TESTING.md](TESTING.md).
+**Baseline:** 365 backend tests and 263 frontend tests on `227df0e`. See [TESTING.md](TESTING.md).
+**Next:** see the order of work in the [roadmap](ROADMAP.md).
 
 Append after each session: date, branch, HEAD, completed IDs, changed files, checks and evidence, blockers, next task. Never store token samples. Finished sprints are summarized in [DEVELOPMENT_PROGRESS.md](../../DEVELOPMENT_PROGRESS.md).
 
@@ -174,3 +175,11 @@ The deployment work is complete. These operational tasks are deferred. They need
 - **Found:** BUG-007, a repeated order can get a wrong refusal. In the [backlog](../../BACKLOG.md).
 - **Not changed:** server, database, CI, Docker files, live settings, live data.
 - **Live:** Vercel publishes the web app at once. Railway needs no new version.
+
+## 2026-12-25: review corrections, DSA and redesign planning
+
+- **Merged:** pull request 44 (`39156dc`), then 45 (`227df0e`). Both after an independent review with two findings, which were confirmed and corrected first.
+- **Checks on `227df0e`:** the same files as the tested combination. 365 backend tests in UTC and in Asia/Kolkata, 263 frontend tests, both Vercel deployments, the live demo read only.
+- **Not released:** the server part of BUG-004. Railway is unchanged.
+- **Planned, nothing built:** [DSA audit](DSA_AUDIT.md), [DSA roadmap](DSA_ROADMAP.md), [UI-001](../../specs/ui-001-console-redesign/spec.md) for Phase 8.
+- **Open for the owner:** the order of work in the [roadmap](ROADMAP.md), and decisions U1 to U4.

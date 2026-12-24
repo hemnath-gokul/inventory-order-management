@@ -15,15 +15,26 @@ Planned features. Finished sprints and small follow-ups (US-204 to US-206) stay 
 |009|P2|Transfer stock atomically between warehouses. Preserve total units on failure.|Row locks in product order|Locations. Stock is one number on `products`|Location model and locking plan. Largest change here|
 |010|P2|Scan a barcode into POS. Unknown codes leave the cart unchanged.|Unique SKU|Barcode field and scan input|Decide if the SKU is the barcode|
 |011|P2|Benchmark a reproducible local workload. Report p95, errors and dataset size.|Sample data loader|Load script|Disposable database|
-|012|P2|Split heavy routes. Compare initial JS bytes and verify direct links.|Nothing. One bundle of 1,432.61 kB|Everything|None. Baseline is recorded|
+|012|P2|Split heavy routes. Compare initial JS bytes and verify direct links.|Nothing. One bundle of 1,478 kB|Everything|None. Baseline is recorded. Step T2 of UI-001|
+|UI-001|P1|A clearer console, also on a phone. Place an order without scrolling at 1366 × 768.|Shared header, table and states|Everything|Owner decisions U1 to U4, see the [specification](../../specs/ui-001-console-redesign/spec.md)|
+|DSA-01 to DSA-08|P1 to P3|Costs that grow with the data. See the [DSA roadmap](DSA_ROADMAP.md).|Audit and measurements|Everything|Each has its own start signal|
 
-## Suggested order
+## Order of work
 
-1. Done on this branch: unreliable tests (P3), business days (P4) and CSV safety (P5).
-2. 001. Its decisions are made.
-3. 003 for a visible interview demo. Its data is ready.
-4. 007, now only XLSX.
-5. 002, limited to roles and prices.
-6. 012 is independent and can fill any gap.
+Updated on 25 December 2026. A phase starts only after the owner approves it.
+
+| Step | Content | Why here | Status |
+|---|---|---|---|
+| Phases 1 to 6 | Baseline, deployment, reliability | | Done and live |
+| Maintenance | BUG-004 and BUG-006 | | Merged. The web app is live, the server part of BUG-004 waits for a manual Railway release |
+| Before Phase 7 | Railway release of BUG-004 | Small and tested. Never mix it with a major upgrade | Needs approval |
+| Before Phase 7 | DEPS-003, Spring Boot 4.2 | Free fixes for 3.5 ended. New security code should not be written twice | Trial passed. Needs approval |
+| Before Phase 7 | BUG-007, a repeated order gets a wrong refusal | Phase 7 also repeats orders after a renewal | Needs approval |
+| **Phase 7** | Feature 001, sessions and refresh tokens | Decisions D1 to D8 are made. The documents need one correction round first | Not started |
+| **Phase 8** | UI-001, clearer console, with 012 and DSA-01 | After Phase 7, because both change the sign-in and the requests of the web app | Not started. Needs U1 to U4 |
+| Later | 003 PDF invoice, 007 XLSX, 002 audit of roles and prices | 003 is the most visible in a demo | Not started |
+| When the signal comes | DSA-02 to DSA-08, 005, 011 | The shop is far below these sizes | Not started |
+
+DSA-01 is a wrong result after 100 customers. It may be built alone, before Phase 8.
 
 Move 011 ahead of 005, because 005 needs its numbers.
