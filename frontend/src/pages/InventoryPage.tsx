@@ -49,11 +49,12 @@ import { useDebounce } from '../hooks/useDebounce';
 import { useToast } from '../hooks/useToast';
 import { extractErrorMessage } from '../utils/errorUtils';
 import { formatDateTime, toEndOfDayIso, toStartOfDayIso } from '../utils/formatters';
-import { emptyAsMissing } from '../utils/numberFields';
+import { emptyAsMissing, MAX_QUANTITY, TOO_MANY } from '../utils/numberFields';
 import { MONO_FONT_FAMILY } from '../utils/theme';
 
 const receiveSchema = z.object({
-  quantity: z.coerce.number().int('Enter a whole number').min(1, 'Quantity must be at least 1'),
+  quantity: z.coerce.number().max(MAX_QUANTITY, TOO_MANY).int('Enter a whole number')
+    .min(1, 'Quantity must be at least 1'),
   reason: z.string().trim().max(255, 'Max 255 characters').optional().or(z.literal('')),
 });
 
@@ -69,7 +70,8 @@ const adjustSchema = z.discriminatedUnion('mode', [
   z.object({
     mode: z.literal('target'),
     newQuantity: emptyAsMissing(
-      z.coerce.number('Enter target stock quantity').int('Enter a whole number').min(0, 'Must be >= 0'),
+      z.coerce.number('Enter target stock quantity').max(MAX_QUANTITY, TOO_MANY).int('Enter a whole number')
+        .min(0, 'Must be >= 0'),
     ),
     delta: z.unknown(),
     reason: adjustReason,
@@ -78,7 +80,8 @@ const adjustSchema = z.discriminatedUnion('mode', [
     mode: z.literal('delta'),
     newQuantity: z.unknown(),
     delta: emptyAsMissing(
-      z.coerce.number(DELTA_MESSAGE).int('Enter a whole number').refine((delta) => delta !== 0, DELTA_MESSAGE),
+      z.coerce.number(DELTA_MESSAGE).max(MAX_QUANTITY, TOO_MANY)
+        .min(-MAX_QUANTITY, `Must not be less than -${MAX_QUANTITY}`).int('Enter a whole number').refine((delta) => delta !== 0, DELTA_MESSAGE),
     ),
     reason: adjustReason,
   }),

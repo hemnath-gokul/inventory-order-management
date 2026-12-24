@@ -2,6 +2,12 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import type { FieldValues, Resolver } from 'react-hook-form';
 import { z } from 'zod';
 
+/** The largest values the database can hold. These are technical limits, not business rules. */
+export const MAX_QUANTITY = 2147483647;
+export const MAX_AMOUNT = 9999999999.99;
+export const TOO_MANY = `Must not be more than ${MAX_QUANTITY}`;
+export const TOO_EXPENSIVE = `Must not be more than ${MAX_AMOUNT}`;
+
 /** Stands for text that a browser shows in a number field but cannot read. */
 const UNREADABLE = 'not a number';
 

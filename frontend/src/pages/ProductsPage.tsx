@@ -36,7 +36,9 @@ import { useDebounce } from '../hooks/useDebounce';
 import { useToast } from '../hooks/useToast';
 import { extractErrorMessage } from '../utils/errorUtils';
 import { formatCurrency } from '../utils/formatters';
-import { emptyAsMissing, numberFormResolver } from '../utils/numberFields';
+import {
+  emptyAsMissing, MAX_AMOUNT, MAX_QUANTITY, numberFormResolver, TOO_EXPENSIVE, TOO_MANY,
+} from '../utils/numberFields';
 import { MONO_FONT_FAMILY } from '../utils/theme';
 
 const SKU_REGEX = /^[A-Za-z0-9][A-Za-z0-9_-]{1,63}$/;
@@ -53,17 +55,21 @@ const productFormSchema = z.object({
   categoryId: z.coerce.number().int().positive('Select a category'),
   supplierId: z.union([z.coerce.number().int().positive(), z.literal('')]).optional(),
   unitPrice: emptyAsMissing(
-    z.coerce.number('Enter a price').min(0, 'Unit price must be >= 0').multipleOf(0.01, 'Max 2 decimals'),
+    z.coerce.number('Enter a price').min(0, 'Unit price must be >= 0').max(MAX_AMOUNT, TOO_EXPENSIVE)
+      .multipleOf(0.01, 'Max 2 decimals'),
   ),
   // Empty means that the cost is not known. That is not the same as a cost of 0.
   costPrice: emptyAsMissing(
-    z.coerce.number(OPTIONAL_NUMBER).min(0, 'Cost price must be >= 0').multipleOf(0.01, 'Max 2 decimals').optional(),
+    z.coerce.number(OPTIONAL_NUMBER).min(0, 'Cost price must be >= 0').max(MAX_AMOUNT, TOO_EXPENSIVE)
+      .multipleOf(0.01, 'Max 2 decimals').optional(),
   ),
   quantity: emptyAsMissing(
-    z.coerce.number(OPTIONAL_NUMBER).int('Enter a whole number').min(0, 'Quantity must be >= 0').optional(),
+    z.coerce.number(OPTIONAL_NUMBER).max(MAX_QUANTITY, TOO_MANY).int('Enter a whole number')
+      .min(0, 'Quantity must be >= 0').optional(),
   ),
   reorderLevel: emptyAsMissing(
-    z.coerce.number('Enter a reorder level').int('Enter a whole number').min(0, 'Reorder level must be >= 0'),
+    z.coerce.number('Enter a reorder level').max(MAX_QUANTITY, TOO_MANY).int('Enter a whole number')
+      .min(0, 'Reorder level must be >= 0'),
   ),
 });
 
