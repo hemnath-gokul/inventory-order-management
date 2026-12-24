@@ -169,6 +169,14 @@ class NumericLimitsIntegrationTest extends AbstractMySqlIntegrationTest {
     }
 
     @Test
+    void productNumberOutsideTheRange_isRefused() throws Exception {
+        post("/api/inventory/receive", "{\"productId\":9223372036854775808,\"quantity\":1}")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value(containsString("'productId'")))
+                .andExpect(jsonPath("$.message").value(containsString("to 9223372036854775807")));
+    }
+
+    @Test
     void receivingAtTheSameTime_neverPassesTheLargestStock() throws Exception {
         Long id = product("10.00", MAX_VALUE - 10);
         int threads = 8;
