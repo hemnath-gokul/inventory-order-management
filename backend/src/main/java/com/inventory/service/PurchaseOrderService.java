@@ -60,6 +60,9 @@ public class PurchaseOrderService {
 
     @Transactional
     public PurchaseOrderResponse createPurchaseOrder(CreatePurchaseOrderRequest request, String actingUserEmail) {
+        if (request.expectedDate() != null) {
+            BusinessClock.requireStorableYear(request.expectedDate().getYear());
+        }
         Set<Long> seenProductIds = new HashSet<>();
         for (CreatePurchaseOrderItemRequest item : request.items()) {
             if (!seenProductIds.add(item.productId())) {

@@ -9,6 +9,7 @@ import java.time.OffsetDateTime;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
+import java.time.temporal.ChronoField;
 import java.time.temporal.TemporalAccessor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
@@ -59,6 +60,13 @@ public class BusinessClock {
         return businessTime.atZone(zone).withZoneSameInstant(ZoneOffset.UTC).toLocalDateTime();
     }
 
+    /** MySQL dates end at the year 9999. A later one would fail inside the database. */
+    public static void requireStorableYear(int year) {
+        if (year < 0 || year > 9999) {
+            throw new BadRequestException("Invalid date. The year must have four digits, like 2026-12-23");
+        }
+    }
+
     /**
      * Reads an ISO date-time filter as a stored UTC value. Text without a zone is business time.
      * Text ending in {@code Z} or an offset is that exact instant. Blank text means no filter.
@@ -70,6 +78,7 @@ public class BusinessClock {
         try {
             TemporalAccessor parsed = DateTimeFormatter.ISO_DATE_TIME.parseBest(
                     text.trim(), OffsetDateTime::from, LocalDateTime::from);
+            requireStorableYear(parsed.get(ChronoField.YEAR));
             return parsed instanceof OffsetDateTime instant
                     ? instant.withOffsetSameInstant(ZoneOffset.UTC).toLocalDateTime()
                     : toUtc((LocalDateTime) parsed);

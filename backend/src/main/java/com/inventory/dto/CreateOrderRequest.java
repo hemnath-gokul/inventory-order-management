@@ -5,6 +5,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.NotEmpty;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
 import java.math.BigDecimal;
@@ -16,7 +17,7 @@ public record CreateOrderRequest(
 
         @NotEmpty(message = "Order must contain at least one item")
         @Valid
-        List<OrderItemRequest> items,
+        List<@NotNull(message = "Item must not be empty") OrderItemRequest> items,
 
         @Schema(example = "10.00")
         @DecimalMin(value = "0.00", message = "Discount must be greater than or equal to 0")
