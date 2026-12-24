@@ -99,20 +99,16 @@ AC: a number that cannot be stored returns 400 and names the limit. The owner ch
 Left out of feature 001 on purpose (decision D7). Rules for whoever builds it: never restore a cart
 for a different user, clear it on logout, and check prices and stock again before ordering.
 
-### BUG-005: An empty number field is saved as 0 — Not started, recommended next
+### BUG-005: An empty number field is saved as 0 — Done
 
 > As a stock keeper, I want an empty field to be refused, so that I do not wipe a stock count by accident.
 
-The first two were confirmed in a browser on 2026-12-24, before and after the Zod upgrade. The others were confirmed with a form test.
+Fixed on 2026-12-24. Every number field, its rule and the browser results are in the
+[specification](specs/bug-005-empty-numbers/spec.md).
 
-| Form | Empty field | Now | Expected |
-|---|---|---|---|
-| Adjust stock | New target quantity | The stock is set to 0 | "Enter target stock quantity", and nothing is sent |
-| Product | Cost Price | Saved as 0 | Saved as "not known" |
-| Product | Unit Price | Saved as 0, so the product is free | "Enter a price", and nothing is sent |
-| Product | Reorder Level | Saved as 0, so the low-stock warning comes only at 0 | Refused with a message |
-
-Cause: the form turns empty text into the number 0 before it checks for an empty field.
+- [x] An empty target quantity, unit price or reorder level gets a message, and nothing is sent.
+- [x] An empty cost price is saved as "not known". A typed 0 stays 0.
+- [x] Text that the browser cannot read as a number is refused.
 
 ### DEPS-002: Update the Jackson and Tomcat patch versions — Not started, recommended next
 
