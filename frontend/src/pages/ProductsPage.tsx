@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Box,
@@ -37,9 +36,12 @@ import { useDebounce } from '../hooks/useDebounce';
 import { useToast } from '../hooks/useToast';
 import { extractErrorMessage } from '../utils/errorUtils';
 import { formatCurrency } from '../utils/formatters';
+import { emptyAsMissing, numberFormResolver } from '../utils/numberFields';
 import { MONO_FONT_FAMILY } from '../utils/theme';
 
 const SKU_REGEX = /^[A-Za-z0-9][A-Za-z0-9_-]{1,63}$/;
+
+const OPTIONAL_NUMBER = 'Enter a number, or leave this empty';
 
 const productFormSchema = z.object({
   sku: z
@@ -50,10 +52,19 @@ const productFormSchema = z.object({
   description: z.string().trim().max(1000, 'Max 1000 characters').optional().or(z.literal('')),
   categoryId: z.coerce.number().int().positive('Select a category'),
   supplierId: z.union([z.coerce.number().int().positive(), z.literal('')]).optional(),
-  unitPrice: z.coerce.number().min(0, 'Unit price must be >= 0'),
-  costPrice: z.union([z.coerce.number().min(0, 'Cost price must be >= 0'), z.literal('')]).optional(),
-  quantity: z.coerce.number().int('Enter a whole number').min(0, 'Quantity must be >= 0').optional(),
-  reorderLevel: z.coerce.number().int('Enter a whole number').min(0, 'Reorder level must be >= 0'),
+  unitPrice: emptyAsMissing(
+    z.coerce.number('Enter a price').min(0, 'Unit price must be >= 0').multipleOf(0.01, 'Max 2 decimals'),
+  ),
+  // Empty means that the cost is not known. That is not the same as a cost of 0.
+  costPrice: emptyAsMissing(
+    z.coerce.number(OPTIONAL_NUMBER).min(0, 'Cost price must be >= 0').multipleOf(0.01, 'Max 2 decimals').optional(),
+  ),
+  quantity: emptyAsMissing(
+    z.coerce.number(OPTIONAL_NUMBER).int('Enter a whole number').min(0, 'Quantity must be >= 0').optional(),
+  ),
+  reorderLevel: emptyAsMissing(
+    z.coerce.number('Enter a reorder level').int('Enter a whole number').min(0, 'Reorder level must be >= 0'),
+  ),
 });
 
 // A number field holds text while it is being edited. The schema turns it into a number.
@@ -128,7 +139,7 @@ export function ProductsPage() {
   });
 
   const form = useForm<ProductFormInput, unknown, ProductFormValues>({
-    resolver: zodResolver(productFormSchema),
+    resolver: numberFormResolver(productFormSchema),
     defaultValues: {
       sku: '',
       name: '',
@@ -147,9 +158,7 @@ export function ProductsPage() {
       const supplierId = values.supplierId === '' || values.supplierId === undefined
         ? null
         : Number(values.supplierId);
-      const costPrice = values.costPrice === '' || values.costPrice === undefined
-        ? null
-        : Number(values.costPrice);
+      const costPrice = values.costPrice ?? null;
 
       if (editingProduct) {
         return productsApi.update(editingProduct.id, {
@@ -173,7 +182,7 @@ export function ProductsPage() {
         supplierId,
         unitPrice: values.unitPrice,
         costPrice,
-        quantity: values.quantity ?? 0,
+        quantity: values.quantity,
         reorderLevel: values.reorderLevel,
       });
     },

@@ -49,6 +49,7 @@ import { useDebounce } from '../hooks/useDebounce';
 import { useToast } from '../hooks/useToast';
 import { extractErrorMessage } from '../utils/errorUtils';
 import { formatDateTime, toEndOfDayIso, toStartOfDayIso } from '../utils/formatters';
+import { emptyAsMissing } from '../utils/numberFields';
 import { MONO_FONT_FAMILY } from '../utils/theme';
 
 const receiveSchema = z.object({
@@ -60,32 +61,28 @@ const receiveSchema = z.object({
 type ReceiveFormInput = z.input<typeof receiveSchema>;
 type ReceiveFormValues = z.output<typeof receiveSchema>;
 
-const adjustSchema = z
-  .object({
-    mode: z.enum(['target', 'delta']),
-    newQuantity: z
-      .union([z.coerce.number().int('Enter a whole number').min(0, 'Must be >= 0'), z.literal('')])
-      .optional(),
-    delta: z.union([z.coerce.number().int('Enter a whole number'), z.literal('')]).optional(),
-    reason: z.string().trim().min(1, 'Reason is required for adjustments').max(255, 'Max 255 characters'),
-  })
-  .superRefine((values, ctx) => {
-    if (values.mode === 'target') {
-      if (values.newQuantity === '' || values.newQuantity === undefined) {
-        ctx.addIssue({
-          code: 'custom',
-          path: ['newQuantity'],
-          message: 'Enter target stock quantity',
-        });
-      }
-    } else if (values.delta === '' || values.delta === undefined || Number(values.delta) === 0) {
-      ctx.addIssue({
-        code: 'custom',
-        path: ['delta'],
-        message: 'Enter a non-zero signed delta (e.g. -2 or +5)',
-      });
-    }
-  });
+const adjustReason = z.string().trim().min(1, 'Reason is required for adjustments').max(255, 'Max 255 characters');
+const DELTA_MESSAGE = 'Enter a non-zero signed delta (e.g. -2 or +5)';
+
+// Only the visible field is checked. The other one is hidden, so nobody could correct it.
+const adjustSchema = z.discriminatedUnion('mode', [
+  z.object({
+    mode: z.literal('target'),
+    newQuantity: emptyAsMissing(
+      z.coerce.number('Enter target stock quantity').int('Enter a whole number').min(0, 'Must be >= 0'),
+    ),
+    delta: z.unknown(),
+    reason: adjustReason,
+  }),
+  z.object({
+    mode: z.literal('delta'),
+    newQuantity: z.unknown(),
+    delta: emptyAsMissing(
+      z.coerce.number(DELTA_MESSAGE).int('Enter a whole number').refine((delta) => delta !== 0, DELTA_MESSAGE),
+    ),
+    reason: adjustReason,
+  }),
+]);
 
 type AdjustFormInput = z.input<typeof adjustSchema>;
 type AdjustFormValues = z.output<typeof adjustSchema>;
@@ -215,8 +212,8 @@ export function InventoryPage() {
     mutationFn: (values: AdjustFormValues) =>
       inventoryApi.adjust({
         productId: adjustTarget!.productId,
-        newQuantity: values.mode === 'target' ? Number(values.newQuantity) : undefined,
-        delta: values.mode === 'delta' ? Number(values.delta) : undefined,
+        newQuantity: values.mode === 'target' ? values.newQuantity : undefined,
+        delta: values.mode === 'delta' ? values.delta : undefined,
         reason: values.reason,
         expectedVersion: adjustTarget!.version,
       }),

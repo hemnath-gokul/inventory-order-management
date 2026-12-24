@@ -7,7 +7,7 @@ import { customersApi } from '../api/customersApi';
 import { inventoryApi } from '../api/inventoryApi';
 import { productsApi } from '../api/productsApi';
 import { suppliersApi } from '../api/suppliersApi';
-import type { CategoryResponse, InventoryItemResponse } from '../api/types';
+import type { CategoryResponse, InventoryItemResponse, ProductResponse } from '../api/types';
 import { usersApi } from '../api/usersApi';
 import { CategoriesPage } from '../pages/CategoriesPage';
 import { CustomersPage } from '../pages/CustomersPage';
@@ -21,7 +21,7 @@ import { page, renderPage } from '../test/purchaseOrderTestUtils';
 vi.mock('../api/categoriesApi', () => ({ categoriesApi: { list: vi.fn(), create: vi.fn() } }));
 vi.mock('../api/customersApi', () => ({ customersApi: { list: vi.fn(), create: vi.fn() } }));
 vi.mock('../api/inventoryApi', () => ({ inventoryApi: { list: vi.fn(), receive: vi.fn(), adjust: vi.fn() } }));
-vi.mock('../api/productsApi', () => ({ productsApi: { list: vi.fn(), create: vi.fn() } }));
+vi.mock('../api/productsApi', () => ({ productsApi: { list: vi.fn(), create: vi.fn(), update: vi.fn() } }));
 vi.mock('../api/suppliersApi', () => ({ suppliersApi: { list: vi.fn(), create: vi.fn() } }));
 vi.mock('../api/usersApi', () => ({ usersApi: { list: vi.fn(), create: vi.fn() } }));
 
@@ -32,6 +32,12 @@ const category: CategoryResponse = {
 const item: InventoryItemResponse = {
   productId: 10, sku: 'RICE-5', name: 'Rice 5kg', categoryId: 7, categoryName: 'Grocery',
   quantity: 12, reorderLevel: 5, status: 'IN_STOCK', version: 3,
+};
+
+const product: ProductResponse = {
+  id: 20, sku: 'RICE-5', name: 'Rice 5kg', description: null, categoryId: 7, categoryName: 'Grocery',
+  supplierId: null, supplierName: null, unitPrice: 249.05, costPrice: null, quantity: 12, reorderLevel: 0,
+  lowStock: false, active: true, version: 4, createdAt: '', updatedAt: '',
 };
 
 const TARGET = 'New target quantity';
@@ -127,6 +133,7 @@ describe('form validation', () => {
     ['receive', 'Quantity to receive', 'Quantity must be at least 1', '-3'],
     ['receive', 'Reason / reference note (optional)', 'Max 255 characters', 'x'.repeat(256)],
     ['adjustTarget', TARGET, 'Must be >= 0', '-1'],
+    ['adjustTarget', TARGET, 'Enter target stock quantity', ''],
     ['adjustTarget', REASON, 'Reason is required for adjustments', ''],
     ['adjustTarget', REASON, 'Reason is required for adjustments', '   '],
     ['adjustDelta', DELTA, 'Enter a non-zero signed delta (e.g. -2 or +5)', '0'],
@@ -136,6 +143,10 @@ describe('form validation', () => {
     ['product', 'Name', 'Product name is required', '  '],
     ['product', 'Name', 'Max 150 characters', 'x'.repeat(151)],
     ['product', 'Unit Price', 'Unit price must be >= 0', '-0.01'],
+    ['product', 'Unit Price', 'Enter a price', ''],
+    ['product', 'Unit Price', 'Max 2 decimals', '1.005'],
+    ['product', 'Cost Price', 'Max 2 decimals', '0.001'],
+    ['product', 'Reorder Level', 'Enter a reorder level', ''],
     ['product', 'Cost Price', 'Cost price must be >= 0', '-1'],
     ['product', 'Initial Quantity', 'Quantity must be >= 0', '-1'],
     ['product', 'Reorder Level', 'Reorder level must be >= 0', '-1'],
@@ -182,6 +193,10 @@ describe('form validation', () => {
     ['adjustTarget', { [TARGET]: '0' }, { productId: 10, newQuantity: 0, reason: 'Count', expectedVersion: 3 }],
     ['adjustDelta', {}, { productId: 10, delta: -2, reason: 'Damaged', expectedVersion: 3 }],
     ['product', {}, { sku: 'RICE-10', name: 'Rice 10kg', categoryId: 7, supplierId: null, unitPrice: 499.5, costPrice: 410.25, quantity: 4, reorderLevel: 2 }],
+    ['product', { 'Unit Price': '0', 'Cost Price': '0', 'Initial Quantity': '0', 'Reorder Level': '0' },
+      { sku: 'RICE-10', name: 'Rice 10kg', categoryId: 7, supplierId: null, unitPrice: 0, costPrice: 0, quantity: 0, reorderLevel: 0 }],
+    ['product', { 'Cost Price': '', 'Initial Quantity': '' },
+      { sku: 'RICE-10', name: 'Rice 10kg', categoryId: 7, supplierId: null, unitPrice: 499.5, costPrice: null, reorderLevel: 2 }],
     ['category', { Name: ' Snacks ', Description: '' }, { name: 'Snacks' }],
     ['supplier', { Email: ' sales@initech.example ' }, { name: 'Initech', email: 'sales@initech.example' }],
     ['customer', { Email: '', Phone: ' 98765 43210 ' }, { name: 'Asha', phone: '98765 43210' }],
@@ -210,5 +225,104 @@ describe('form validation', () => {
     await user.type(quantity, '{Enter}');
     await waitFor(() =>
       expect(inventoryApi.receive).toHaveBeenCalledWith({ productId: 10, quantity: 6, reason: undefined }));
+  });
+
+  // Browsers give '' for text they cannot read, such as "415e", although it is still visible in the field.
+  it.each(['Cost Price', 'Initial Quantity'])('product: refuses text the browser cannot read in %s', async (label) => {
+    const dialog = await fill('product', { [label]: '' });
+    Object.defineProperty(within(dialog).getByLabelText(label), 'validity', { value: { badInput: true } });
+
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Create Product' }));
+
+    expect(await within(dialog).findByText('Enter a number, or leave this empty')).toBeInTheDocument();
+    expect(productsApi.create).not.toHaveBeenCalled();
+  });
+
+  it('adjust: a wrong value in the hidden field does not block the visible one', async () => {
+    const dialog = await fill('adjustTarget', { [TARGET]: '1.5' });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Signed Delta (+/-)' }));
+    fireEvent.change(within(dialog).getByLabelText(DELTA), { target: { value: '-2' } });
+
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Apply Adjustment' }));
+
+    await waitFor(() => expect(inventoryApi.adjust).toHaveBeenCalledWith(
+      { productId: 10, newQuantity: undefined, delta: -2, reason: 'Count', expectedVersion: 3 }));
+  });
+
+  describe('editing a product', () => {
+    const saved = {
+      sku: 'RICE-5', name: 'Rice 5kg', categoryId: 7, supplierId: null,
+      unitPrice: 249.05, costPrice: null, reorderLevel: 0, expectedVersion: 4,
+    };
+
+    async function openEdit(changes: Partial<ProductResponse> = {}) {
+      vi.mocked(productsApi.list).mockResolvedValue(page([{ ...product, ...changes }]));
+      renderPage(<ProductsPage />, { role: 'ROLE_ADMIN', path: '/', initialEntry: '/' });
+      fireEvent.click(await screen.findByRole('button', { name: 'Edit Rice 5kg' }));
+      return screen.findByRole('dialog');
+    }
+
+    const change = (dialog: HTMLElement, label: string, value: string) =>
+      fireEvent.change(within(dialog).getByLabelText(label), { target: { value } });
+    const save = (dialog: HTMLElement) =>
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Save Changes' }));
+
+    it('keeps every number, and an unknown cost stays unknown, when only the name changes', async () => {
+      const dialog = await openEdit();
+      change(dialog, 'Name', 'Basmati 5kg');
+      save(dialog);
+
+      await waitFor(() => expect(productsApi.update).toHaveBeenCalledWith(20, { ...saved, name: 'Basmati 5kg' }));
+    });
+
+    it('removes a saved cost when the field is cleared', async () => {
+      const dialog = await openEdit({ costPrice: 180.1 });
+      expect(within(dialog).getByLabelText('Cost Price')).toHaveValue(180.1);
+      change(dialog, 'Cost Price', '');
+      save(dialog);
+
+      await waitFor(() => expect(productsApi.update).toHaveBeenCalledWith(20, saved));
+    });
+
+    it.each([['Unit Price', 'Enter a price'], ['Reorder Level', 'Enter a reorder level']])(
+      'refuses to save after %s was cleared, and keeps the other values', async (label, message) => {
+        const dialog = await openEdit();
+        change(dialog, 'Name', 'Basmati 5kg');
+        change(dialog, label, '');
+        save(dialog);
+
+        expect(await within(dialog).findByText(message)).toBeInTheDocument();
+        expect(within(dialog).getByLabelText(label)).toHaveFocus();
+        expect(within(dialog).getByLabelText('Name')).toHaveValue('Basmati 5kg');
+        expect(productsApi.update).not.toHaveBeenCalled();
+      });
+
+    it('keeps the typed values when the server refuses, and saves only once per press', async () => {
+      let refuse: (reason: Error) => void = () => undefined;
+      vi.mocked(productsApi.update).mockReturnValueOnce(new Promise((_resolve, reject) => { refuse = reject; }));
+      const dialog = await openEdit();
+      change(dialog, 'Unit Price', '260.10');
+      save(dialog);
+
+      const saving = await within(dialog).findByRole('button', { name: 'Saving…' });
+      expect(saving).toBeDisabled();
+      fireEvent.click(saving);
+      refuse(new Error('Someone else changed this product'));
+
+      expect(await screen.findByText('Someone else changed this product')).toBeInTheDocument();
+      expect(within(dialog).getByLabelText('Unit Price')).toHaveValue(260.1);
+      expect(productsApi.update).toHaveBeenCalledTimes(1);
+    });
+
+    it('shows the saved values again after a cancelled edit', async () => {
+      const dialog = await openEdit();
+      change(dialog, 'Unit Price', '');
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+
+      fireEvent.click(screen.getByRole('button', { name: 'Edit Rice 5kg' }));
+      expect(within(await screen.findByRole('dialog')).getByLabelText('Unit Price')).toHaveValue(249.05);
+      expect(productsApi.update).not.toHaveBeenCalled();
+    });
   });
 });
