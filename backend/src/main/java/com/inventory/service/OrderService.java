@@ -24,6 +24,7 @@ import com.inventory.repository.ProductRepository;
 import com.inventory.repository.UserRepository;
 import com.inventory.util.OrderMapper;
 import com.inventory.util.QueryUtils;
+import com.inventory.util.StorageLimits;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
@@ -108,8 +109,10 @@ public class OrderService {
             BigDecimal costSnapshot = product.getCostPrice() != null
                     ? product.getCostPrice().setScale(2, RoundingMode.HALF_UP)
                     : BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
-            BigDecimal lineTotal = unitPrice.multiply(BigDecimal.valueOf(itemReq.quantity()))
-                    .setScale(2, RoundingMode.HALF_UP);
+            BigDecimal lineTotal = StorageLimits.requireStorableAmount(
+                    unitPrice.multiply(BigDecimal.valueOf(itemReq.quantity())).setScale(2, RoundingMode.HALF_UP),
+                    () -> "items[" + request.items().indexOf(itemReq) + "].quantity",
+                    () -> "Line total of product '" + product.getSku() + "'");
             subtotal = subtotal.add(lineTotal);
 
             orderItems.add(OrderItem.builder()
@@ -123,6 +126,8 @@ public class OrderService {
                     .build());
         }
 
+        StorageLimits.requireStorableAmount(subtotal, "items", "Order subtotal");
+
         BigDecimal discount = request.discount() != null
                 ? request.discount().setScale(2, RoundingMode.HALF_UP)
                 : BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
@@ -135,7 +140,8 @@ public class OrderService {
                 ? orderProperties.getTaxRate()
                 : BigDecimal.ZERO;
         BigDecimal tax = taxableAmount.multiply(taxRate).setScale(2, RoundingMode.HALF_UP);
-        BigDecimal total = taxableAmount.add(tax).setScale(2, RoundingMode.HALF_UP);
+        BigDecimal total = StorageLimits.requireStorableAmount(
+                taxableAmount.add(tax).setScale(2, RoundingMode.HALF_UP), "items", "Order total with tax");
 
         Order order = Order.builder()
                 .orderNumber("TMP-" + UUID.randomUUID().toString().substring(0, 24))

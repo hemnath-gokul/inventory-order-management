@@ -173,6 +173,28 @@ describe('form validation', () => {
     expect(forms[name].save()).not.toHaveBeenCalled();
   });
 
+  // The largest values the database can hold. One more is refused here instead of by the server.
+  it.each<[FormName, string, string, string, string]>([
+    ['receive', 'Quantity to receive', '2147483647', '2147483648', 'Must not be more than 2147483647'],
+    ['adjustTarget', TARGET, '2147483647', '2147483648', 'Must not be more than 2147483647'],
+    ['adjustDelta', DELTA, '2147483647', '2147483648', 'Must not be more than 2147483647'],
+    ['adjustDelta', DELTA, '-2147483647', '-2147483648', 'Must not be less than -2147483647'],
+    ['product', 'Initial Quantity', '2147483647', '2147483648', 'Must not be more than 2147483647'],
+    ['product', 'Reorder Level', '2147483647', '99999999999999999999', 'Must not be more than 2147483647'],
+    ['product', 'Unit Price', '9999999999.99', '10000000000', 'Must not be more than 9999999999.99'],
+    ['product', 'Cost Price', '9999999999.99', '10000000000.00', 'Must not be more than 9999999999.99'],
+  ])('%s: accepts %s up to %s and refuses %s', async (name, label, largest, tooMuch, message) => {
+    const dialog = await submit(name, { [label]: tooMuch });
+    expect(await within(dialog).findByText(message)).toBeInTheDocument();
+    expect(within(dialog).getByLabelText(label)).toBeInvalid();
+    expect(forms[name].save()).not.toHaveBeenCalled();
+
+    fireEvent.change(within(dialog).getByLabelText(label), { target: { value: largest } });
+    fireEvent.click(within(dialog).getByRole('button', { name: forms[name].submit }));
+    await waitFor(() => expect(forms[name].save()).toHaveBeenCalledTimes(1));
+    expect(Object.values(vi.mocked(forms[name].save()).mock.calls[0][0])).toContain(Number(largest));
+  });
+
   it.each<[FormName, string]>([
     ['receive', 'Quantity to receive'],
     ['adjustTarget', TARGET],

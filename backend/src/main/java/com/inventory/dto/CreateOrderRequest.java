@@ -1,7 +1,9 @@
 package com.inventory.dto;
 
+import com.inventory.util.StorageLimits;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.NotEmpty;
@@ -22,6 +24,7 @@ public record CreateOrderRequest(
         @Schema(example = "10.00")
         @DecimalMin(value = "0.00", message = "Discount must be greater than or equal to 0")
         @Digits(integer = 10, fraction = 2, message = "Discount must have at most 10 integer digits and 2 decimal places")
+        @DecimalMax(value = StorageLimits.MAX_AMOUNT, message = "Discount must not be more than " + StorageLimits.MAX_AMOUNT)
         BigDecimal discount,
 
         @Schema(example = "Deliver to loading bay B")

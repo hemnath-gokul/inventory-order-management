@@ -82,19 +82,18 @@ Fixed on 2026-12-24. The measurements, the error contract and the tests are in t
 - [x] The message names the parameter, but does not repeat its value or show a Java class name.
 - [x] Real server errors still return 500. Valid requests are unchanged.
 
-### BUG-004: Stock and order numbers have no upper limit — Not started
+### BUG-004: Numbers and dates that cannot be stored — Done
 
-Found while testing BUG-003, on a disposable database. Nothing wrong is saved in these cases.
+> As an API client, I want a clear answer when a number is too large to be stored, so that I can correct it.
 
-| Request | Now |
-|---|---|
-| Receive 2,147,483,647 pieces | 500, the stock total overflows |
-| Adjust stock by +2,147,483,647 | 409 "would result in negative stock", although it adds stock |
-| Order with a total above 9,999,999,999.99 | 500, the money column is too small |
-| Date filter that becomes the year 10000 in UTC, such as `9999-12-31T23:00:00-05:00` | 500, because the year is checked before the change to UTC |
+Fixed on 2026-12-25. The limits, the boundary matrix and the tests are in the
+[specification](specs/bug-004-limits/spec.md).
 
-AC: a number or date that cannot be stored returns 400 and names the limit. Lower limits for the business
-are a separate decision of the owner.
+- [x] A stock, order total, price or date that cannot be stored returns 400, names the field and the limit.
+- [x] Nothing is saved, also when only one of several lines does not fit.
+- [x] Real conflicts, such as too little stock, still return 409.
+
+**Open for the owner:** lower limits for the business, for example for one order or one purchase order.
 
 ### Keep the cart after a forced login — Not started
 

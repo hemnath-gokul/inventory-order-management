@@ -128,6 +128,8 @@ describe('NewPurchaseOrderPage', () => {
     ['Unit cost for line 1', '', 'Required'],
     ['Unit cost for line 1', '-1', 'Amount ≥ 0, max 2 decimals'],
     ['Unit cost for line 1', '1.234', 'Amount ≥ 0, max 2 decimals'],
+    ['Quantity for line 1', '2147483648', 'Must not be more than 2147483647'],
+    ['Unit cost for line 1', '10000000000', 'Must not be more than 9999999999.99'],
   ])('refuses %s "%s"', async (label, value, message) => {
     renderNew({
       supplierId: 3,
@@ -141,6 +143,18 @@ describe('NewPurchaseOrderPage', () => {
     expect(await screen.findByText(message)).toBeInTheDocument();
     expect(field).toBeInvalid();
     expect(purchaseOrdersApi.create).not.toHaveBeenCalled();
+  });
+
+  it('accepts the largest quantity and unit cost', async () => {
+    renderNew({
+      supplierId: 3,
+      items: [{ productId: 10, sku: 'CAB-010', name: 'HDMI Cable', quantityOrdered: 2147483647, unitCost: 9999999999.99 }],
+    });
+    fireEvent.click(await screen.findByRole('button', { name: 'Create Draft' }));
+
+    await waitFor(() => expect(purchaseOrdersApi.create).toHaveBeenCalledWith(expect.objectContaining({
+      items: [{ productId: 10, quantityOrdered: 2147483647, unitCost: 9999999999.99 }],
+    })));
   });
 
   it('refuses notes that are too long', async () => {

@@ -86,6 +86,19 @@ BUG-003, checked on 2026-12-24. The Zod upgrade has its own record in its specif
 | 95 requests to a real server that answer 500 | 49 | 0 |
 | Together with the Zod upgrade, in a separate checkout, UTC | Not applicable | **Pass**: 253 backend tests |
 
+## BUG-004
+
+Checked on 2026-12-25. The boundary matrix is in the [specification](../../specs/bug-004-limits/spec.md#boundary-matrix).
+
+| Check | Before (`915b203`) | After |
+|---|---|---|
+| Maven clean verify, UTC and Asia/Kolkata | 264 of 264 | **Pass**: 365 of 365 in both |
+| JaCoCo service lines, gate 70% | 89.93% (965 of 1073) | **90.13%** (977 of 1084) |
+| JaCoCo error handling lines | 97.74% (130 of 133) | 97.20% (139 of 143) |
+| JaCoCo all lines | 91.67% (1916 of 2090) | **91.81%** (1950 of 2124) |
+| Frontend tests | 215 of 215 | **Pass**: 226 of 226 |
+| Together with BUG-006, in a separate checkout | Not applicable | **Pass**: 263 frontend tests, the same backend |
+
 ## DEPS-002
 
 Checked on 2026-12-24. The comparison of the old and new release is in the [specification](../../specs/deps-002-java-patches/spec.md#results).

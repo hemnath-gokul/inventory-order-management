@@ -1,6 +1,7 @@
 package com.inventory.exception;
 
 import com.fasterxml.jackson.core.JsonParseException;
+import com.fasterxml.jackson.core.exc.InputCoercionException;
 import com.fasterxml.jackson.databind.JsonMappingException;
 import com.fasterxml.jackson.databind.exc.MismatchedInputException;
 import com.inventory.dto.ErrorResponse;
@@ -138,11 +139,12 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ErrorResponse> handleBadRequestException(
             BadRequestException ex,
             HttpServletRequest request) {
+        boolean named = ex.getField() != null;
         return buildErrorResponse(
                 HttpStatus.BAD_REQUEST,
-                ex.getMessage(),
+                named ? "Validation failed" : ex.getMessage(),
                 request.getRequestURI(),
-                null);
+                named ? Map.of(ex.getField(), ex.getMessage()) : null);
     }
 
     @ExceptionHandler(AuthenticationException.class)
@@ -246,7 +248,10 @@ public class GlobalExceptionHandler {
                 HttpStatus.BAD_REQUEST,
                 field.isEmpty()
                         ? "The request body is missing or is not the expected JSON."
-                        : "Invalid value for '" + field + "' in the request body." + hint(expected),
+                        : "Invalid value for '" + field + "' in the request body."
+                                + (ex.getMostSpecificCause() instanceof InputCoercionException tooLarge
+                                        ? range(tooLarge.getTargetType())
+                                        : hint(expected)),
                 request.getRequestURI(),
                 null);
     }
@@ -315,6 +320,13 @@ public class GlobalExceptionHandler {
             return " Use true or false.";
         }
         return expected == LocalDate.class ? " Use a date like 2026-12-23." : "";
+    }
+
+    /** For a whole number with more digits than its type can hold. */
+    private static String range(Class<?> type) {
+        return type == int.class || type == Integer.class
+                ? " Use a whole number from " + Integer.MIN_VALUE + " to " + Integer.MAX_VALUE + "."
+                : " Use a whole number from " + Long.MIN_VALUE + " to " + Long.MAX_VALUE + ".";
     }
 
     /** The place in the JSON, such as {@code items[0].quantity}. Empty when the whole body is wrong. */

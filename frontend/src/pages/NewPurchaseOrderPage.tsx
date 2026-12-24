@@ -31,6 +31,7 @@ import { PageHeader } from '../components/PageHeader';
 import { useToast } from '../hooks/useToast';
 import { extractErrorMessage } from '../utils/errorUtils';
 import { formatCurrency } from '../utils/formatters';
+import { MAX_AMOUNT, MAX_QUANTITY, TOO_EXPENSIVE, TOO_MANY } from '../utils/numberFields';
 
 /** Optional prefill passed via router state, e.g. from the reorder suggestions page. */
 export interface NewPurchaseOrderPrefill {
@@ -51,12 +52,14 @@ const lineSchema = z.object({
     .string()
     .trim()
     .min(1, 'Required')
-    .refine((v) => Number.isInteger(Number(v)) && Number(v) >= 1, 'Whole number ≥ 1'),
+    .refine((v) => Number.isInteger(Number(v)) && Number(v) >= 1, 'Whole number ≥ 1')
+    .refine((v) => Number(v) <= MAX_QUANTITY, TOO_MANY),
   unitCost: z
     .string()
     .trim()
     .min(1, 'Required')
-    .refine((v) => /^\d+(\.\d{1,2})?$/.test(v), 'Amount ≥ 0, max 2 decimals'),
+    .refine((v) => /^\d+(\.\d{1,2})?$/.test(v), 'Amount ≥ 0, max 2 decimals')
+    .refine((v) => Number(v) <= MAX_AMOUNT, TOO_EXPENSIVE),
 });
 
 const purchaseOrderSchema = z
