@@ -44,7 +44,9 @@ On 2026-12-24 the Java libraries were compared with the public [OSV](https://osv
 
 **These four versions are now our responsibility.** Dependabot does not suggest updates for them. Check them every month, and delete the four properties with Spring Boot 4.
 
-The rest needs Spring Boot 4 (DEPS-003 in the [backlog](../../BACKLOG.md)). The owner keeps the detailed assessment, because this repository is public.
+They are live since 2026-12-24.
+
+**This does not close every finding.** 12 known problems remain: 9 need Spring Boot 4 (DEPS-003 in the [backlog](../../BACKLOG.md)), 1 has no fix yet, and 2 are in a library used only by tests. The code does not use the affected parts, as far as reading the code and local tests can show. The owner keeps the detailed assessment, because this repository is public.
 
 **Ways to repeat this check automatically**
 
@@ -68,6 +70,6 @@ A first run on a cold or busy machine is slow. With the new tools, `DashboardPag
 | Notice | Severity | Where | Recommended | Risk |
 |---|---|---|---|---|
 | ESLint 9 is "no longer supported" since 2026-08-06 | None, no finding | Dev | ESLint 10, together with its plugins, as its own change | Medium. New rules may report old code |
-| Flyway says the live MySQL 9 is newer than the 8.1 it was tested with | None, all migrations run | **Production** | Comes with Spring Boot 4. Until then test new migrations on a copy first | Low |
+| Flyway says the live MySQL 9 is newer than the 8.1 it was tested with | None, all migrations run | **Production** | Spring Boot 4 brings a version that Redgate tests with MySQL 9.4. The live server runs 9.7, so test new migrations on a copy first | Low |
 | Newer minor versions of six npm packages, such as `axios` and `react-hook-form` | None | Both | Let the weekly Dependabot pull request bring them | Low |
 | The bundle is larger than 500 kB | None, slower first visit | **Production** | Load the report charts only when needed | Low |

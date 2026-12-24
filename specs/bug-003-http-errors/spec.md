@@ -1,6 +1,6 @@
 # Bug fix: clear HTTP errors for client mistakes
 
-**ID:** BUG-003 (audit item P8). **Created:** 2026-12-24, against `44bcd5b`. **Status:** done, see [Results](#results). Merged in [pull request 39](https://github.com/hemnath-gokul/inventory-order-management/pull/39). The backend is not deployed yet
+**ID:** BUG-003 (audit item P8). **Created:** 2026-12-24, against `44bcd5b`. **Status:** done, see [Results](#results). Merged in [pull request 39](https://github.com/hemnath-gokul/inventory-order-management/pull/39). Live since 2026-12-24
 
 ## Problem
 

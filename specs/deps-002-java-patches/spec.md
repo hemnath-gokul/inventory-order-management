@@ -1,6 +1,6 @@
 # Dependency update: Java security patches
 
-**ID:** DEPS-002. **Created:** 2026-12-24, against `6567d4e`. **Status:** done, merged with pull request 41. Not deployed
+**ID:** DEPS-002. **Created:** 2026-12-24, against `6567d4e`. **Status:** done. Merged in [pull request 41](https://github.com/hemnath-gokul/inventory-order-management/pull/41) and live since 2026-12-24
 
 ## Problem
 

@@ -1,7 +1,7 @@
 # Session handoff
 
 **Phase 5, deployment:** complete on 2026-12-24. See [Phase 5 closed](#2026-12-24-phase-5-closed) for the operational tasks that wait.
-**Phase 6, reliability:** all code is merged. The web app part (Zod 4, BUG-005) is live. The backend part (BUG-003, DEPS-002) waits for one backend deployment. See [what is left](#2026-12-24-what-is-left-before-phase-6-can-be-closed). Phase 7 is not started.
+**Phase 6, reliability:** complete and live on 2026-12-24, backend and web app. See [Phase 6 live](#2026-12-24-phase-6-live). Phase 7 is not started.
 **Feature 001:** specification approved, no feature code written. It starts at task T003, see [tasks.md](../../specs/001-refresh-tokens/tasks.md).
 **Baseline:** 264 backend tests and 215 frontend tests. See [TESTING.md](TESTING.md).
 
@@ -108,26 +108,58 @@ The deployment work is complete. These operational tasks are deferred. They need
 - **Checks:** both branches alone and together. The forms were compared in a real browser with the old and the new version.
 - **Found:** BUG-004 in [BACKLOG.md](../../BACKLOG.md), and more on the other branch.
 - **Not changed:** database migrations, CI, Docker files, live settings, live data.
-- **Live:** the web app with Zod 4, because Vercel publishes every merge. The backend change of BUG-003 is **not** deployed yet, so the live server still answers some wrong requests with 500.
-- **Next:** one backend deployment for BUG-003 and DEPS-002 together, after a fresh backup.
+- **Live:** the web app with Zod 4, because Vercel publishes every merge. The backend change of BUG-003 followed on the same day, see [Phase 6 live](#2026-12-24-phase-6-live).
 
 ## 2026-12-24: DEPS-002, Java security patches
 
-- **Branch:** `chore/deps-002-java-patches` from `6567d4e`, pull request [41](https://github.com/hemnath-gokul/inventory-order-management/pull/41). Not deployed.
+- **Branch:** `chore/deps-002-java-patches` from `6567d4e`, pull request [41](https://github.com/hemnath-gokul/inventory-order-management/pull/41), merged as `d40388e`.
 - **Done:** [DEPS-002](../../specs/deps-002-java-patches/spec.md) T1 to T7. Four version properties and 11 tests. Corrected the Phase 6 records above, which still said "not pushed".
 - **Checks:** full tests in two time zones, old and new release side by side, and a rehearsal with the production settings and disposable data.
 - **Not changed:** application code, database migrations, CI, Docker files, live settings, live data.
-- **Not checked:** the live server, because nothing was deployed.
-- **Next:** the backend deployment.
+- **Live:** since 2026-12-24, see [Phase 6 live](#2026-12-24-phase-6-live).
 
-## 2026-12-24: What is left before Phase 6 can be closed
+## 2026-12-24: Phase 6 live
 
-| Item | Needed to close Phase 6? | Who |
+- **Branch:** `docs/phase-6-live` from `d40388e`. Documents only.
+- **Deployed, approved by the owner:** the backend at `d40388e`. It replaced `c865a61`. MySQL, variables, settings and database version 10 did not change.
+
+| Part of Phase 6 | Pull request | Merged as | Live |
+|---|---|---|---|
+| [BUG-003](../../specs/bug-003-http-errors/spec.md), clear HTTP errors | [39](https://github.com/hemnath-gokul/inventory-order-management/pull/39) | `734e0de` | Backend |
+| [DEPS-001](../../specs/deps-001-zod-4/spec.md), Zod 4 | [40](https://github.com/hemnath-gokul/inventory-order-management/pull/40) | `6567d4e` | Web app |
+| [BUG-005](../../specs/bug-005-empty-numbers/spec.md), empty number fields | [42](https://github.com/hemnath-gokul/inventory-order-management/pull/42) | `a7f27d0` | Web app |
+| [DEPS-002](../../specs/deps-002-java-patches/spec.md), Java security patches | [41](https://github.com/hemnath-gokul/inventory-order-management/pull/41) | `d40388e` | Backend |
+
+| Check | Result |
+|---|---|
+| CI on `d40388e` | 264 backend and 215 frontend tests. Service coverage 89.93%, gate 70% |
+| Backup before it | Fresh. Restored in isolation: 14 of 14 tables the same, 14 of 14 relations intact, the new backend ran on it |
+| Interruption | None. One request each second during the deployment, 242 in total, all answered 200 |
+| Database, checksums read directly | 13 of 14 tables the same. `users` differs only in the demo account, which the backend renews at every start |
+| Records through the read-only demo | 1,459 fingerprints of records and reports, all the same |
+| Wrong requests on the live server | 400, 401, 403, 404, 405, 406 and 415 as specified, 21 checks. No server error and no internal detail in a message |
+| Browser | All 11 screens, order and purchase order details, stock history, notifications, CSV and phone width. No failed request, no console error |
+| Speed of the server, typical product request | 33 ms, before 31 ms |
+| Highest memory | Backend 440 MB, before 442 MB. MySQL 280 MB, before 269 MB |
+| Sleep | Both services fall asleep. An open tab with a signed-in demo sends nothing |
+| Wake-up, twice | Waking message, one health check, then each request once. The demo session survives, and one click signs in again |
+| Waiting time after sleep | **32 s and 29 s, before 16 to 19 s.** See below |
+
+- **The longer wake-up:** the program needed 16 to 24 s to start, before 12 to 15 s. The part before our own code runs also took longer, 3 to 6 s instead of 1 to 2 s. Side by side on one computer, three starts each, the new version was not slower: median 11.1 s, old version 12.8 s. So Railway's machine is the likely reason, which is not proven. Measure again in a few days. It does not block anything, because the web app waits and says so.
+- **Not checked:** signing in with a password on the live site. Tests and the rehearsal cover it with the same version.
+- **Rollback:** the previous deployment (`c865a61`) works with the same data. See the [Railway Free guide](../RAILWAY_FREE.md#rollback).
+
+**Phase 6 is complete.** What stays open does not block it:
+
+| Item | Kind | Who |
 |---|---|---|
-| Deploy the backend once for BUG-003 and DEPS-002, after a fresh and tested backup | **Yes** | Owner approves |
-| Check the live site, sleep, wake-up and memory after it, and record the results here | **Yes** | After the deployment |
-| DEPS-004: turn on Dependabot alerts | No, but it takes minutes and is best done now | Owner |
-| BUG-004: refuse numbers and dates that cannot be stored | No. Nothing wrong is saved | Its own specification |
-| Cart quantity jumps to 1 when it is cleared | No | [BACKLOG.md](../../BACKLOG.md) |
-| DEPS-003: Spring Boot 4 | No. A project of its own, recommended before feature 001 | Owner decides the order |
-| Feature 001: sessions and refresh tokens | No. This is Phase 7 | Not started |
+| DEPS-004: turn on Dependabot alerts | Minutes, best done now | Owner |
+| BUG-004: refuse numbers and dates that cannot be stored | Defect, see [BACKLOG.md](../../BACKLOG.md) | Needs its own specification |
+| Cart quantity jumps to 1 when it is cleared | Defect, visible to the user | [BACKLOG.md](../../BACKLOG.md) |
+| Known findings in Java libraries that only Spring Boot 4 fixes | None was found to be usable here. See [DEPENDENCIES.md](DEPENDENCIES.md#java-libraries) | DEPS-003 |
+| DEPS-003: Spring Boot 4 | A project of its own, recommended before feature 001 | Owner decides the order |
+| Measure the wake-up time again | Look at it in a few days | Maintenance |
+| The operational tasks of [Phase 5](#2026-12-24-phase-5-closed) | Maintenance | Owner |
+| Feature 001: sessions and refresh tokens | This is Phase 7 | Not started |
+
+**Next:** Dependabot alerts, then BUG-004 with the cart quantity, then DEPS-003, then feature 001.
