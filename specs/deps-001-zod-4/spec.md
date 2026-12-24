@@ -1,6 +1,6 @@
 # Dependency upgrade: Zod 4
 
-**ID:** DEPS-001 (audit item P6). **Created:** 2026-12-24, against `44bcd5b`. **Status:** done and checked locally. Not deployed
+**ID:** DEPS-001 (audit item P6). **Created:** 2026-12-24, against `44bcd5b`. **Status:** done. Merged in [pull request 40](https://github.com/hemnath-gokul/inventory-order-management/pull/40) and live with the web app since 2026-12-24
 
 ## Problem
 
