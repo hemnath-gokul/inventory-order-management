@@ -23,6 +23,7 @@ import com.inventory.repository.SupplierRepository;
 import com.inventory.repository.UserRepository;
 import com.inventory.util.PurchaseOrderMapper;
 import com.inventory.util.QueryUtils;
+import com.inventory.util.StorageLimits;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
@@ -193,6 +194,9 @@ public class PurchaseOrderService {
 
         for (ReceivePurchaseOrderItemRequest itemReq : sortedReceiveItems) {
             PurchaseOrderItem poItem = poItemsByProductId.get(itemReq.productId());
+            Product product = poItem.getProduct();
+            StorageLimits.requireStorableStock((long) product.getQuantity() + itemReq.quantity(),
+                    "items[" + request.items().indexOf(itemReq) + "].quantity", product.getSku());
             poItem.setQuantityReceived(poItem.getQuantityReceived() + itemReq.quantity());
 
             inventoryService.receiveStock(

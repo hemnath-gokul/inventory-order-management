@@ -54,7 +54,7 @@ public class PurchaseOrderMapper {
     public ReorderSuggestionResponse toReorderSuggestionResponse(Product product) {
         int currentQty = product.getQuantity() != null ? product.getQuantity() : 0;
         int reorderLevel = product.getReorderLevel() != null ? product.getReorderLevel() : 0;
-        int suggestedQty = Math.max(1, (reorderLevel * 2) - currentQty);
+        int suggestedQty = Math.clamp(2L * reorderLevel - currentQty, 1, StorageLimits.MAX_QUANTITY);
 
         return new ReorderSuggestionResponse(
                 product.getId(),

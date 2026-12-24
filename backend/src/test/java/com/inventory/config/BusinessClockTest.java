@@ -73,4 +73,35 @@ class BusinessClockTest {
         assertThat(at("2026-12-23T00:00:00Z").parseFilterToUtc("9999-12-31T23:59:59"))
                 .isEqualTo(LocalDateTime.of(9999, 12, 31, 18, 29, 59));
     }
+
+    /** In a zone behind UTC, or in UTC itself, the last day does not fit, because its end is in the year 10000. */
+    @ParameterizedTest
+    @CsvSource({
+            "Asia/Kolkata,     9999-12-31T23:59:59, true",
+            "UTC,              9999-12-31T23:59:59, true",
+            "America/New_York, 9999-12-31T18:59:59, true",
+            "America/New_York, 9999-12-31T19:00:00, false",
+            "Etc/GMT+12,       9999-12-31T12:00:00, false",
+            "Pacific/Kiritimati, 9999-12-31T23:59:59, true",
+            "UTC,              0000-01-01T00:00:00, true",
+            "Asia/Kolkata,     0000-01-01T00:00:00, false",
+            "America/New_York, 0000-01-01T00:00:00, true",
+    })
+    void theYearIsCheckedAfterTheChangeToUtc(String zone, LocalDateTime text, boolean fits) {
+        BusinessClock clock = new BusinessClock(Clock.systemUTC(), ZoneId.of(zone));
+        if (fits) {
+            assertThat(clock.parseFilterToUtc(text.toString()).getYear()).isBetween(0, 9999);
+        } else {
+            assertThatThrownBy(() -> clock.parseFilterToUtc(text.toString()))
+                    .isInstanceOf(BadRequestException.class).hasMessageContaining("year in UTC");
+        }
+    }
+
+    @Test
+    void startOfDayUtc_refusesADayThatStartsAfterTheYear9999() {
+        LocalDate first = LocalDate.of(10000, 1, 1);
+        assertThat(at("2026-12-23T00:00:00Z").startOfDayUtc(first)).isEqualTo(LocalDateTime.of(9999, 12, 31, 18, 30));
+        BusinessClock utc = new BusinessClock(Clock.systemUTC(), ZoneOffset.UTC);
+        assertThatThrownBy(() -> utc.startOfDayUtc(first)).isInstanceOf(BadRequestException.class);
+    }
 }

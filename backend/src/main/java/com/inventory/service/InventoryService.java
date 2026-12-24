@@ -10,6 +10,7 @@ import com.inventory.entity.StockMovement;
 import com.inventory.entity.StockStatus;
 import com.inventory.entity.User;
 import com.inventory.exception.BadRequestException;
+import com.inventory.exception.ConflictException;
 import com.inventory.exception.InsufficientStockException;
 import com.inventory.exception.ResourceNotFoundException;
 import com.inventory.repository.ProductRepository;
@@ -17,6 +18,7 @@ import com.inventory.repository.StockMovementRepository;
 import com.inventory.repository.UserRepository;
 import com.inventory.util.InventoryMapper;
 import com.inventory.util.QueryUtils;
+import com.inventory.util.StorageLimits;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
@@ -69,10 +71,16 @@ public class InventoryService {
                 : findActiveProduct(productId);
         User actor = findUserByEmail(actingUserEmail);
         int before = currentQuantity(product);
-        int after = before + quantity;
+        long after = (long) before + quantity;
+        // The caller of a cancellation sent no quantity to correct. The stock itself is in the way.
+        if ("ORDER".equals(finalRefType) && after > StorageLimits.MAX_QUANTITY) {
+            throw new ConflictException("Stock of product '" + product.getSku()
+                    + "' has no room for the returned items. It must not be more than " + StorageLimits.MAX_QUANTITY);
+        }
 
         return applyQuantityChange(
-                product, MovementType.IN, quantity, before, after,
+                product, MovementType.IN, quantity, before,
+                StorageLimits.requireStorableStock(after, "quantity", product.getSku()),
                 QueryUtils.trimToNull(reason), finalRefType, referenceId, actor);
     }
 
@@ -110,12 +118,13 @@ public class InventoryService {
         VersionCheck.requireVersion(product, expectedVersion);
         User actor = findUserByEmail(actingUserEmail);
         int before = currentQuantity(product);
-        int after = newQuantity != null ? newQuantity : before + delta;
+        long target = newQuantity != null ? newQuantity : (long) before + delta;
 
-        if (after < 0) {
+        if (target < 0) {
             throw new InsufficientStockException(
                     "Adjustment would result in negative stock for product '" + product.getSku() + "'");
         }
+        int after = StorageLimits.requireStorableStock(target, "delta", product.getSku());
         if (after == before) {
             throw new BadRequestException("Adjusted quantity matches current stock quantity");
         }
