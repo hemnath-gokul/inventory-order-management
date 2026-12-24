@@ -14,7 +14,7 @@ How to run the live demo at no cost. Background and measurements: [INFRA-002](..
 
 ## Settings
 
-**Both services:** Settings, Serverless: on. It takes effect with the next deployment.
+**Both services:** Settings, Serverless: on. It takes effect with the next deployment. On the Free plan all services sleep anyway; the setting matters during the trial.
 
 **MySQL**, Settings, Custom Start Command:
 
@@ -38,7 +38,7 @@ docker-entrypoint.sh mysqld --innodb-use-native-aio=0 --disable-log-bin --perfor
 
 1. Make a fresh backup of the live database and check it. Copy it to a second place.
 2. Merge the pull requests in order. Vercel publishes the frontend from `main` by itself. The new frontend also works with the old backend.
-3. Choose the Free plan when the trial ends.
+3. Choose the Free plan when the trial ends. Do not wait long: Railway deletes the volumes of a trial 30 days after its credit is used up.
 4. MySQL: set the start command, turn on Serverless, deploy. The data is on the volume and stays. The site is down for about a minute.
 5. Backend: turn on Serverless, deploy the latest commit.
 6. Check: `/api/health` answers, the demo opens, an administrator can sign in, and the numbers match the backup.
@@ -53,9 +53,9 @@ There is no new database version, so the old and new backend work with the same 
 
 | Problem | Do this |
 |---|---|
-| Backend does not start or runs out of memory | Railway, backend, Deployments: choose the last good deployment and roll back |
+| Backend does not start or runs out of memory | Railway, backend, Deployments: choose the last good deployment. **Rollback** works for 24 hours after it was replaced. Later, use **Redeploy**, which builds the old version again |
 | MySQL does not start | Put the old start command back and deploy. On Free this is only a short-term fix, because the old command can outgrow 0.5 GB |
-| Wake-up fails | Turn Serverless off for that service and deploy. Watch the usage |
+| Wake-up fails | Read the logs of the service that does not start. Then go back to the last good version, as above. Sleeping cannot be avoided on Free |
 | Frontend problem | Vercel, Deployments: Instant Rollback |
 | Data is damaged | Restore the backup into a **new** database first and compare it. Never delete the volume |
 

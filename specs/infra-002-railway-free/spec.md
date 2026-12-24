@@ -37,6 +37,8 @@ Local, 2026-12-24, 500 MB and 1 CPU per container, MySQL 9. Memory in MiB.
 | MySQL, idle | 332 | 137 to 188 |
 | MySQL, 10 users | 361, peak 441 | 207 to 211, peak 233 |
 
+On Railway itself, the old version needed 22.3 s to start on 2026-12-20. That is close to the local value. The new version has not run there yet.
+
 No run reached the limit. Speed under load stayed the same, about 100 ms for a typical request with 10 users.
 
 One extra run also counted every program file in the backend's memory, as a new cloud computer may do. Memory reached the 500 MiB limit, but 312 MiB was real use and the rest was file cache that the system gives back. Nothing was stopped, and the typical request took 95 ms.
