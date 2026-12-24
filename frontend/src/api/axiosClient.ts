@@ -12,8 +12,40 @@ import {
 let inMemoryToken: string | null = null;
 let unauthorizedHandler: (() => void) | null = null;
 
+/** A new one starts with every sign-in and sign-out. A request is only sent and answered in its own session. */
+let session = { id: 0, end: new AbortController() };
+const sessionEndListeners = new Set<() => void>();
+
+/** The user signed out, or someone else signed in, before the request was finished. */
+export class SessionEndedError extends Error {
+  constructor(changeWasSent: boolean) {
+    super(
+      changeWasSent
+        ? 'You were signed out before the server answered, so this may or may not have been saved. Check before you try again.'
+        : 'You were signed out before this was finished. Nothing was sent.',
+    );
+    this.name = 'SessionEndedError';
+  }
+}
+
 export function setInMemoryToken(token: string | null) {
+  if (token === inMemoryToken) {
+    return;
+  }
+  const wasSignedIn = inMemoryToken !== null;
+  const previous = session;
   inMemoryToken = token;
+  session = { id: previous.id + 1, end: new AbortController() };
+  previous.end.abort();
+  if (wasSignedIn) {
+    sessionEndListeners.forEach((listener) => listener());
+  }
+}
+
+/** Runs when a signed-in user signs out, is signed out, or is replaced by another user. */
+export function onSessionEnd(listener: () => void): () => void {
+  sessionEndListeners.add(listener);
+  return () => sessionEndListeners.delete(listener);
 }
 
 export function getInMemoryToken(): string | null {
@@ -35,6 +67,8 @@ declare module 'axios' {
   interface AxiosRequestConfig {
     /** Set on the one automatic repeat of a read, so it is never repeated again. */
     isRepeat?: boolean;
+    /** The session the request was made in. A repeat keeps it. */
+    sessionId?: number;
   }
 }
 
@@ -42,9 +76,29 @@ function isRead(config: InternalAxiosRequestConfig): boolean {
   return (config.method ?? 'get').toLowerCase() === 'get';
 }
 
+/** Waits for the server, but stops waiting as soon as the session ends. */
+function waitInSession(serverAwake: Promise<void>, end: AbortSignal): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const stop = () => reject(new SessionEndedError(false));
+    end.addEventListener('abort', stop, { once: true });
+    serverAwake.then(resolve, reject).finally(() => end.removeEventListener('abort', stop));
+  });
+}
+
 axiosClient.interceptors.request.use(async (config) => {
-  // A change waits for the server before it is sent, so it never has to be sent twice.
-  await (isRead(config) ? waitUntilServerAwake() : ensureServerAwake());
+  config.sessionId ??= session.id;
+  if (config.sessionId === session.id) {
+    // A change waits for the server before it is sent, so it never has to be sent twice.
+    await waitInSession(isRead(config) ? waitUntilServerAwake() : ensureServerAwake(), session.end.signal);
+  }
+  // The token below belongs to whoever is signed in now, so this must be the last check before it is added.
+  if (config.sessionId !== session.id) {
+    throw new SessionEndedError(false);
+  }
+  if (isRead(config)) {
+    // A change that was already sent is not cut off. The server finishes it for the user who made it.
+    config.signal ??= session.end.signal;
+  }
   if (inMemoryToken) {
     config.headers.Authorization = `Bearer ${inMemoryToken}`;
   }
@@ -54,9 +108,16 @@ axiosClient.interceptors.request.use(async (config) => {
 axiosClient.interceptors.response.use(
   (response) => {
     markServerAnswered();
+    if (response.config.sessionId !== session.id) {
+      throw new SessionEndedError(!isRead(response.config));
+    }
     return response;
   },
   (error) => {
+    if (error.config && error.config.sessionId !== session.id) {
+      // A late answer to an earlier user must not be repeated, and must not sign out the current one.
+      return Promise.reject(new SessionEndedError(!isRead(error.config)));
+    }
     if (isServerUnreachable(error)) {
       markServerUnreachable();
       const config = error.config;

@@ -91,6 +91,7 @@ example, if the order was completed in between, the replay shows COMPLETED.
 4. In the frontend, one health check waits for the server and all other requests queue behind it. A login or an order is therefore sent once, after the server is awake.
 5. The unread alerts refresh when the page changes, not every minute. An open tab must not keep the server awake.
 6. Java uses 40% of the memory for data, the simple garbage collector, the quick compiler and a class archive made during the image build.
+7. Because requests can now wait for minutes, each one belongs to the session it was made in. When the user signs out or changes, waiting requests are cancelled and never sent with another user's token.
 
 **Consequences.** The first visitor after a quiet period waits. The first request after 30 quiet seconds opens a new database connection. A visitor who stays on one page sees new alerts only after moving to another page. The image is about 120 MB larger.
 

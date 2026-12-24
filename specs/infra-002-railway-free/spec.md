@@ -19,6 +19,7 @@ On 2026-12-24 the live backend used 540 MB and MySQL 416 MB, all day and night. 
 - **RF-07** Nothing keeps the server awake on purpose.
 - **RF-08** Work planned for a fixed time still happens on a server that sleeps.
 - **RF-09** Login rules, demo restrictions, CORS checks and data are unchanged. No database migration.
+- **RF-10** A request belongs to the session it was made in. When that session ends, a waiting request is not sent, a failed read is not repeated, and a late answer neither reaches the next user nor signs them out. The data of the last user is removed from the browser's memory.
 
 ## Decisions
 
@@ -48,7 +49,8 @@ One extra run also counted every program file in the backend's memory, as a new 
 | Check | Result |
 |---|---|
 | `mvnw clean verify`, in Asia/Kolkata and in UTC | 168 of 168 each time, coverage gate met |
-| Frontend types, lint, tests, build | Passed, 98 of 98 tests |
+| Frontend types, lint, tests, build | Passed, 110 of 110 tests |
+| User changes while the server wakes | The waiting order is not sent. Before RF-10, it was sent with the token of the next user |
 | Sign-in, demo, dashboard, 7 reports, orders, repeated order, cancel, demo write refused | 19 of 19 checks passed through the stand-in |
 | No visitors for 5 minutes | Both stopped sending and were put to sleep |
 | Wake-up with both asleep, first request refused | Ready after 9.4 s, demo dashboard after 9.8 s |
