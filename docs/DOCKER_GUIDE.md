@@ -135,19 +135,28 @@ To go back to a backup:
 
 What it does, in this order:
 
-1. Loads the file into a temporary database. A damaged, wrong or incomplete file is refused here.
-2. Asks you to type `RESTORE`.
-3. Stops the backend and checks that no other program is connected. The site shows errors during this time, usually for less than a minute.
-4. Saves the current data as `stockledger-before-restore-...sql`.
-5. Replaces the data, compares every table with the backup, and starts the backend again.
+1. Checks that the database keeps its data in the volume `stockledger_mysql_data`. If that is not certain, it stops.
+2. Loads the file into a temporary database, and builds a second one from our own migrations for the version of the backup. A damaged or wrong file, or one without a table, column, index or link of its version, is refused here.
+3. Asks you to type `RESTORE`.
+4. Stops the backend, makes the database read-only and checks that no other program is connected. The site shows errors during this time, usually for less than a minute.
+5. Saves the current data as `stockledger-before-restore-...sql`.
+6. Replaces the data, compares every table with the backup, allows changes again and starts the backend.
 
 Close database programs such as MySQL Workbench first. If one is connected, the script stops and changes nothing.
+
+Older backups work too, from version 1 on. A backup of a newer version than the code in your folder is refused: switch to the branch that made it first.
+
+What the script cannot do:
+
+- **It does not notice deleted rows that nothing points to.** It finds a missing customer that an order needs, but not an order that was removed together with its items. The `.sha256` file next to a backup shows whether the file changed after it was made.
+- **It cannot stop an administrator of the database.** The user `root` can turn the protection off, and can save changes during step 6. The application and other normal users cannot.
+- **Restarting the database container during a restore removes the protection.** Do not run `docker restart` or `docker compose up` until the script is done.
 
 ### If a restore fails
 
 - **"Nothing was changed":** correct what the message says and try again.
 - **"Your previous data is back":** the application works as before. The backup could not be used.
-- **"The database is not complete":** the backend stays stopped, so nobody works with half of the data. Your data is in the file that the message names. Correct the cause, which is shown above the message. A full disk is a common one. Then restore that file:
+- **"The database is not complete":** the backend stays stopped and the database stays read-only, so nobody works with half of the data. Your data is in the file that the message names. Correct the cause, which is shown above the message. A full disk is a common one. Then restore that file:
 
 ```powershell
 .\scripts\docker-restore.ps1 -BackupFile "$HOME\StockLedger-Backups\stockledger-before-restore-DATE-TIME.sql"
@@ -157,7 +166,8 @@ Close database programs such as MySQL Workbench first. If one is connected, the 
 docker start stockledger-backend
 ```
 
-- **You closed the window in the middle, or the computer stopped:** restore the newest `stockledger-before-restore-...sql` in the same way.
+- **You closed the window in the middle, or the computer stopped:** restore the newest `stockledger-before-restore-...sql` in the same way. If the script did not get as far as saving that file, your data is unchanged. Then run `docker restart stockledger-mysql`, wait a minute, and run `docker start stockledger-backend`.
+- **The site can show data but not save it:** the database may still be read-only after a restore that did not finish. Finish the restore first, as above. A restore that works turns the protection off.
 
 These cases are tested with throwaway databases. The test does not touch your data:
 

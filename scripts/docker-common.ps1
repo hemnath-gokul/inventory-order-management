@@ -187,12 +187,13 @@ function Invoke-WithFiles([string]$Arguments, [string]$InputFile, [string]$Outpu
 }
 
 # Asks a database container a question as root. Returns the lines, or $null when it failed.
-function Get-SqlLines([string]$Container, [string]$Sql) {
+# The text goes through a shell, so it must not contain double quotes or backticks.
+function Get-SqlLines([string]$Container, [string]$Sql, [string]$Database = '') {
     $output = [System.IO.Path]::GetTempFileName()
     try {
         $code = Invoke-WithFiles -Arguments "exec -i $Container sh" -OutputFile $output -InputText @"
 export MYSQL_PWD="`$MYSQL_ROOT_PASSWORD"
-exec mysql -h127.0.0.1 -uroot -N -e "$Sql" 2>/dev/null
+exec mysql -h127.0.0.1 -uroot -N -e "$Sql" $Database 2>/dev/null
 "@
         if ($code -ne 0) { return $null }
         return , @(Get-Content -LiteralPath $output)
@@ -216,13 +217,76 @@ done
     } finally { Remove-Item -LiteralPath $output -ErrorAction SilentlyContinue }
 }
 
-function Import-Backup([string]$Container, [string]$File) {
-    return Invoke-WithFiles -Arguments "exec -i $Container sh -c `"MYSQL_PWD=`$MYSQL_ROOT_PASSWORD exec mysql -uroot --default-character-set=utf8mb4 `$MYSQL_DATABASE`"" -InputFile $File
+function Import-Backup([string]$Container, [string]$File, [string]$Database = '$MYSQL_DATABASE') {
+    return Invoke-WithFiles -Arguments "exec -i $Container sh -c `"MYSQL_PWD=`$MYSQL_ROOT_PASSWORD exec mysql -uroot --default-character-set=utf8mb4 $Database`"" -InputFile $File
+}
+
+# Lists every column, index and link between tables of a database, one per line. Returns $null when it failed.
+function Get-SchemaParts([string]$Container, [string]$Database) {
+    return , (Get-SqlLines $Container @'
+select concat_ws(' ', 'column', table_name, column_name, column_type, if(is_nullable = 'YES', 'optional', 'required')) from information_schema.columns where table_schema = database();
+select concat_ws(' ', 'index', table_name, index_name, if(non_unique, 'on', 'unique on'), group_concat(column_name order by seq_in_index)) from information_schema.statistics where table_schema = database() group by table_name, index_name, non_unique;
+select concat_ws(' ', 'link', table_name, constraint_name, column_name, 'to', referenced_table_name, referenced_column_name) from information_schema.key_column_usage where table_schema = database() and referenced_table_name is not null
+'@ $Database)
+}
+
+# Compares a loaded backup with the database that our own migrations make for the same version.
+# Returns what is wrong with it, or an empty string.
+function Get-BackupProblem([string]$Container) {
+    $history = Get-SqlLines $Container "select concat(version, ' ', success) from flyway_schema_history where version is not null order by installed_rank" '$MYSQL_DATABASE'
+    if (-not $history) { return 'This is not a backup of StockLedger.' }
+    $failed = @($history | Where-Object { $_ -notlike '* 1' })
+    if ($failed.Count -gt 0) { return "The database change to version $(($failed[0] -split ' ')[0]) was not finished when this backup was made." }
+    $versions = @($history | ForEach-Object { ($_ -split ' ')[0] })
+
+    $known = @{}
+    foreach ($file in Get-ChildItem -LiteralPath (Join-Path $RepoRoot 'backend\src\main\resources\db\migration') -Filter '*.sql') {
+        if ($file.Name -notmatch '^V(\d+)__') { return "The script cannot check backups, because it does not understand the name of the migration $($file.Name)." }
+        $known[[int]$Matches[1]] = $file.FullName
+    }
+    foreach ($version in $versions) {
+        if ($version -notmatch '^\d+$' -or -not $known.ContainsKey([int]$version)) {
+            return "This backup has database version $version, and the code in this folder does not know it. Switch to the branch or commit that made the backup, and try again."
+        }
+    }
+    $newest = ($versions | ForEach-Object { [int]$_ } | Measure-Object -Maximum).Maximum
+    $steps = @($known.Keys | Where-Object { $_ -le $newest } | Sort-Object)
+    foreach ($step in $steps) { if ("$step" -notin $versions) { return "This backup is of version $newest, but the database change to version $step is missing in it." } }
+
+    $reference = 'stockledger_reference'
+    $migrations = [System.IO.Path]::GetTempFileName()
+    try {
+        [System.IO.File]::WriteAllText($migrations, (($steps | ForEach-Object { [System.IO.File]::ReadAllText($known[$_]) }) -join "`n"))
+        if ($null -eq (Get-SqlLines $Container "create database $reference character set utf8mb4 collate utf8mb4_0900_ai_ci") -or (Import-Backup $Container $migrations $reference) -ne 0) {
+            return "The script cannot check this backup, because the migrations up to version $newest did not run."
+        }
+    } finally { Remove-Item -LiteralPath $migrations -ErrorAction SilentlyContinue }
+    $expected = Get-SchemaParts $Container $reference
+    $actual = Get-SchemaParts $Container '$MYSQL_DATABASE'
+    if (-not $expected -or -not $actual) { return 'The tables of this backup cannot be read.' }
+    # Extra tables and columns are allowed. Only something that is missing or different makes a backup incomplete.
+    $missing = @($expected | Where-Object { $_ -cnotin $actual })
+    if ($missing.Count -gt 0) {
+        $present = @($actual | ForEach-Object { ($_ -split ' ')[1] } | Select-Object -Unique)
+        $tables = @($expected | ForEach-Object { ($_ -split ' ')[1] } | Select-Object -Unique | Where-Object { $_ -cnotin $present })
+        if ($tables.Count -gt 0) { return "This backup is incomplete. Version $newest needs these tables, and they are missing: $($tables -join ', ')." }
+        return "This backup is incomplete. Version $newest needs this, and it is missing or different: $(@($missing | Select-Object -First 5) -join '; ')."
+    }
+
+    # A row that points to a row in another table is proof that the other row existed.
+    $queries = Get-SqlLines $Container "select concat('select ''', table_name, ' to ', referenced_table_name, ''' from ', table_name, ' c left join ', referenced_table_name, ' p on p.', referenced_column_name, ' = c.', column_name, ' where c.', column_name, ' is not null and p.', referenced_column_name, ' is null limit 1;') from information_schema.key_column_usage where table_schema = database() and referenced_table_name is not null" '$MYSQL_DATABASE'
+    if ($null -eq $queries) { return 'The tables of this backup cannot be read.' }
+    if ($queries.Count -gt 0) {
+        $broken = Get-SqlLines $Container ($queries -join "`n") '$MYSQL_DATABASE'
+        if ($null -eq $broken) { return 'The rows of this backup cannot be read.' }
+        if ($broken.Count -gt 0) { return "This backup is incomplete. Rows are missing that other rows need: $($broken -join ', ')." }
+    }
+    return ''
 }
 
 # Loads a backup into a temporary database, in memory, and returns the checksums of its tables.
-# Returns $null when the backup cannot be loaded.
-function Get-BackupChecksums([string]$File) {
+# Returns $null when the backup cannot be loaded. With -Complete, it stops when something is missing in the backup.
+function Get-BackupChecksums([string]$File, [switch]$Complete) {
     $temporary = "stockledger-restore-test-$PID"
     $image = (Get-Container $MysqlContainer).Image
     $name = (& docker exec $MysqlContainer printenv MYSQL_DATABASE)
@@ -236,6 +300,10 @@ function Get-BackupChecksums([string]$File) {
         }
         if (-not $ready) { Stop-WithMessage 'The temporary database did not become ready.' }
         if ((Import-Backup $temporary $File) -ne 0) { return $null }
+        if ($Complete) {
+            $problem = Get-BackupProblem $temporary
+            if ($problem) { Stop-WithMessage "$problem Nothing was changed." }
+        }
         return , (Get-TableChecksums $temporary)
     } finally {
         # Only the temporary container made above. Its data was in memory.

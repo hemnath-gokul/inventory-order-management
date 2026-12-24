@@ -14,6 +14,10 @@
 - [x] T12 Remove the old containers, images and network, with the owner's approval. The original database volume and all backups are kept
 - [x] T13 Test the recovery steps: restore the verified backup, and make a new one from the original volume
 - [x] T14 Build `backend/Dockerfile` without arguments, as Railway does, and run it with the `prod` profile on MySQL 9.7
+- [x] T15 Safe order of a restore, with a trial load and a way back (DK-11)
+- [x] T16 Check that a backup is complete for its version (DK-12)
+- [x] T17 Identify the database volume, and refuse anything unclear (DK-13)
+- [x] T18 Refuse changes during a restore (DK-14)
 
 ## Found while testing
 

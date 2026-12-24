@@ -56,6 +56,9 @@ Append after each session: date, branch, HEAD, completed IDs, changed files, che
 - **Branch:** `chore/docker-environment`, pull request 36. Pull request 35 is merged.
 - **Found in review, and confirmed:** the restore script saved the current data while the backend was still running. In a test with constant writes, 22 saved records were lost. A damaged file also emptied the database and left the backend stopped.
 - **Done:** DK-11 in [INFRA-001](../../specs/infra-001-docker-environment/spec.md). `scripts/tests/docker-restore.test.ps1` failed 11 checks with the old script and passes with the new one.
+- **Second review, also confirmed:** a backup with only the version table was accepted and replaced all data. A database without a volume was overwritten. A program with connections of a moment lost 33 saved records, and made both the restore and the way back fail.
+- **Done after it:** DK-12 to DK-14. 21 checks failed with the script from `5cdb4f7`. All 68 pass now. The eight backups with data on the owner's computer, versions 7 and 10, pass the completeness check.
+- **Limits:** see "What the script cannot do" in the [Docker guide](../DOCKER_GUIDE.md#backup-and-recovery).
 - **Not checked:** PowerShell 7. The test needs Docker and Windows, so it does not run in CI.
 
 ## 2026-12-24: requests belong to their session
