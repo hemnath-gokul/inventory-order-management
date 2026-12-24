@@ -93,6 +93,14 @@ The deployment work is complete. These operational tasks are deferred. They need
 | Sign in as an administrator on the live site | Any time | Guide, step 6 |
 | Back up the live database regularly, and test a restore | Before every deployment, and on a schedule the owner chooses | Guide, step 1. Backups never go into the repository |
 
+## 2026-12-24: BUG-005, empty number fields
+
+- **Branch:** `fix/bug-005-empty-numbers` from `6567d4e`, which already contains the Phase 6 work below.
+- **Done:** [BUG-005](../../specs/bug-005-empty-numbers/spec.md) T1 to T6. Web app only, no server change.
+- **Checks:** 215 frontend tests, and every number field in a real browser with a disposable database. The product, stock and order forms also in Firefox and WebKit.
+- **Not changed:** database, server code, CI, Docker files, live settings, live data.
+- **Next:** the owner reviews. Merging publishes the web app on Vercel.
+
 ## 2026-12-24: Phase 6, HTTP errors and Zod 4
 
 - **Branches:** `fix/bug-003-http-errors` and `chore/deps-001-zod-4`, both from `44bcd5b`. Committed locally, not pushed or deployed. Each can be merged or reverted without the other.

@@ -65,6 +65,8 @@ export function NewOrderPage() {
   const [cart, setCart] = useState<CartItem[]>([]);
   const [customerId, setCustomerId] = useState<string>('');
   const [discountInput, setDiscountInput] = useState<string>('0');
+  // Browsers give '' for text they cannot read, such as "10e". It must not count as no discount.
+  const [discountUnreadable, setDiscountUnreadable] = useState(false);
   const [notes, setNotes] = useState('');
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [quickAddOpen, setQuickAddOpen] = useState(false);
@@ -192,7 +194,14 @@ export function NewOrderPage() {
     [cart],
   );
   const parsedDiscount = discountInput.trim() === '' ? 0 : Number(discountInput);
-  const discountInvalid = Number.isNaN(parsedDiscount) || parsedDiscount < 0 || parsedDiscount > subtotal;
+  // Checks the number, not its text: 1e-3 has too many decimals, 5.000 does not.
+  const discountTooPrecise = Number(parsedDiscount.toFixed(2)) !== parsedDiscount;
+  const discountInvalid =
+    discountUnreadable ||
+    discountTooPrecise ||
+    Number.isNaN(parsedDiscount) ||
+    parsedDiscount < 0 ||
+    parsedDiscount > subtotal;
   const safeDiscount = discountInvalid ? 0 : parsedDiscount;
   const taxableAmount = Math.max(0, subtotal - safeDiscount);
   const estimatedTax = Math.round(taxableAmount * ESTIMATED_TAX_RATE * 100) / 100;
@@ -521,9 +530,14 @@ export function NewOrderPage() {
                 fullWidth
                 value={discountInput}
                 onChange={(e) => setDiscountInput(e.target.value)}
+                onInput={(e) => setDiscountUnreadable((e.target as HTMLInputElement).validity.badInput)}
                 error={discountInvalid}
                 helperText={
-                  discountInvalid ? `Discount must be between ${formatCurrency(0)} and ${formatCurrency(subtotal)}` : undefined
+                  discountTooPrecise
+                    ? 'Max 2 decimals'
+                    : discountInvalid
+                      ? `Discount must be between ${formatCurrency(0)} and ${formatCurrency(subtotal)}`
+                      : undefined
                 }
                 inputProps={{ min: 0, step: '0.01' }}
               />

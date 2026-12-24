@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { purchaseOrdersApi } from '../api/purchaseOrdersApi';
@@ -88,6 +88,21 @@ describe('PurchaseOrderDetailPage', () => {
     await waitFor(() =>
       expect(purchaseOrdersApi.receive).toHaveBeenCalledWith(7, { items: [{ productId: 10, quantity: 6 }] }),
     );
+  });
+
+  it('refuses text the browser cannot read instead of skipping the line', async () => {
+    const user = userEvent.setup();
+    renderDetail('ROLE_EMPLOYEE', makePurchaseOrder());
+    await user.click(await screen.findByRole('button', { name: 'Receive Stock' }));
+    const dialog = await screen.findByRole('dialog');
+    const cableQty = within(dialog).getByRole('spinbutton', { name: 'Quantity to receive for HDMI Cable' });
+
+    // Browsers give '' for text such as "2e", although it is still visible in the field.
+    Object.defineProperty(cableQty, 'validity', { value: { badInput: true } });
+    fireEvent.input(cableQty, { target: { value: '' } });
+
+    expect(within(dialog).getByText('Whole number, 0 or more')).toBeInTheDocument();
+    expect(within(dialog).getByRole('button', { name: /^Receive \d+ units?$/ })).toBeDisabled();
   });
 
   it('keeps the receive dialog open and shows the server error', async () => {
