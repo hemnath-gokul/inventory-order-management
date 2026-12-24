@@ -113,12 +113,29 @@ Fixed on 2026-12-24. Every number field, its rule and the browser results are in
 - [x] Text that the browser cannot read as a number is refused.
 - [x] A discount with more than two decimals is refused, however it is written.
 
-### Cart quantity jumps to 1 when it is cleared — Not started
+### BUG-006: Cart quantity jumps to 1 when it is cleared — Done
 
-Found while testing BUG-005, older than it. Clearing the quantity in New Order shows 1 at once, so typing
-3 next gives 13. The wrong number is visible, and the stock limit still applies.
+> As a cashier, I want the quantity to stay as I type it, so that I do not order 13 pieces instead of 3.
 
-AC: the field may be empty while typing. An empty field blocks Place Order instead of becoming 1.
+Fixed on 2026-12-25. The rules, the tests and the browser results are in the
+[specification](specs/bug-006-cart-quantity/spec.md).
+
+- [x] The field may be empty while typing. No quantity is put in that nobody chose.
+- [x] An empty, wrong or too large quantity has a message and blocks Place Order.
+- [x] When the stock drops during checkout, the typed quantity stays and the new limit is shown.
+- [x] A double click sends one request.
+- [x] The new limit is shown for every product in the cart, not only for those on the shown page.
+
+### BUG-007: A repeated order can be told "not enough stock" although it was saved — Not started
+
+Found on 2026-12-25 while checking BUG-006. Older than it. Two requests with the same `Idempotency-Key` arrive at the same
+moment. The second one looks for a saved order before the first one is finished, waits for the stock, and is then refused with
+409. It happened in 37 of 40 tries when the stock was enough for one order only.
+
+Stock is taken once, and one more repeat returns the saved order. The risk is a person who believes the message, changes the
+cart and orders again.
+
+AC: a repeat with the same key and the same body returns the saved order, also when it arrives while the first one is running.
 
 ### DEPS-002: Update the Java libraries with known findings — Done
 

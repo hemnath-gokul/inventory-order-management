@@ -163,3 +163,13 @@ The deployment work is complete. These operational tasks are deferred. They need
 | Feature 001: sessions and refresh tokens | This is Phase 7 | Not started |
 
 **Next:** Dependabot alerts, then BUG-004 with the cart quantity, then DEPS-003, then feature 001.
+
+## 2026-12-25: BUG-006, cart quantity
+
+- **Branch:** `fix/bug-006-cart-quantity` from `915b203`, merged with [pull request 44](https://github.com/hemnath-gokul/inventory-order-management/pull/44).
+- **Done:** [BUG-006](../../specs/bug-006-cart-quantity/spec.md) T1 to T6. Web app only.
+- **Review:** new stock limits were missing for cart products on another page, search or category. Corrected on the same day.
+- **Checks:** 252 frontend tests, and the cart in Chromium, Firefox and WebKit with a disposable database.
+- **Found:** BUG-007, a repeated order can get a wrong refusal. In the [backlog](../../BACKLOG.md).
+- **Not changed:** server, database, CI, Docker files, live settings, live data.
+- **Live:** Vercel publishes the web app at once. Railway needs no new version.

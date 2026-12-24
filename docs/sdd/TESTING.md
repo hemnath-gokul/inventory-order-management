@@ -60,6 +60,18 @@ Checked on 2026-12-24. The browser results are in the [specification](../../spec
 | Product, stock and order forms in Chromium, Firefox and WebKit | | **Pass** |
 | Lint, types, production build, `npm audit` | Pass, 0 findings | **Pass**, 0 findings |
 
+## BUG-006
+
+Checked on 2026-12-25. The browser results are in the [specification](../../specs/bug-006-cart-quantity/spec.md#results).
+
+| Check | Before (`915b203`) | After |
+|---|---|---|
+| Frontend tests | 215 of 215 | **Pass**: 252 of 252 |
+| The first 23 new tests on the old page | 17 of 23 failed, as expected | Pass |
+| The 13 tests for products that are not on the screen | 11 of 13 failed before the correction | Pass |
+| Cart in Chromium, Firefox and WebKit | | **Pass**: 78 of 78 checks, and 33 of 33 for products that are not on the screen |
+| Lint, types, production build, `npm audit` | Pass, 0 findings | **Pass**, 0 findings |
+
 ## Phase 6
 
 BUG-003, checked on 2026-12-24. The Zod upgrade has its own record in its specification.
