@@ -31,7 +31,7 @@ Fixes marked *fixed* are on branch `docs/stockledger-sdd` and not deployed.
 | P3 | Three unreliable tests. One came from an application weakness: saved times used the computer's time zone | False alarms | *Fixed*, see [TESTING.md](TESTING.md) |
 | P4 | The dashboard uses Indian business days. `ReportService` date ranges and `OrderService` order numbers use UTC days | A sale at 02:00 in India counts as today on the dashboard and yesterday in reports | *Fixed*, [BUG-001](../../specs/bug-001-business-day/spec.md) |
 | P5 | `escapeCsv` quotes text but does not neutralize spreadsheet formulas | A product name starting with `=` could run as a formula in Excel | *Fixed*, [BUG-002](../../specs/bug-002-csv-formula-safety/spec.md) |
-| P6 | `npm audit`: 9 findings, 3 critical. Only `zod` (high) ships to users. The rest are test and build tools | Fixes need major upgrades | *8 fixed*, `zod` deferred, see [DEPENDENCIES.md](DEPENDENCIES.md) |
+| P6 | `npm audit`: 9 findings, 3 critical. Only `zod` (high) ships to users. The rest are test and build tools | Fixes need major upgrades | *Fixed*. `zod` with [DEPS-001](../../specs/deps-001-zod-4/spec.md). For Java libraries see [DEPENDENCIES.md](DEPENDENCIES.md) |
 | P7 | No tests for `AuthContext.tsx` or `axiosClient.ts` | 001 changes both | Open, 001 task T021 |
 | P8 | Client mistakes return 500 instead of 4xx: badly typed parameters, malformed JSON, unknown addresses and unsupported methods. `GlobalExceptionHandler` has no rule for them | Wrong error for the client, and false alarms in the logs | Date-time filters *fixed*. The rest is confirmed and in the [backlog](../../BACKLOG.md) |
 

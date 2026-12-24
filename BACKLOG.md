@@ -98,6 +98,37 @@ AC:
 Left out of feature 001 on purpose (decision D7). Rules for whoever builds it: never restore a cart
 for a different user, clear it on logout, and check prices and stock again before ordering.
 
+### BUG-005: An empty number field is saved as 0 — Not started, recommended next
+
+> As a stock keeper, I want an empty field to be refused, so that I do not wipe a stock count by accident.
+
+Confirmed in a browser on 2026-12-24, in the version before and after the Zod upgrade.
+
+| Form | Empty field | Now | Expected |
+|---|---|---|---|
+| Adjust stock | New target quantity | The stock is set to 0 | "Enter target stock quantity", and nothing is sent |
+| Product | Cost Price | Saved as 0 | Saved as "not known" |
+
+Cause: the form turns empty text into the number 0 before it checks for an empty field.
+
+### DEPS-002: Update the Jackson and Tomcat patch versions — Not started, recommended next
+
+Version properties in `pom.xml`, then the full backend check. See
+[DEPENDENCIES.md](docs/sdd/DEPENDENCIES.md#java-libraries).
+
+### DEPS-003: Spring Boot 4 — Not started
+
+Free support for 3.5 ended on 30 June 2026. A major upgrade that needs its own specification. It also
+covers the Flyway notice.
+
+### DEPS-004: Automatic checks for Java libraries — Not started
+
+Turn on Dependabot alerts (owner), then consider OSV-Scanner in CI.
+
+### DEPS-005: ESLint 10 — Not started
+
+ESLint 9 is no longer supported. Developer tool only.
+
 ## Sprint 2 (2026-12-20)
 
 ### US-201: One-click recruiter demo — Done
