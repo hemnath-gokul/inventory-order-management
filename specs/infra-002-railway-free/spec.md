@@ -38,11 +38,29 @@ Local, 2026-12-24, 500 MB and 1 CPU per container, MySQL 9. Memory in MiB.
 | MySQL, idle | 332 | 137 to 188 |
 | MySQL, 10 users | 361, peak 441 | 207 to 211, peak 233 |
 
-On Railway itself, the old version needed 22.3 s to start on 2026-12-20. That is close to the local value. The new version has not run there yet.
+On Railway itself, the old version needed 22.3 s to start on 2026-12-20. That is close to the local value. The new version is measured below.
 
 No run reached the limit. Speed under load stayed the same, about 100 ms for a typical request with 10 users.
 
 One extra run also counted every program file in the backend's memory, as a new cloud computer may do. Memory reached the 500 MiB limit, but 312 MiB was real use and the rest was file cache that the system gives back. Nothing was stopped, and the typical request took 95 ms.
+
+## On Railway itself
+
+Measured on 2026-12-24 with commit `c865a61`, still on the trial, which allows 1 GB per service. Memory in MB, as Railway shows it.
+
+| | Before | After |
+|---|---|---|
+| Backend memory | 545 | 433 to 447 |
+| MySQL memory | 427 | 246 to 283 |
+| Backend start | 22.3 s | 9.1 s with MySQL awake, 12.9 and 13.9 s with MySQL asleep |
+| MySQL start | | About 2 s |
+| Backend asleep after the last request | Never | About 6 to 7 minutes |
+| MySQL asleep after the last use | Never | About 7 to 10 minutes |
+| Page ready, both asleep | | 20.5 s signed in, 17.2 s on the sign-in page |
+
+- Both wake-ups: waking message shown, one health check, no request sent twice, nothing in the browser console. The demo session survived the sleep. A double click on "Try the demo" sent one sign-in.
+- MySQL shut down cleanly before both sleeps.
+- All business records were the same before the deployment, after each step and after both wake-ups. Only the "updated" time of the demo account changes, at every start of the backend.
 
 ## Checks
 
@@ -66,7 +84,7 @@ The stand-in is a small local program that stops a container after five minutes 
 
 ## Limits
 
-- Sleeping was not tested on Railway itself. Its start-up may be slower than on this computer.
+- Memory on the Free plan itself is not measured yet. It allows 0.5 GB, so Java reserves a smaller heap there than in the trial.
 - The first visitor after a quiet period waits.
 - Any visitor wakes the server, including search engines and scanners.
 - The low-stock check runs at 02:00 only if the server is awake. It also runs after every start.

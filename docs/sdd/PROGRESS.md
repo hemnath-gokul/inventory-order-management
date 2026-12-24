@@ -68,3 +68,15 @@ Append after each session: date, branch, HEAD, completed IDs, changed files, che
 - **Done:** RF-10 in [INFRA-002](../../specs/infra-002-railway-free/spec.md), with 11 new tests.
 - **Checks:** frontend 109 of 109.
 - **Not changed:** the backend, live settings, live data.
+
+## 2026-12-24: live on Railway with sleeping
+
+- **Branch:** `docs/railway-free-results` from `c865a61`. Documents only. Pull requests 35, 36 and 37 are merged.
+- **Done, approved by the owner:** steps 1, 2, 4, 5 and 8 of the [Railway Free guide](../RAILWAY_FREE.md#order-of-deployment). MySQL and the backend were deployed, and the backend runs commit `c865a61`.
+- **Before it:** a fresh backup, restored in isolation. All 14 tables matched.
+- **Data:** 181 orders, 38 products, 16 customers, 509 stock movements and all other business records are the same as before. Database version 10, no migration.
+- **Live site:** all screens, date filters, both CSV exports, notifications and phone width checked through the read-only demo. No failed request and no console error. Five attempts to change data were refused with 403.
+- **Sleeping:** both services sleep and wake. Times and memory are in [INFRA-002](../../specs/infra-002-railway-free/spec.md#on-railway-itself).
+- **Found:** an open MySQL page in Railway keeps MySQL awake.
+- **Not checked:** signing in as an administrator on the live site, and memory on the Free plan.
+- **Open for the owner:** choose the Free plan when the trial ends, and remove the public address of MySQL (step 7).
