@@ -54,8 +54,10 @@ Checked on 2026-12-24. The browser results are in the [specification](../../spec
 
 | Check | Before (`6567d4e`) | After |
 |---|---|---|
-| Frontend tests | 163 of 163 | **Pass**: 193 of 193 |
+| Frontend tests | 163 of 163 | **Pass**: 215 of 215 |
 | The first 15 new tests on the old forms | 15 of 15 failed, as expected | Pass |
+| 22 ways to write a discount, before the rule was corrected | 5 of 22 failed, as expected | Pass |
+| Product, stock and order forms in Chromium, Firefox and WebKit | | **Pass** |
 | Lint, types, production build, `npm audit` | Pass, 0 findings | **Pass**, 0 findings |
 
 ## Phase 6

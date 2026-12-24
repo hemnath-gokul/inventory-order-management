@@ -109,6 +109,14 @@ Fixed on 2026-12-24. Every number field, its rule and the browser results are in
 - [x] An empty target quantity, unit price or reorder level gets a message, and nothing is sent.
 - [x] An empty cost price is saved as "not known". A typed 0 stays 0.
 - [x] Text that the browser cannot read as a number is refused.
+- [x] A discount with more than two decimals is refused, however it is written.
+
+### Cart quantity jumps to 1 when it is cleared — Not started
+
+Found while testing BUG-005, older than it. Clearing the quantity in New Order shows 1 at once, so typing
+3 next gives 13. The wrong number is visible, and the stock limit still applies.
+
+AC: the field may be empty while typing. An empty field blocks Place Order instead of becoming 1.
 
 ### DEPS-002: Update the Jackson and Tomcat patch versions — Not started, recommended next
 

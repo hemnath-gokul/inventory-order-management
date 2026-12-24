@@ -54,7 +54,7 @@ Reorder Level is optional for the server, which uses 10 for a new product. The f
 - **NF-04** A typed 0 is saved where the table allows it.
 - **NF-05** Saving a change in one field changes no other number.
 - **NF-06** Text that the browser cannot read as a number is refused, never treated as empty.
-- **NF-07** Prices keep both decimals. A third decimal is refused before sending, as the server would.
+- **NF-07** Prices and discounts keep both decimals. A value with more than two is refused before sending, as the server would. The value counts, not its text: `1e-3` is refused, `1e2` and `5.000` are not.
 - **NF-08** A wrong value in a hidden field does not block the form.
 - **NF-09** After a refused or failed save the form stays open with the typed values.
 - **NF-10** Labels, keyboard use, focus on the first wrong field and `aria-invalid` stay as they were.
@@ -63,6 +63,7 @@ Reorder Level is optional for the server, which uses 10 for a new product. The f
 
 - `emptyAsMissing` in `frontend/src/utils/numberFields.ts` turns empty text into "missing" before the number check. A required field then gives its own message, and an optional one stays missing.
 - `numberFormResolver`, used by the product form, also asks the browser whether a field holds text that it cannot read (`validity.badInput`). The order discount and the purchase order dialog are not schema forms, so they ask the same question in the field itself.
+- The order discount is compared with itself, rounded to two decimals. The first version looked for three digits at the end of the text. That let `1e-3` and `1.2345e1` through to the server, which refused them, and it refused the valid `5.000`. A review found it before the merge. The price fields were right already.
 - Adjust Stock checks one of two shapes, chosen by its mode (`z.discriminatedUnion`). Before, one shape covered both and also checked the hidden field.
 - The server is not changed. It already refuses missing required values, negative numbers and a third decimal.
 
@@ -82,7 +83,7 @@ Reorder Level is optional for the server, which uses 10 for a new product. The f
 
 ## Tests
 
-30 automatic tests, in `FormValidation`, `NewOrderPage`, `PurchaseOrderDetailPage` and `numberFields`. 15 of them were written before the fix and failed on the old code.
+52 automatic tests, in `FormValidation`, `NewOrderPage`, `PurchaseOrderDetailPage` and `numberFields`. 15 of them were written before the fix and failed on the old code. 22 more check how a discount can be written. 5 of those failed before the rule was corrected.
 
 ## Results
 
@@ -90,7 +91,7 @@ Checked on 24 December 2026. The browser test used a disposable database with sa
 
 | Check | Before | After |
 |---|---|---|
-| Frontend tests | 163 passed | 193 passed |
+| Frontend tests | 163 passed | 215 passed |
 | The first 15 new tests on the old forms | 15 failed | Passed |
 | Lint, types, production build, `npm audit` | Pass, 0 findings | The same |
 | Two-decimals rule on every price from 0.00 to 20,000.00 | | None wrongly refused |
@@ -134,7 +135,24 @@ Saved, and then read from the database:
 
 Closing an edit with Cancel and opening it again showed the saved values.
 
-**Not checked:** Safari and Firefox. They let people type more characters into a number field, which the `badInput` check should also catch.
+### Discounts written in different ways
+
+The same keys were typed in Chromium 160, Firefox 162 and WebKit 27.2, the engine of Safari. The server column shows the same text sent straight to the server. Every refusal there saved no order and moved no stock.
+
+| Typed | Web app | Server |
+|---|---|---|
+| Empty, `0`, `0.00` | No discount | No discount |
+| `0.01`, `1e-2`, `10.25`, `1e2` | Accepted | Saved as 0.01, 0.01, 10.25, 100 |
+| `5.000`, `1.230` | Accepted, sent as 5 and 1.23 | Refuses the longer text, accepts 5 and 1.23 |
+| `0.001`, `1.234`, `1e-3`, `1.2345e1` | Max 2 decimals | Refused |
+| `-1`, `1e21`, `99999999999` | Discount must be between … | Refused |
+| `1e`, `1e-`, `10e`, `-` | Refused as unreadable | Never sent |
+
+- So no amount was ever rounded without a message. The server refuses more than two decimals, before and after this fix.
+- Firefox also shows spaces and letters in a number field. Both are refused there. The other two do not let them in.
+- The product and Adjust Stock forms gave the same messages in all three.
+
+**Not checked:** Safari itself on a Mac or iPhone. WebKit on Windows is its engine, not the whole browser.
 
 ## Rollback
 

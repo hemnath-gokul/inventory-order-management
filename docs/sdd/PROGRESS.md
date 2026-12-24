@@ -97,7 +97,7 @@ The deployment work is complete. These operational tasks are deferred. They need
 
 - **Branch:** `fix/bug-005-empty-numbers` from `6567d4e`, which already contains the Phase 6 work below.
 - **Done:** [BUG-005](../../specs/bug-005-empty-numbers/spec.md) T1 to T6. Web app only, no server change.
-- **Checks:** 193 frontend tests, and every number field in a real browser with a disposable database.
+- **Checks:** 215 frontend tests, and every number field in a real browser with a disposable database. The product, stock and order forms also in Firefox and WebKit.
 - **Not changed:** database, server code, CI, Docker files, live settings, live data.
 - **Next:** the owner reviews. Merging publishes the web app on Vercel.
 
