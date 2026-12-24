@@ -1,6 +1,6 @@
 # Bug fix: the cart changes the quantity while it is being typed
 
-**ID:** BUG-006. **Created:** 2026-12-25, against `915b203`. **Status:** done on its branch, waiting for review
+**ID:** BUG-006. **Created:** 2026-12-25, against `915b203`. **Status:** done
 
 ## Problem
 
