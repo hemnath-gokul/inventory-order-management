@@ -291,9 +291,13 @@ describe('cart quantity', () => {
   });
 
   it('sends one order for a double click', async () => {
-    const { user } = await openWithDock();
+    await openWithDock();
     vi.mocked(ordersApi.create).mockReturnValue(new Promise(() => {}));
-    await user.dblClick(placeOrder());
+    // Both clicks arrive before the button can be drawn as disabled, as in a real browser.
+    const button = placeOrder();
+    fireEvent.click(button);
+    fireEvent.click(button);
+    await screen.findByRole('button', { name: 'Submitting Order…' });
     expect(ordersApi.create).toHaveBeenCalledTimes(1);
     expect(screen.getByRole('button', { name: 'Submitting Order…' })).toBeDisabled();
   });

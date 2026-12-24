@@ -135,6 +135,8 @@ export function NewOrderPage() {
   // One key per order attempt. Retrying the same cart (double click, timeout, network error) reuses
   // the key so the server returns the first order; changing the cart starts a new attempt.
   const pendingAttemptRef = useRef<{ key: string; payload: string } | null>(null);
+  // Known at once, while the button is only disabled with the next drawing. A double click is faster.
+  const submittingRef = useRef(false);
 
   /** Someone else may have bought the stock. The limits change, the typed quantities do not. */
   const refreshCartLimits = async () => {
@@ -165,6 +167,9 @@ export function NewOrderPage() {
         void refreshCartLimits();
       }
       showError(msg);
+    },
+    onSettled: () => {
+      submittingRef.current = false;
     },
   });
 
@@ -235,7 +240,7 @@ export function NewOrderPage() {
   const estimatedTotal = Math.round((taxableAmount + estimatedTax) * 100) / 100;
 
   const handleSubmitOrder = () => {
-    if (cart.length === 0 || quantitiesInvalid || discountInvalid) {
+    if (submittingRef.current || cart.length === 0 || quantitiesInvalid || discountInvalid) {
       return;
     }
     setSubmitError(null);
@@ -249,6 +254,7 @@ export function NewOrderPage() {
     if (pendingAttemptRef.current?.payload !== payloadJson) {
       pendingAttemptRef.current = { key: newIdempotencyKey(), payload: payloadJson };
     }
+    submittingRef.current = true;
     createOrderMutation.mutate({ payload, idempotencyKey: pendingAttemptRef.current.key });
   };
 
