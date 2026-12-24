@@ -122,6 +122,8 @@ Works immediately on a fresh clone (uses safe `dev` defaults if `.env` is omitte
 docker compose up --build
 ```
 
+On Windows, prefer `.\scripts\docker-start.ps1`. It also checks the ports and rebuilds an image that no longer matches the code. Development mode, backups and troubleshooting are in the [Docker guide](docs/DOCKER_GUIDE.md).
+
 - **Frontend (Nginx):** http://localhost:3000
 - **Backend API:** http://localhost:8080
 - **Swagger UI:** http://localhost:8080/swagger-ui/index.html
@@ -179,7 +181,7 @@ docker compose down
 | `CORS_ALLOWED_ORIGINS` | `http://localhost:3000,http://localhost:5173` | **Yes** | Comma-separated allowed browser origins (`*` disallowed). |
 | `SWAGGER_ENABLED` | `true` (`false` in `prod`) | No | Enables `/swagger-ui` and `/v3/api-docs`. |
 | `VITE_API_BASE_URL` | `http://localhost:8080` (`""` in Docker Nginx) | Yes (Vercel) | Frontend API base URL. |
-| `BUSINESS_TIME_ZONE` | `Asia/Kolkata` | No | Backend. Decides when a business day starts, for "today", reports, date filters and document numbers. Docker Compose does not pass it on. |
+| `BUSINESS_TIME_ZONE` | `Asia/Kolkata` | No | Backend. Decides when a business day starts, for "today", reports, date filters and document numbers. Docker Compose passes it to both the backend and the frontend. |
 | `VITE_BUSINESS_TIME_ZONE` | `Asia/Kolkata` | No | Frontend build. Must match `BUSINESS_TIME_ZONE`. |
 
 ---

@@ -1,6 +1,10 @@
 target/
 .mvn/timing.properties
 .git/
+.env
+.env.*
+Dockerfile
+.dockerignore
 *.log
 *.iml
 .idea/

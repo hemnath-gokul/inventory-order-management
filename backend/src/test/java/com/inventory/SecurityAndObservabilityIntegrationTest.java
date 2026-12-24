@@ -58,7 +58,13 @@ class SecurityAndObservabilityIntegrationTest extends AbstractMySqlIntegrationTe
 
         mockMvc.perform(get("/actuator/info"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.app.name").value("Inventory & Order Management System"));
+                .andExpect(jsonPath("$.app.name").value("Inventory & Order Management System"))
+                .andExpect(jsonPath("$.app.version").isNotEmpty())
+                .andExpect(jsonPath("$.app.commit").isNotEmpty())
+                .andExpect(jsonPath("$.app['build-time']").isNotEmpty())
+                // Public endpoint: a new field here needs a decision.
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$.app.length()").value(4));
 
         mockMvc.perform(get("/actuator/env"))
                 .andExpect(status().isUnauthorized());

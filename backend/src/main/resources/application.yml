@@ -34,7 +34,10 @@ management:
 info:
   app:
     name: Inventory & Order Management System
-    version: 1.0.0
+    version: ${APP_VERSION:1.0.0}
+    # Filled in by the Docker build. Public at /actuator/info, so nothing secret belongs here.
+    commit: ${APP_GIT_COMMIT:unknown}
+    build-time: ${APP_BUILD_TIME:unknown}
 
 logging:
   pattern:

@@ -31,3 +31,23 @@ Append after each session: date, branch, HEAD, completed IDs, changed files, che
 - **Decisions:** constitution 1.0.0 ratified. D5, D7 and D8 accepted as recommended. D6 is stricter than recommended: browser sign-in needs CSRF protection too.
 - **Review:** no application code changed after the 2026-12-23 checks. BUG-003 was confirmed and added to [BACKLOG.md](../../BACKLOG.md). The `zod` upgrade path was tried in a throwaway copy, see [DEPENDENCIES.md](DEPENDENCIES.md).
 - **Not checked:** the fixed screens in a real browser, Maven dependency vulnerabilities, live settings.
+
+## 2026-12-24: permanent Docker environment
+
+- **Branch:** `chore/docker-environment` from `cec3c74`. Committed locally, not pushed. Pull request 35 was not changed.
+- **Done:** [INFRA-001](../../specs/infra-001-docker-environment/spec.md) T1 to T14.
+- **Data:** restored from a verified backup into the volume `stockledger_mysql_data`. The original volume was not changed.
+- **Not checked:** the setup on macOS or Linux, and on a computer that has never downloaded the base images.
+- **Cleanup:** the old containers, images and network were removed with the owner's approval. The original database volume and all backups are kept.
+- **Recovery:** the old environment cannot be started again. Its data can be restored in two tested ways, see [Recovery](../../specs/infra-001-docker-environment/spec.md#recovery).
+- **Open:** a decision, later, on the original volume. Nothing depends on it.
+
+## 2026-12-24: safer database restore
+
+- **Branch:** `chore/docker-environment`, pull request 36. Pull request 35 is merged.
+- **Found in review, and confirmed:** the restore script saved the current data while the backend was still running. In a test with constant writes, 22 saved records were lost. A damaged file also emptied the database and left the backend stopped.
+- **Done:** DK-11 in [INFRA-001](../../specs/infra-001-docker-environment/spec.md). `scripts/tests/docker-restore.test.ps1` failed 11 checks with the old script and passes with the new one.
+- **Second review, also confirmed:** a backup with only the version table was accepted and replaced all data. A database without a volume was overwritten. A program with connections of a moment lost 33 saved records, and made both the restore and the way back fail.
+- **Done after it:** DK-12 to DK-14. 21 checks failed with the script from `5cdb4f7`. All 68 pass now. The eight backups with data on the owner's computer, versions 7 and 10, pass the completeness check.
+- **Limits:** see "What the script cannot do" in the [Docker guide](../DOCKER_GUIDE.md#backup-and-recovery).
+- **Not checked:** PowerShell 7. The test needs Docker and Windows, so it does not run in CI.
