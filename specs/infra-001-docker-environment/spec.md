@@ -26,7 +26,10 @@ Three things let this go unnoticed:
 - **DK-08** No script deletes a volume or runs a prune command.
 - **DK-09** Login rules, demo restrictions, CORS checks and security headers are not weakened.
 - **DK-10** `docker compose up --build` still works on a fresh clone without the scripts.
-- **DK-11** A restore never loses a saved record. The file is tried in a temporary database first, nothing can write between the safety backup and the restore, and a failed restore puts the previous data back. Only the volume `stockledger_mysql_data` can be restored into.
+- **DK-11** A restore never loses a saved record. The file is tried in a temporary database first, nothing can write between the safety backup and the restore, and a failed restore puts the previous data back.
+- **DK-12** Only a complete backup is restored. It must contain every table, column, index and link that our migrations make for its own version, from version 1 on, without gaps, failed changes or rows that point to nothing.
+- **DK-13** A restore starts only when the database is positively identified: exactly one mount for `/var/lib/mysql`, of the type volume, named `stockledger_mysql_data`, and MySQL uses that folder. Anything unclear stops it.
+- **DK-14** From before the safety backup until the restore has worked, the database refuses changes, also through connections that last only a moment. The known limits are in the [Docker guide](../../docs/DOCKER_GUIDE.md#backup-and-recovery).
 
 ## Out of scope
 
