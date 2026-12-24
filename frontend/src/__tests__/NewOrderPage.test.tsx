@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -138,6 +138,31 @@ describe('NewOrderPage', () => {
     // Cart still holds the item after error so the user can adjust qty
     expect(screen.getByRole('button', { name: 'Decrease quantity for USB-C Dock' })).toBeInTheDocument();
   });
+
+  it('reads an empty discount as no discount, but refuses text the browser cannot read', async () => {
+    const user = userEvent.setup();
+    vi.mocked(ordersApi.create).mockReset();
+    renderNewOrder();
+    await user.click(await screen.findByRole('button', { name: 'Add' }));
+    const discount = screen.getByLabelText('Discount (₹)');
+
+    // Browsers give '' for text such as "10e", although it is still visible in the field.
+    Object.defineProperty(discount, 'validity', { configurable: true, value: { badInput: true } });
+    fireEvent.input(discount, { target: { value: '' } });
+    expect(discount).toBeInvalid();
+    expect(screen.getByRole('button', { name: 'Place Order' })).toBeDisabled();
+
+    Object.defineProperty(discount, 'validity', { value: { badInput: false } });
+    fireEvent.input(discount, { target: { value: '0.005' } });
+    expect(screen.getByText('Max 2 decimals')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Place Order' })).toBeDisabled();
+
+    fireEvent.input(discount, { target: { value: '' } });
+    await user.click(screen.getByRole('button', { name: 'Place Order' }));
+    await waitFor(() => expect(ordersApi.create).toHaveBeenCalledTimes(1));
+    expect(vi.mocked(ordersApi.create).mock.calls[0][0].discount).toBe(0);
+  });
+
   it('reuses the Idempotency-Key when the same cart is retried and makes a new one when the cart changes', async () => {
     const user = userEvent.setup();
     vi.mocked(ordersApi.create).mockClear();

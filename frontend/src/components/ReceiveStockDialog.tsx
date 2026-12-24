@@ -47,10 +47,13 @@ export function ReceiveStockDialog({
 }: ReceiveStockDialogProps) {
   const openItems = items.filter((i) => i.remainingQuantity > 0);
   const [quantities, setQuantities] = useState<QuantityMap>(() => buildDefaults(items));
+  // Browsers give '' for text they cannot read, such as "2e". It must not be skipped like an empty line.
+  const [unreadable, setUnreadable] = useState<Record<number, boolean>>({});
 
   useEffect(() => {
     if (open) {
       setQuantities(buildDefaults(items));
+      setUnreadable({});
     }
     // Reset only when the dialog opens, not on every refetch of items.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -58,6 +61,10 @@ export function ReceiveStockDialog({
 
   const lineErrors: Record<number, string | undefined> = {};
   for (const item of openItems) {
+    if (unreadable[item.productId]) {
+      lineErrors[item.productId] = 'Whole number, 0 or more';
+      continue;
+    }
     const raw = quantities[item.productId] ?? '';
     if (raw.trim() === '') {
       continue;
@@ -131,6 +138,10 @@ export function ReceiveStockDialog({
                       type="number"
                       value={quantities[item.productId] ?? ''}
                       onChange={(e) => setQuantities((prev) => ({ ...prev, [item.productId]: e.target.value }))}
+                      onInput={(e) => {
+                        const { badInput } = (e.target as HTMLInputElement).validity;
+                        setUnreadable((prev) => ({ ...prev, [item.productId]: badInput }));
+                      }}
                       error={Boolean(lineErrors[item.productId])}
                       helperText={lineErrors[item.productId]}
                       inputProps={{
