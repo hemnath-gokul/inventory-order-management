@@ -80,12 +80,12 @@ Checked on 2026-12-25. The boundary matrix is in the [specification](../../specs
 
 | Check | Before (`915b203`) | After |
 |---|---|---|
-| Maven clean verify, UTC and Asia/Kolkata | 264 of 264 | **Pass**: 352 of 352 in UTC. 351 of 351 in Asia/Kolkata, before the last test was added |
-| JaCoCo service lines, gate 70% | 89.93% (965 of 1073) | **90.04%** (976 of 1084) |
+| Maven clean verify, UTC and Asia/Kolkata | 264 of 264 | **Pass**: 365 of 365 in both |
+| JaCoCo service lines, gate 70% | 89.93% (965 of 1073) | **90.13%** (977 of 1084) |
 | JaCoCo error handling lines | 97.74% (130 of 133) | 97.20% (139 of 143) |
-| JaCoCo all lines | 91.67% (1916 of 2090) | **91.75%** (1947 of 2122) |
+| JaCoCo all lines | 91.67% (1916 of 2090) | **91.81%** (1950 of 2124) |
 | Frontend tests | 215 of 215 | **Pass**: 226 of 226 |
-| Together with BUG-006, in a separate checkout | Not applicable | **Pass**: 250 frontend tests, the same backend |
+| Together with BUG-006, in a separate checkout | Not applicable | **Pass**: 263 frontend tests, the same backend |
 
 ## DEPS-002
 

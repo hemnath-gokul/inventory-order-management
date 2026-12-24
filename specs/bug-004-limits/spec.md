@@ -52,6 +52,7 @@ These are limits of the storage, **not business rules**. A lower limit for the s
 - **NL-09** The largest allowed value still works.
 - **NL-10** The forms name the same limits before sending.
 - **NL-11** No new business limit, no database change.
+- **NL-12** Naming the line costs nothing for a valid request, however many lines it has.
 
 ## Error contract
 
@@ -79,6 +80,29 @@ This is the shape that wrong fields always had. A whole number with too many dig
 | `PurchaseOrderMapper` | The suggestion is calculated with `long` and stays in the range |
 | Product, Inventory and New purchase order forms | The same limits, with a message at the field |
 
+### The place of a line in a long request
+
+The lines are processed by product number, because the row locks need one fixed order. The message must name the place in the request, so that place has to be found again. The first version searched the request for every line, also when nothing was wrong. The review of 25 December 2026 found this. Now the place is looked up only for the line that is refused, and the request ends there.
+
+`n` is the number of lines:
+
+| Version | Time, valid request | Time, refused request | Extra memory |
+|---|---|---|---|
+| First version: search for every line | O(n²) | O(n²) | O(1) kept, but one text for each line |
+| A map from product to place | O(n) | O(n) | O(n) |
+| **Chosen: search only when refused** | O(n) | O(n), one search | O(1) |
+
+Sorting the lines, O(n log n), is needed in every version and stays the largest part. A separate measurement of this loop alone, without a database, median of 7 runs:
+
+| Lines | First version | Map | Chosen |
+|---|---|---|---|
+| 100 | 0.010 ms | 0.003 ms | below 0.001 ms |
+| 1,000 | 0.93 ms | 0.03 ms | 0.001 ms |
+| 5,000 | 26 ms | 0.2 ms | 0.004 ms |
+| 20,000 | 506 ms | 1.4 ms | 0.016 ms |
+
+A usual order has fewer than 20 lines, so nobody will feel the difference. The order of the locks, the check for duplicates, the messages and the transaction are the same.
+
 ### The total of a purchase order
 
 The earlier plan wanted to refuse one above 9,999,999,999.99. But no column stores this total, and Java calculates it exactly. So a limit would be a business rule, and that needs the owner's approval. The largest possible one, 21,474,836,469,978,525,163.53, is now a test. **For the owner:** the browser rounds amounts above about 90 trillion on the screen. The saved values stay exact.
@@ -90,6 +114,7 @@ The earlier plan wanted to refuse one above 9,999,999,999.99. But no column stor
 | `BIGINT` and wider money columns | A database change for numbers no shop has. The largest stock on the live site is 311 |
 | `Math.addExact` | It throws the same error for too much and too little. Too little must stay a 409 |
 | Turn database errors into 400 | Would also hide real faults, and says nothing about the field |
+| A class that keeps each line together with its place | An extra object for every line, for a number that is used only in an error |
 | `@Max(2147483647)` on quantities | The type refuses more already, before this check could run |
 
 ## Boundary matrix
@@ -120,11 +145,12 @@ Checked on 25 December 2026, against a disposable database. Nothing was sent to 
 
 | Check | Before | After |
 |---|---|---|
-| Backend tests, UTC and Asia/Kolkata | 264 passed | 352 passed in UTC. 351 in Asia/Kolkata, before the last test was added |
+| Backend tests, UTC and Asia/Kolkata | 264 passed | 365 passed in both |
+| 10 tests with 2,000 unsorted lines, before the search was corrected | 8 failed, up to 2,000 searches | Passed, 0 searches, or 1 when a line is refused |
 | The new limit tests on the old server | 39 of 77 failed. A few of them only expected a wrong success code, and were corrected | Passed |
 | The new form tests on the old forms | 10 failed | Passed |
 | Frontend tests | 215 passed | 226 passed |
-| Service lines covered, gate 70 % | 89.93 % | 90.04 % |
+| Service lines covered, gate 70 % | 89.93 % | 90.13 % |
 | Unexpected server errors while the limits were tried on the production image | 4 | 0 |
 | 36 different Postman requests | | The same status codes as before |
 | 95 other wrong requests | | The same answers. Only a number that is too large now names the range |
@@ -151,3 +177,4 @@ Revert the commits. There is no data or setting to restore. Old and new versions
 - [x] T5 Full verification in UTC and Asia/Kolkata
 - [x] T6 Real browser with a disposable database
 - [x] T7 Project records
+- [x] T8 Correction after the review: one search at most for a refused line
