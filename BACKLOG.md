@@ -99,20 +99,24 @@ AC: a number that cannot be stored returns 400 and names the limit. The owner ch
 Left out of feature 001 on purpose (decision D7). Rules for whoever builds it: never restore a cart
 for a different user, clear it on logout, and check prices and stock again before ordering.
 
-### BUG-005: An empty number field is saved as 0 — Not started, recommended next
+### BUG-005: An empty number field is saved as 0 — Done
 
 > As a stock keeper, I want an empty field to be refused, so that I do not wipe a stock count by accident.
 
-The first two were confirmed in a browser on 2026-12-24, before and after the Zod upgrade. The others were confirmed with a form test.
+Fixed on 2026-12-24. Every number field, its rule and the browser results are in the
+[specification](specs/bug-005-empty-numbers/spec.md).
 
-| Form | Empty field | Now | Expected |
-|---|---|---|---|
-| Adjust stock | New target quantity | The stock is set to 0 | "Enter target stock quantity", and nothing is sent |
-| Product | Cost Price | Saved as 0 | Saved as "not known" |
-| Product | Unit Price | Saved as 0, so the product is free | "Enter a price", and nothing is sent |
-| Product | Reorder Level | Saved as 0, so the low-stock warning comes only at 0 | Refused with a message |
+- [x] An empty target quantity, unit price or reorder level gets a message, and nothing is sent.
+- [x] An empty cost price is saved as "not known". A typed 0 stays 0.
+- [x] Text that the browser cannot read as a number is refused.
+- [x] A discount with more than two decimals is refused, however it is written.
 
-Cause: the form turns empty text into the number 0 before it checks for an empty field.
+### Cart quantity jumps to 1 when it is cleared — Not started
+
+Found while testing BUG-005, older than it. Clearing the quantity in New Order shows 1 at once, so typing
+3 next gives 13. The wrong number is visible, and the stock limit still applies.
+
+AC: the field may be empty while typing. An empty field blocks Place Order instead of becoming 1.
 
 ### DEPS-002: Update the Java libraries with known findings — Done, not deployed
 

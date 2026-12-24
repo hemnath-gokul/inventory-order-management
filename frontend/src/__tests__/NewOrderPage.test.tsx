@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -138,6 +138,80 @@ describe('NewOrderPage', () => {
     // Cart still holds the item after error so the user can adjust qty
     expect(screen.getByRole('button', { name: 'Decrease quantity for USB-C Dock' })).toBeInTheDocument();
   });
+
+  it('reads an empty discount as no discount, but refuses text the browser cannot read', async () => {
+    const user = userEvent.setup();
+    vi.mocked(ordersApi.create).mockReset();
+    renderNewOrder();
+    await user.click(await screen.findByRole('button', { name: 'Add' }));
+    const discount = screen.getByLabelText('Discount (₹)');
+
+    // Browsers give '' for text such as "10e", although it is still visible in the field.
+    Object.defineProperty(discount, 'validity', { configurable: true, value: { badInput: true } });
+    fireEvent.input(discount, { target: { value: '' } });
+    expect(discount).toBeInvalid();
+    expect(screen.getByRole('button', { name: 'Place Order' })).toBeDisabled();
+
+    Object.defineProperty(discount, 'validity', { value: { badInput: false } });
+    fireEvent.input(discount, { target: { value: '0.005' } });
+    expect(screen.getByText('Max 2 decimals')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Place Order' })).toBeDisabled();
+
+    fireEvent.input(discount, { target: { value: '' } });
+    await user.click(screen.getByRole('button', { name: 'Place Order' }));
+    await waitFor(() => expect(ordersApi.create).toHaveBeenCalledTimes(1));
+    expect(vi.mocked(ordersApi.create).mock.calls[0][0].discount).toBe(0);
+  });
+
+  // The value counts, not the way it is written. The subtotal is 50.
+  it.each([
+    ['0', 0],
+    ['0.00', 0],
+    ['0.01', 0.01],
+    ['0.29', 0.29],
+    ['49.99', 49.99],
+    ['50', 50],
+    ['1e-2', 0.01],
+    ['1e1', 10],
+    ['1.234e1', 12.34],
+    ['5.000', 5],
+    ['1.230', 1.23],
+  ])('sends the discount %s as %d', async (typed, sent) => {
+    const user = userEvent.setup();
+    vi.mocked(ordersApi.create).mockReset();
+    renderNewOrder();
+    await user.click(await screen.findByRole('button', { name: 'Add' }));
+    fireEvent.input(screen.getByLabelText('Discount (₹)'), { target: { value: typed } });
+
+    await user.click(screen.getByRole('button', { name: 'Place Order' }));
+    await waitFor(() => expect(ordersApi.create).toHaveBeenCalledTimes(1));
+    expect(vi.mocked(ordersApi.create).mock.calls[0][0].discount).toBe(sent);
+  });
+
+  it.each([
+    ['0.001', 'Max 2 decimals'],
+    ['1.234', 'Max 2 decimals'],
+    ['1e-3', 'Max 2 decimals'],
+    ['1e-7', 'Max 2 decimals'],
+    ['1.2345e1', 'Max 2 decimals'],
+    ['-0.01', /^Discount must be between/],
+    ['-1', /^Discount must be between/],
+    ['50.01', /^Discount must be between/],
+    ['1e2', /^Discount must be between/],
+    ['1e21', /^Discount must be between/],
+    ['99999999999', /^Discount must be between/],
+  ])('refuses the discount %s', async (typed, message) => {
+    const user = userEvent.setup();
+    renderNewOrder();
+    await user.click(await screen.findByRole('button', { name: 'Add' }));
+    const discount = screen.getByLabelText('Discount (₹)');
+    fireEvent.input(discount, { target: { value: typed } });
+
+    expect(discount).toBeInvalid();
+    expect(screen.getByText(message)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Place Order' })).toBeDisabled();
+  });
+
   it('reuses the Idempotency-Key when the same cart is retried and makes a new one when the cart changes', async () => {
     const user = userEvent.setup();
     vi.mocked(ordersApi.create).mockClear();

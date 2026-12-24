@@ -48,6 +48,18 @@ An earlier version of the second commit kept the old 5-second test limit. Three 
 
 Before the fix, all 12 boundary tests in `BusinessDayIntegrationTest` failed in Asia/Kolkata, and the CSV safety test failed in both time zones. A 13th boundary test, for daylight saving, was written with the fix.
 
+## BUG-005
+
+Checked on 2026-12-24. The browser results are in the [specification](../../specs/bug-005-empty-numbers/spec.md#results).
+
+| Check | Before (`6567d4e`) | After |
+|---|---|---|
+| Frontend tests | 163 of 163 | **Pass**: 215 of 215 |
+| The first 15 new tests on the old forms | 15 of 15 failed, as expected | Pass |
+| 22 ways to write a discount, before the rule was corrected | 5 of 22 failed, as expected | Pass |
+| Product, stock and order forms in Chromium, Firefox and WebKit | | **Pass** |
+| Lint, types, production build, `npm audit` | Pass, 0 findings | **Pass**, 0 findings |
+
 ## Phase 6
 
 BUG-003, checked on 2026-12-24. The Zod upgrade has its own record in its specification.
