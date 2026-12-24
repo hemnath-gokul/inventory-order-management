@@ -74,7 +74,7 @@ const purchaseOrderSchema = z
       }
       if (seen.has(item.productId)) {
         ctx.addIssue({
-          code: z.ZodIssueCode.custom,
+          code: 'custom',
           path: ['items', index, 'productId'],
           message: 'Product already added on another line',
         });
