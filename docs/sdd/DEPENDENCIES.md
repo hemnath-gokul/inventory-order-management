@@ -33,7 +33,18 @@ The Java libraries were checked for the first time on 2026-12-24, see [Java libr
 
 Free support for Spring Boot 3.5 ended on 30 June 2026. The installed 3.5.16 is its last free version, so library updates no longer arrive through it.
 
-On 2026-12-24 the Java libraries were compared once with the public [OSV](https://osv.dev) database. Updates are planned as DEPS-002 and DEPS-003 in the [backlog](../../BACKLOG.md). The owner keeps the detailed assessment, because this repository is public.
+On 2026-12-24 the Java libraries were compared with the public [OSV](https://osv.dev) database. [DEPS-002](../../specs/deps-002-java-patches/spec.md) updated the ones that have a fix for Spring Boot 3.5:
+
+| Library | Before | After | Property in `pom.xml` |
+|---|---|---|---|
+| Tomcat | 10.1.55 | 10.1.63 | `tomcat.version` |
+| Jackson | 2.21.4 | 2.21.10 | `jackson-bom.version` |
+| Commons Lang | 3.17.0 | 3.18.0 | `commons-lang3.version` |
+| Log4j API | 2.24.3 | 2.25.6 | `log4j2.version` |
+
+**These four versions are now our responsibility.** Dependabot does not suggest updates for them. Check them every month, and delete the four properties with Spring Boot 4.
+
+The rest needs Spring Boot 4 (DEPS-003 in the [backlog](../../BACKLOG.md)). The owner keeps the detailed assessment, because this repository is public.
 
 **Ways to repeat this check automatically**
 

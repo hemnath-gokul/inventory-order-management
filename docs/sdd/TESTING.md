@@ -62,6 +62,18 @@ BUG-003, checked on 2026-12-24. The Zod upgrade has its own record in its specif
 | 95 requests to a real server that answer 500 | 49 | 0 |
 | Together with the Zod upgrade, in a separate checkout, UTC | Not applicable | **Pass**: 253 backend tests |
 
+## DEPS-002
+
+Checked on 2026-12-24. The comparison of the old and new release is in the [specification](../../specs/deps-002-java-patches/spec.md#results).
+
+| Check | Before (`6567d4e`) | After (`7024b9d`) |
+|---|---|---|
+| Maven clean verify, UTC and Asia/Kolkata | 253 of 253 | **Pass**: 264 of 264 in both |
+| JaCoCo service, error handling and all lines | 89.93%, 97.74%, 91.67% | The same |
+| Frontend tests, lint, types, build, `npm audit` | 163 of 163, 0 findings | The same |
+| OSV findings in the Java libraries | 35 | 14, none in the updated libraries |
+| Production image with 500 MB: start, load, database stop, sleep and wake | Pass | **Pass**, the same memory |
+
 ## Running the backend tests in another time zone
 
 ```powershell

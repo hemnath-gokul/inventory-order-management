@@ -114,15 +114,15 @@ The first two were confirmed in a browser on 2026-12-24, before and after the Zo
 
 Cause: the form turns empty text into the number 0 before it checks for an empty field.
 
-### DEPS-002: Update the Jackson and Tomcat patch versions — Not started, recommended next
+### DEPS-002: Update the Java libraries with known findings — Done, not deployed
 
-Version properties in `pom.xml`, then the full backend check. See
-[DEPENDENCIES.md](docs/sdd/DEPENDENCIES.md#java-libraries).
+Tomcat, Jackson, Commons Lang and the Log4j API, on 2026-12-24. The versions, the checks and the rollback are in the
+[specification](specs/deps-002-java-patches/spec.md).
 
 ### DEPS-003: Spring Boot 4 — Not started
 
 Free support for 3.5 ended on 30 June 2026. A major upgrade that needs its own specification. It also
-covers the Flyway notice.
+covers the Flyway notice and deletes the four version properties of DEPS-002.
 
 ### DEPS-004: Automatic checks for Java libraries — Not started
 
