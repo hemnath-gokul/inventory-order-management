@@ -6,6 +6,7 @@ import {
   Button,
   Chip,
   Divider,
+  FormHelperText,
   Grid2,
   IconButton,
   InputAdornment,
@@ -23,6 +24,7 @@ import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
 import PersonAddOutlinedIcon from '@mui/icons-material/PersonAddOutlined';
 import RemoveIcon from '@mui/icons-material/Remove';
 import SearchIcon from '@mui/icons-material/Search';
+import { isAxiosError } from 'axios';
 import { useNavigate } from 'react-router-dom';
 import { categoriesApi } from '../api/categoriesApi';
 import { customersApi } from '../api/customersApi';
@@ -43,13 +45,38 @@ import { MONO_FONT_FAMILY } from '../utils/theme';
 
 const ESTIMATED_TAX_RATE = 0.1;
 
-export interface CartItem {
+interface CartItem {
   productId: number;
   sku: string;
   name: string;
   unitPrice: number;
   maxStock: number;
-  quantity: number;
+  /** Exactly what stands in the field. It may be empty or wrong while someone is typing. */
+  typedQuantity: string;
+  /** Browsers give '' for text they cannot read, such as "2e". That is not the same as empty. */
+  unreadable: boolean;
+}
+
+/** What is wrong with the typed quantity, or null when it can be ordered. */
+function quantityError(item: CartItem): string | null {
+  const quantity = Number(item.typedQuantity);
+  if (item.unreadable) return 'Enter a whole number';
+  if (item.typedQuantity.trim() === '') return 'Enter a quantity';
+  if (!Number.isInteger(quantity)) return 'Enter a whole number';
+  if (quantity < 1) return 'Must be at least 1';
+  if (quantity > item.maxStock) return item.maxStock > 0 ? `Only ${item.maxStock} in stock` : 'Out of stock';
+  return null;
+}
+
+/** One more or one less, always inside the allowed range. An empty field counts as 0. */
+function stepQuantity(item: CartItem, step: 1 | -1): CartItem {
+  const quantity = Number(item.typedQuantity);
+  const next = step > 0 ? Math.floor(quantity) + 1 : Math.ceil(quantity) - 1;
+  return {
+    ...item,
+    typedQuantity: String(Math.max(1, Math.min(item.maxStock, next))),
+    unreadable: false,
+  };
 }
 
 export function NewOrderPage() {
@@ -109,6 +136,13 @@ export function NewOrderPage() {
   // the key so the server returns the first order; changing the cart starts a new attempt.
   const pendingAttemptRef = useRef<{ key: string; payload: string } | null>(null);
 
+  /** Someone else may have bought the stock. The limits change, the typed quantities do not. */
+  const refreshCartLimits = async () => {
+    const { data } = await productsQuery.refetch();
+    const stock = new Map(data?.content.map((product) => [product.id, product.quantity]));
+    setCart((prev) => prev.map((item) => ({ ...item, maxStock: stock.get(item.productId) ?? item.maxStock })));
+  };
+
   const createOrderMutation = useMutation({
     mutationFn: ({ payload, idempotencyKey }: { payload: CreateOrderRequest; idempotencyKey: string }) =>
       ordersApi.create(payload, idempotencyKey),
@@ -126,6 +160,10 @@ export function NewOrderPage() {
     onError: (err) => {
       const msg = extractErrorMessage(err, 'Unable to place order');
       setSubmitError(msg);
+      // Only a clear refusal. After a lost answer the order may exist, and lower stock would block its repeat.
+      if (isAxiosError(err) && err.response?.status === 409) {
+        void refreshCartLimits();
+      }
       showError(msg);
     },
   });
@@ -146,13 +184,8 @@ export function NewOrderPage() {
     setCart((prev) => {
       const existing = prev.find((item) => item.productId === product.id);
       if (existing) {
-        if (existing.quantity >= product.quantity) {
-          return prev;
-        }
         return prev.map((item) =>
-          item.productId === product.id
-            ? { ...item, quantity: Math.min(product.quantity, item.quantity + 1), maxStock: product.quantity }
-            : item,
+          item.productId === product.id ? stepQuantity({ ...item, maxStock: product.quantity }, 1) : item,
         );
       }
       return [
@@ -163,25 +196,16 @@ export function NewOrderPage() {
           name: product.name,
           unitPrice: product.unitPrice,
           maxStock: product.quantity,
-          quantity: 1,
+          typedQuantity: '1',
+          unreadable: false,
         },
       ];
     });
   };
 
-  const updateCartQuantity = (productId: number, requestedQty: number) => {
+  const updateCartItem = (productId: number, change: (item: CartItem) => CartItem) => {
     setSubmitError(null);
-    setCart((prev) =>
-      prev.map((item) => {
-        if (item.productId !== productId) {
-          return item;
-        }
-        const safeQty = Number.isNaN(requestedQty)
-          ? 1
-          : Math.max(1, Math.min(item.maxStock, Math.floor(requestedQty)));
-        return { ...item, quantity: safeQty };
-      }),
-    );
+    setCart((prev) => prev.map((item) => (item.productId === productId ? change(item) : item)));
   };
 
   const removeFromCart = (productId: number) => {
@@ -190,9 +214,12 @@ export function NewOrderPage() {
   };
 
   const subtotal = useMemo(
-    () => cart.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0),
+    () => cart.reduce((sum, item) => sum + (quantityError(item) ? 0 : item.unitPrice * Number(item.typedQuantity)), 0),
     [cart],
   );
+  // Without every quantity there is no total, and nothing to compare the discount with.
+  const quantitiesInvalid = cart.some((item) => quantityError(item) !== null);
+  const amount = (value: number) => (quantitiesInvalid ? '—' : formatCurrency(value));
   const parsedDiscount = discountInput.trim() === '' ? 0 : Number(discountInput);
   // Checks the number, not its text: 1e-3 has too many decimals, 5.000 does not.
   const discountTooPrecise = Number(parsedDiscount.toFixed(2)) !== parsedDiscount;
@@ -201,20 +228,20 @@ export function NewOrderPage() {
     discountTooPrecise ||
     Number.isNaN(parsedDiscount) ||
     parsedDiscount < 0 ||
-    parsedDiscount > subtotal;
+    (!quantitiesInvalid && parsedDiscount > subtotal);
   const safeDiscount = discountInvalid ? 0 : parsedDiscount;
   const taxableAmount = Math.max(0, subtotal - safeDiscount);
   const estimatedTax = Math.round(taxableAmount * ESTIMATED_TAX_RATE * 100) / 100;
   const estimatedTotal = Math.round((taxableAmount + estimatedTax) * 100) / 100;
 
   const handleSubmitOrder = () => {
-    if (cart.length === 0 || discountInvalid) {
+    if (cart.length === 0 || quantitiesInvalid || discountInvalid) {
       return;
     }
     setSubmitError(null);
     const payload: CreateOrderRequest = {
       customerId: customerId ? Number(customerId) : null,
-      items: cart.map((item) => ({ productId: item.productId, quantity: item.quantity })),
+      items: cart.map((item) => ({ productId: item.productId, quantity: Number(item.typedQuantity) })),
       discount: safeDiscount,
       notes: notes.trim() || undefined,
     };
@@ -297,9 +324,10 @@ export function NewOrderPage() {
                 <Box sx={{ p: 2 }}>
                   <Grid2 container spacing={1.5}>
                     {products.map((product) => {
-                      const inCartQty = cartByProductId.get(product.id)?.quantity ?? 0;
+                      const inCart = cartByProductId.get(product.id);
+                      const inCartQty = inCart && !quantityError(inCart) ? Number(inCart.typedQuantity) : 0;
                       const outOfStock = product.quantity <= 0;
-                      const atLimit = inCartQty >= product.quantity;
+                      const atLimit = Number(inCart?.typedQuantity ?? 0) >= product.quantity;
 
                       return (
                         <Grid2 key={product.id} size={{ xs: 12, sm: 6 }}>
@@ -399,7 +427,7 @@ export function NewOrderPage() {
               <Typography variant="h6">Order Cart</Typography>
               <Chip
                 size="small"
-                label={`${cart.reduce((acc, item) => acc + item.quantity, 0)} items`}
+                label={`${cart.reduce((acc, item) => acc + (quantityError(item) ? 0 : Number(item.typedQuantity)), 0)} items`}
                 variant="outlined"
               />
             </Stack>
@@ -454,69 +482,91 @@ export function NewOrderPage() {
               </Box>
             ) : (
               <Stack spacing={1.5} sx={{ mb: 2, maxHeight: 320, overflowY: 'auto', pr: 0.5 }}>
-                {cart.map((item) => (
-                  <Box
-                    key={item.productId}
-                    sx={{
-                      p: 1.5,
-                      borderRadius: 1.5,
-                      border: '1px solid',
-                      borderColor: 'divider',
-                      bgcolor: '#F8FAFC',
-                    }}
-                  >
-                    <Stack direction="row" justifyContent="space-between" alignItems="flex-start" spacing={1}>
-                      <Box sx={{ minWidth: 0 }}>
-                        <Typography variant="body2" fontWeight={600} noWrap>
-                          {item.name}
-                        </Typography>
-                        <Typography variant="caption" color="text.secondary" sx={{ fontFamily: MONO_FONT_FAMILY }}>
-                          {item.sku} · {formatCurrency(item.unitPrice)} each · Max {item.maxStock}
-                        </Typography>
-                      </Box>
-                      <IconButton
-                        size="small"
-                        color="error"
-                        aria-label={`Remove ${item.name}`}
-                        onClick={() => removeFromCart(item.productId)}
-                      >
-                        <DeleteOutlineIcon fontSize="small" />
-                      </IconButton>
-                    </Stack>
-
-                    <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mt: 1 }}>
-                      <Stack direction="row" alignItems="center" spacing={0.5}>
+                {cart.map((item) => {
+                  const error = quantityError(item);
+                  const errorId = `quantity-error-${item.productId}`;
+                  return (
+                    <Box
+                      key={item.productId}
+                      sx={{
+                        p: 1.5,
+                        borderRadius: 1.5,
+                        border: '1px solid',
+                        borderColor: 'divider',
+                        bgcolor: '#F8FAFC',
+                      }}
+                    >
+                      <Stack direction="row" justifyContent="space-between" alignItems="flex-start" spacing={1}>
+                        <Box sx={{ minWidth: 0 }}>
+                          <Typography variant="body2" fontWeight={600} noWrap>
+                            {item.name}
+                          </Typography>
+                          <Typography variant="caption" color="text.secondary" sx={{ fontFamily: MONO_FONT_FAMILY }}>
+                            {item.sku} · {formatCurrency(item.unitPrice)} each · Max {item.maxStock}
+                          </Typography>
+                        </Box>
                         <IconButton
                           size="small"
-                          aria-label={`Decrease quantity for ${item.name}`}
-                          disabled={item.quantity <= 1}
-                          onClick={() => updateCartQuantity(item.productId, item.quantity - 1)}
+                          color="error"
+                          aria-label={`Remove ${item.name}`}
+                          onClick={() => removeFromCart(item.productId)}
                         >
-                          <RemoveIcon fontSize="small" />
-                        </IconButton>
-                        <TextField
-                          size="small"
-                          type="number"
-                          aria-label={`Quantity for ${item.name}`}
-                          value={item.quantity}
-                          onChange={(e) => updateCartQuantity(item.productId, parseInt(e.target.value, 10))}
-                          inputProps={{ min: 1, max: item.maxStock, style: { textAlign: 'center', width: 46 } }}
-                        />
-                        <IconButton
-                          size="small"
-                          aria-label={`Increase quantity for ${item.name}`}
-                          disabled={item.quantity >= item.maxStock}
-                          onClick={() => updateCartQuantity(item.productId, item.quantity + 1)}
-                        >
-                          <AddIcon fontSize="small" />
+                          <DeleteOutlineIcon fontSize="small" />
                         </IconButton>
                       </Stack>
-                      <Typography variant="body2" fontWeight={700} sx={{ fontVariantNumeric: 'tabular-nums' }}>
-                        {formatCurrency(item.unitPrice * item.quantity)}
-                      </Typography>
-                    </Stack>
-                  </Box>
-                ))}
+
+                      <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mt: 1 }}>
+                        <Stack direction="row" alignItems="center" spacing={0.5}>
+                          <IconButton
+                            size="small"
+                            aria-label={`Decrease quantity for ${item.name}`}
+                            disabled={!(Number(item.typedQuantity) > 1)}
+                            onClick={() => updateCartItem(item.productId, (current) => stepQuantity(current, -1))}
+                          >
+                            <RemoveIcon fontSize="small" />
+                          </IconButton>
+                          <TextField
+                            size="small"
+                            type="number"
+                            value={item.typedQuantity}
+                            onChange={(e) => {
+                              const typedQuantity = e.target.value;
+                              updateCartItem(item.productId, (current) => ({ ...current, typedQuantity }));
+                            }}
+                            onInput={(e) => {
+                              const unreadable = (e.target as HTMLInputElement).validity.badInput;
+                              updateCartItem(item.productId, (current) => ({ ...current, unreadable }));
+                            }}
+                            error={error !== null}
+                            inputProps={{
+                              min: 1,
+                              max: item.maxStock,
+                              'aria-label': `Quantity for ${item.name}`,
+                              'aria-describedby': error ? errorId : undefined,
+                              style: { textAlign: 'center', width: 46 },
+                            }}
+                          />
+                          <IconButton
+                            size="small"
+                            aria-label={`Increase quantity for ${item.name}`}
+                            disabled={Number(item.typedQuantity) >= item.maxStock}
+                            onClick={() => updateCartItem(item.productId, (current) => stepQuantity(current, 1))}
+                          >
+                            <AddIcon fontSize="small" />
+                          </IconButton>
+                        </Stack>
+                        <Typography variant="body2" fontWeight={700} sx={{ fontVariantNumeric: 'tabular-nums' }}>
+                          {error ? '—' : formatCurrency(item.unitPrice * Number(item.typedQuantity))}
+                        </Typography>
+                      </Stack>
+                      {error ? (
+                        <FormHelperText id={errorId} error>
+                          {error}
+                        </FormHelperText>
+                      ) : null}
+                    </Box>
+                  );
+                })}
               </Stack>
             )}
 
@@ -536,7 +586,9 @@ export function NewOrderPage() {
                   discountTooPrecise
                     ? 'Max 2 decimals'
                     : discountInvalid
-                      ? `Discount must be between ${formatCurrency(0)} and ${formatCurrency(subtotal)}`
+                      ? quantitiesInvalid
+                        ? 'Discount must be 0 or more'
+                        : `Discount must be between ${formatCurrency(0)} and ${formatCurrency(subtotal)}`
                       : undefined
                 }
                 inputProps={{ min: 0, step: '0.01' }}
@@ -559,7 +611,7 @@ export function NewOrderPage() {
                   Subtotal
                 </Typography>
                 <Typography variant="body2" sx={{ fontVariantNumeric: 'tabular-nums' }}>
-                  {formatCurrency(subtotal)}
+                  {amount(subtotal)}
                 </Typography>
               </Stack>
               <Stack direction="row" justifyContent="space-between">
@@ -575,7 +627,7 @@ export function NewOrderPage() {
                   Est. Tax (10%)
                 </Typography>
                 <Typography variant="body2" sx={{ fontVariantNumeric: 'tabular-nums' }}>
-                  {formatCurrency(estimatedTax)}
+                  {amount(estimatedTax)}
                 </Typography>
               </Stack>
               <Divider sx={{ my: 0.5 }} />
@@ -584,7 +636,7 @@ export function NewOrderPage() {
                   Estimated Total
                 </Typography>
                 <Typography variant="subtitle1" fontWeight={700} sx={{ fontVariantNumeric: 'tabular-nums' }}>
-                  {formatCurrency(estimatedTotal)}
+                  {amount(estimatedTotal)}
                 </Typography>
               </Stack>
               <Typography variant="caption" color="text.secondary">
@@ -596,7 +648,7 @@ export function NewOrderPage() {
               variant="contained"
               size="large"
               fullWidth
-              disabled={cart.length === 0 || discountInvalid || createOrderMutation.isPending}
+              disabled={cart.length === 0 || quantitiesInvalid || discountInvalid || createOrderMutation.isPending}
               onClick={handleSubmitOrder}
             >
               {createOrderMutation.isPending ? 'Submitting Order…' : 'Place Order'}
