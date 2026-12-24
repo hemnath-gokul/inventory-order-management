@@ -1,8 +1,9 @@
 # Session handoff
 
-**Active feature:** 001. Specification approved, no feature code written.
-**Next:** start 001 at task T003, on its own branch. See [tasks.md](../../specs/001-refresh-tokens/tasks.md).
-**Baseline:** green in UTC and Asia/Kolkata, see [TESTING.md](TESTING.md).
+**Phase 5, deployment:** complete on 2026-12-24. See [Phase 5 closed](#2026-12-24-phase-5-closed) for the operational tasks that wait.
+**Next:** Phase 6, not started. It waits for the owner's approval. Planned: BUG-003 in [BACKLOG.md](../../BACKLOG.md) and the `zod` upgrade in [DEPENDENCIES.md](DEPENDENCIES.md).
+**Feature 001:** specification approved, no feature code written. It starts at task T003, see [tasks.md](../../specs/001-refresh-tokens/tasks.md).
+**Baseline:** 168 backend and 109 frontend tests pass. See [INFRA-002](../../specs/infra-002-railway-free/spec.md#checks), and [TESTING.md](TESTING.md) for the history.
 
 Append after each session: date, branch, HEAD, completed IDs, changed files, checks and evidence, blockers, next task. Never store token samples. Finished sprints are summarized in [DEVELOPMENT_PROGRESS.md](../../DEVELOPMENT_PROGRESS.md).
 
@@ -68,3 +69,26 @@ Append after each session: date, branch, HEAD, completed IDs, changed files, che
 - **Done:** RF-10 in [INFRA-002](../../specs/infra-002-railway-free/spec.md), with 11 new tests.
 - **Checks:** frontend 109 of 109.
 - **Not changed:** the backend, live settings, live data.
+
+## 2026-12-24: live on Railway with sleeping
+
+- **Branch:** `docs/railway-free-results` from `c865a61`. Documents only. Pull requests 35, 36 and 37 are merged.
+- **Done, approved by the owner:** steps 1, 2, 4, 5 and 8 of the [Railway Free guide](../RAILWAY_FREE.md#order-of-deployment). MySQL and the backend were deployed, and the backend runs commit `c865a61`.
+- **Before it:** a fresh backup, restored in isolation. All 14 tables matched.
+- **Data:** all business records are the same as before, compared through the read-only demo. Database version 10, no migration.
+- **Live site:** all screens, date filters, both CSV exports, notifications and phone width checked through the read-only demo. No failed request and no console error. Five attempts to change data were refused with 403.
+- **Sleeping:** both services sleep and wake. Times and memory are in [INFRA-002](../../specs/infra-002-railway-free/spec.md#on-railway-itself).
+- **Found:** an open MySQL page in Railway keeps MySQL awake.
+- **Not checked:** signing in as an administrator on the live site, and memory on the Free plan.
+
+## 2026-12-24: Phase 5 closed
+
+The deployment work is complete. These operational tasks are deferred. They need the owner, not new code.
+
+| Task | When | How |
+|---|---|---|
+| Move to the Railway Free plan | When the trial ends | [Guide](../RAILWAY_FREE.md#order-of-deployment), step 3 |
+| Check memory under the Free limit of 0.5 GB | After the move | Compare with [INFRA-002](../../specs/infra-002-railway-free/spec.md#on-railway-itself) |
+| Remove the MySQL public endpoint | Owner's decision | Guide, step 7 |
+| Sign in as an administrator on the live site | Any time | Guide, step 6 |
+| Back up the live database regularly, and test a restore | Before every deployment, and on a schedule the owner chooses | Guide, step 1. Backups never go into the repository |

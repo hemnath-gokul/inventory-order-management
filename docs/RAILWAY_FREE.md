@@ -28,6 +28,8 @@ The old command reserved up to 1 GB for the cache, twice the Free limit. **Keep 
 docker-entrypoint.sh mysqld --innodb-use-native-aio=0 --disable-log-bin --performance_schema=0 --innodb-buffer-pool-size=1G
 ```
 
+**Support:** Railway shows a notice when the start command of a database is changed. From then on, its support does not troubleshoot, configure or recover this database. Your own backups are the way back.
+
 **MySQL public address:** remove it under Settings, Networking. Scanners on the internet can otherwise wake the database. The backend uses the private address. A backup from your computer needs the public address, so add it for the backup and remove it again.
 
 **Backend:** no new variables. The Dockerfile and the `prod` profile contain the memory and connection settings. To try other Java settings without a new build, set `_JAVA_OPTIONS`.
@@ -38,12 +40,12 @@ docker-entrypoint.sh mysqld --innodb-use-native-aio=0 --disable-log-bin --perfor
 
 1. Make a fresh backup of the live database and check it. Copy it to a second place.
 2. Merge the pull requests in order. Vercel publishes the frontend from `main` by itself. The new frontend also works with the old backend.
-3. Choose the Free plan when the trial ends. Do not wait long: Railway deletes the volumes of a trial 30 days after its credit is used up.
+3. Choose the Free plan when the trial ends, then deploy both services again. During the trial, the Plans page offers only paid plans. The trial ends after 30 days or when its credit is used up, and the services stop. Do not wait long: Railway deletes the volumes of a trial 30 days after its credit is used up.
 4. MySQL: set the start command, turn on Serverless, deploy. The data is on the volume and stays. The site is down for about a minute.
 5. Backend: turn on Serverless, deploy the latest commit.
 6. Check: `/api/health` answers, the demo opens, an administrator can sign in, and the numbers match the backup.
 7. Remove the public address of MySQL.
-8. Leave the site alone for 15 minutes. Both services must show as sleeping. Then open the demo and note the waiting time.
+8. Leave the site alone for 15 minutes. Close the MySQL page in Railway too: its live statistics keep a connection open and MySQL awake. Both services must show as sleeping. Then open the demo and note the waiting time.
 
 Look at the usage page after one day and after one week.
 
@@ -66,7 +68,7 @@ Railway prices: $10 for 1 GB of memory and $20 for 1 vCPU, for a full month.
 | Case | Estimate per month |
 |---|---|
 | Before, always on | $9.70 |
-| After, always on | $5.30 to $6.90, over the limit |
+| After, always on | $5.30 to $6.90, over the limit. About $7.50 with the memory measured in the trial |
 | After, sleeping, 10 separate visits a day | about $1 |
 
-The $5 pays for about 17 to 22 awake hours a day. The range exists because Railway showed 20 to 40% more memory than the same program used locally. The table assumes that each visit keeps the server awake for 20 minutes.
+The $5 pays for about 16 to 22 awake hours a day. The range exists because Railway showed 20 to 40% more memory than the same program used locally. The table assumes that each visit keeps the server awake for 20 minutes.
