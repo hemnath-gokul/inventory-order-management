@@ -182,4 +182,5 @@ The deployment work is complete. These operational tasks are deferred. They need
 - **Checks on `227df0e`:** the same files as the tested combination. 365 backend tests in UTC and in Asia/Kolkata, 263 frontend tests, both Vercel deployments, the live demo read only.
 - **Not released:** the server part of BUG-004. Railway is unchanged.
 - **Planned, nothing built:** [DSA audit](DSA_AUDIT.md), [DSA roadmap](DSA_ROADMAP.md), [UI-001](../../specs/ui-001-console-redesign/spec.md) for Phase 8.
-- **Open for the owner:** the order of work in the [roadmap](ROADMAP.md), and decisions U1 to U4.
+- **Open for the owner:** the order of work in the [roadmap](ROADMAP.md), and decisions U2 to U8. U1 is answered: Stockroom is the foundation.
+- **Design only:** [refined Stockroom](../../specs/ui-001-console-redesign/refined.md) in three variants with a clickable prototype. Its own checks: 132 automatic accessibility checks, 198 page widths, 33 steps, no finding. The application did not change.

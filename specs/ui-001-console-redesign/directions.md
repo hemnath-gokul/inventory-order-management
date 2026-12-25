@@ -2,7 +2,7 @@
 
 [directions.html](directions.html) shows all three in a browser. It is a picture made of HTML, with one invented shop and the same numbers everywhere. It is not a part of the application. The page asks no other site for anything. Only its button loads the real fonts from Google Fonts. The pictures below were taken with the real fonts.
 
-Nothing is chosen yet. The choice is decision U1 in the [specification](spec.md).
+**The owner chose Stockroom on 25 December 2026** as the foundation. The refined design with three variants is in [refined.md](refined.md). This page stays as a record of the first comparison.
 
 ## Stockroom
 
@@ -88,6 +88,8 @@ The base is the same, so the choice is about the look, not about a technical ris
 **Suggestion:** Stockroom, plus the table "Opening, In, Out, Left" from Account book as a later step for the stock history. That table shows the idea of a ledger better than any slogan. It needs a new server answer, so it is not a part of UI-001.
 
 ## Still missing in the mock-ups
+
+Most of this is now in the [refined design](refined.md). Tests with a screen reader and with real people are still open.
 
 | Missing | When |
 |---|---|

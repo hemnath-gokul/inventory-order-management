@@ -1,8 +1,8 @@
 # Feature specification: a clearer console (UI-001)
 
-**Created:** 2026-12-25. **Status:** draft for the owner. Not approved, nothing is built. **Planned for:** Phase 8, confirmed by the owner on 2026-12-25
+**Created:** 2026-12-25. **Status:** draft for the owner. Stockroom is chosen as the foundation. The final design is not approved and nothing is built. **Planned for:** Phase 8, confirmed by the owner on 2026-12-25
 
-Evidence: [audit.md](audit.md). Look: [directions.md](directions.md). Building blocks: [design-system.md](design-system.md).
+Evidence: [audit.md](audit.md). Look: [refined.md](refined.md) with a [prototype](prototype.html), and the first [three directions](directions.md). Building blocks: [design-system.md](design-system.md).
 
 ## Goal
 
@@ -10,8 +10,8 @@ A cashier finishes an order without searching for the button. A stock keeper see
 
 ## Scope
 
-**In:** layout, navigation, New Order, tables on a phone, dashboard, colors and type in one place, accessibility gaps.
-**Out:** new business functions, new roles, any change of the server's rules, dark mode, a second language, a landing page.
+**In:** layout, navigation, New Order, tables on a phone, dashboard, sign-in and waiting screen, search for everything, colors and type in one place, accessibility gaps. The dark theme is designed. Whether Phase 8 builds it is decision U4.
+**Out:** new business functions, new roles, any change of the server's rules, a second language, a landing page.
 
 ## User stories
 
@@ -36,6 +36,12 @@ A cashier finishes an order without searching for the button. A stock keeper see
 
 1. **Given** 150 customers, **when** a person types a part of the name, **then** every one of them can be found. This is DSA-01 in the [DSA roadmap](../../docs/sdd/DSA_ROADMAP.md) and may come earlier.
 
+### 5. Understand the wait (P1)
+
+1. **Given** a sleeping server, **when** a visitor presses "Try the demo", **then** the page says what is ready, what is starting and how many seconds have passed, and the demo opens by itself.
+2. **Then** no percentage and no invented step is shown.
+3. **Given** no answer after three minutes, **then** the page says so and offers **Try again**.
+
 ## Requirements
 
 - **UI-01** No function, permission or confirmation gets lost. The demo stays read-only, and its notice stays visible.
@@ -46,6 +52,9 @@ A cashier finishes an order without searching for the button. A stock keeper see
 - **UI-06** The first load is smaller than today's 439 kB (compressed). Reports and charts load when they are needed.
 - **UI-07** Motion only answers an action, and is off for people who ask their system for less motion.
 - **UI-08** `Idempotency-Key`, version check, double-click protection and the waiting for a sleeping server do not change.
+- **UI-09** No request runs in the background on a timer. The server must be able to sleep.
+- **UI-10** Each figure comes from an answer that exists, or from an addition the owner approved. See the table in [refined.md](refined.md).
+- **UI-11** A button that is switched off in the demo stays visible and says why.
 
 ## Order of work
 
@@ -59,7 +68,7 @@ Each step is its own pull request and can go live alone.
 | T4 | New Order on a laptop and a phone | Large |
 | T5 | Lists and filters on a phone, filters in the address | Large |
 | T6 | Dashboard and charts | Large |
-| T7 | The chosen look, screenshots in the README | Large |
+| T7 | The chosen look with sign-in and waiting screen, screenshots in the README, the dark theme if U4 says so | Large |
 
 ## Done when
 
@@ -72,10 +81,16 @@ Each step is its own pull request and can go live alone.
 
 | ID | Question | Suggestion |
 |---|---|---|
-| U1 | Which of the three looks? | Stockroom |
+| U1 | Which of the three looks? | **Answered on 2026-12-25: Stockroom**, as the foundation, not as the final design |
 | U2 | Is New Order used more on a laptop or on a phone? | Support both, design the laptop first |
 | U3 | MUI 6 stays, or upgrade first? | Stay. The theme covers all three looks |
-| U4 | Dark mode later? | Not in UI-001. Colors in the theme make it possible |
+| U4 | Dark theme in Phase 8 or later? | Prepare the colors now, switch it on last |
+| U5 | Which refined variant: A, B or C? | B, Dark Sidebar |
+| U6 | Which additions on the server? | A stock filter for products, and three order counts |
+| U7 | One page "Products and stock"? | Yes |
+| U8 | May a demo visitor fill a basket without ordering? | Yes |
+
+Details: [refined.md](refined.md)
 
 ## Risks
 

@@ -30,6 +30,38 @@
 | `StockLevel` | Stock compared with the reorder level, always with the number |
 | `SkipLink` | Keyboard |
 
+Added by the [refined design](refined.md):
+
+| Part | Use |
+|---|---|
+| `Brand` | Logo as SVG, for the menu, sign-in, waiting and empty states |
+| `SidePanel` | Product and order details beside the list. Escape closes it, and the cursor returns to the row |
+| `PageHead` | Title, period and main actions in one row |
+| `GlobalSearch` | Ctrl + K, with products, orders, customers and pages |
+| `BottomBar` | Five places on a phone |
+| `ServerStart` | The waiting screen. The logic of today stays |
+| `GuardedButton` | Hidden for an employee, or switched off with a reason in the demo |
+
+## Colors by meaning
+
+Proposed names and values for variant B. A and C change only the values.
+
+| Name | Light | Dark | Use |
+|---|---|---|---|
+| `ink` | `#122033` | `#E8EEF6` | Text |
+| `soft` | `#4F6073` | `#A3B4C8` | Second text |
+| `line` | `#E0E6ED` | `#24344A` | Lines that only divide |
+| `control` | `#7C8A9C` | `#6F839B` | Edge of a field or button |
+| `canvas`, `surface` | `#F2F5F8`, `#FFFFFF` | `#0B1420`, `#121E2E` | Page, card |
+| `primary` | `#1561B8` | `#2467B8` | Main button |
+| `chart` | `#1561B8` | `#4F93DE` | Bars and levels |
+| `stock.low` | `#8A4604`, bar `#C26A0E` | `#F2B366`, bar `#D98425` | Low, pending |
+| `stock.out` | `#A8201A` | `#FF9C93` | Out of stock, errors |
+| `ok` | `#17633D`, bar `#2B8A5A` | `#7FD3A4`, bar `#3C9A68` | In stock, completed |
+| `side` | `#0B1D36` | `#071120` | Menu |
+
+Green and orange next to each other are hard to tell apart for some people. So each part of the status bar has a gap, a word and a number.
+
 ## Rules
 
 1. A page uses names, never codes. A lint rule can check this.
