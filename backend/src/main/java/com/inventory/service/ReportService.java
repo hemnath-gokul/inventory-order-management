@@ -15,6 +15,7 @@ import com.inventory.exception.BadRequestException;
 import com.inventory.repository.ProductRepository;
 import com.inventory.repository.ReportRepository;
 import com.inventory.util.CsvText;
+import com.inventory.util.GrossProfit;
 import com.inventory.util.QueryUtils;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -58,9 +59,9 @@ public class ReportService {
         var counts = reportRepository.getDashboardCounts(todayStart, tomorrowStart);
 
         BigDecimal todayCost = isAdmin ? todaySales.cost() : null;
-        BigDecimal todayProfit = isAdmin ? todaySales.revenue().subtract(todaySales.cost()).setScale(2, RoundingMode.HALF_UP) : null;
+        BigDecimal todayProfit = isAdmin ? GrossProfit.of(todaySales.netSales(), todaySales.cost()) : null;
         BigDecimal monthCost = isAdmin ? monthSales.cost() : null;
-        BigDecimal monthProfit = isAdmin ? monthSales.revenue().subtract(monthSales.cost()).setScale(2, RoundingMode.HALF_UP) : null;
+        BigDecimal monthProfit = isAdmin ? GrossProfit.of(monthSales.netSales(), monthSales.cost()) : null;
         BigDecimal inventoryValue = isAdmin ? counts.totalInventoryValue() : null;
 
         return new DashboardSummaryResponse(
@@ -122,14 +123,17 @@ public class ReportService {
     @Transactional(readOnly = true)
     public byte[] exportSalesCsv(LocalDate from, LocalDate to, SalesGroupBy groupBy) {
         List<SalesReportRowResponse> rows = getSalesReport(from, to, groupBy);
-        StringBuilder sb = new StringBuilder("Period,Order Count,Revenue,Average Order Value,Cost,Profit\n");
+        StringBuilder sb = new StringBuilder(
+                "Period,Order Count,Revenue,Average Order Value,Cost,Profit,Net Sales,Tax\n");
         for (SalesReportRowResponse row : rows) {
             sb.append(CsvText.field(row.period())).append(',')
                     .append(row.orderCount()).append(',')
                     .append(row.revenue()).append(',')
                     .append(row.averageOrderValue()).append(',')
                     .append(row.cost()).append(',')
-                    .append(row.profit()).append('\n');
+                    .append(row.profit()).append(',')
+                    .append(row.netSales()).append(',')
+                    .append(row.tax()).append('\n');
         }
         return sb.toString().getBytes(StandardCharsets.UTF_8);
     }

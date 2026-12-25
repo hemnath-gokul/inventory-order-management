@@ -312,6 +312,9 @@ export interface SalesReportRowResponse {
   averageOrderValue: number;
   cost: number;
   profit: number;
+  /** Revenue without tax. Missing while an older server is running. */
+  netSales?: number;
+  tax?: number;
 }
 
 export interface TopProductReportResponse {
@@ -323,6 +326,8 @@ export interface TopProductReportResponse {
   revenue: number;
   cost: number;
   profit: number;
+  /** Revenue after the discount of the orders. Missing while an older server is running. */
+  netSales?: number;
 }
 
 export interface CategorySalesReportResponse {
@@ -333,6 +338,8 @@ export interface CategorySalesReportResponse {
   revenue: number;
   cost: number;
   profit: number;
+  /** Revenue after the discount of the orders. Missing while an older server is running. */
+  netSales?: number;
 }
 
 export interface LowStockReportResponse {

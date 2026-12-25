@@ -119,7 +119,7 @@ class ReportIntegrationTest extends AbstractMySqlIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.todaySales").value(220.00))
                 .andExpect(jsonPath("$.todayCost").value(120.00))
-                .andExpect(jsonPath("$.todayProfit").value(100.00))
+                .andExpect(jsonPath("$.todayProfit").value(80.00))
                 .andExpect(jsonPath("$.pendingOrders").value(1))
                 .andExpect(jsonPath("$.lowStockCount").value(1))
                 .andExpect(jsonPath("$.outOfStockCount").value(1))
@@ -170,7 +170,7 @@ class ReportIntegrationTest extends AbstractMySqlIntegrationTest {
                 .andExpect(jsonPath("$.length()").value(2))
                 .andExpect(jsonPath("$[0].revenue").value(55.00))
                 .andExpect(jsonPath("$[1].revenue").value(220.00))
-                .andExpect(jsonPath("$[1].profit").value(100.00));
+                .andExpect(jsonPath("$[1].profit").value(80.00));
 
         // Top products & sales-by-category
         mockMvc.perform(get("/api/reports/top-products")
@@ -206,7 +206,7 @@ class ReportIntegrationTest extends AbstractMySqlIntegrationTest {
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + adminToken))
                 .andExpect(status().isOk())
                 .andExpect(header().string(HttpHeaders.CONTENT_TYPE, containsString("text/csv")))
-                .andExpect(content().string(containsString("Period,Order Count,Revenue,Average Order Value,Cost,Profit")));
+                .andExpect(content().string(containsString("Period,Order Count,Revenue,Average Order Value,Cost,Profit,Net Sales,Tax")));
 
         mockMvc.perform(get("/api/reports/inventory-valuation/export")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + adminToken))
