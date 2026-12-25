@@ -1,6 +1,5 @@
 package com.inventory;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.inventory.dto.CategoryRequest;
 import com.inventory.dto.CreateOrderRequest;
 import com.inventory.dto.CreateProductRequest;
@@ -13,7 +12,7 @@ import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpHeaders;
@@ -23,6 +22,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.transaction.annotation.Transactional;
+import tools.jackson.databind.ObjectMapper;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -80,7 +80,7 @@ class BusinessDayIntegrationTest extends AbstractMySqlIntegrationTest {
                         .content(json(new LoginRequest("admin@inventory.local", "Admin1234"))))
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
-        token = objectMapper.readTree(login).get("accessToken").asText();
+        token = objectMapper.readTree(login).get("accessToken").asString();
         long categoryId = create("/api/categories", new CategoryRequest("Boundary", null));
         productId = create("/api/products", new CreateProductRequest(
                 "BD-01", "Boundary item", null, categoryId, null,

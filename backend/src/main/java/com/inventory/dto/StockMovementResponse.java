@@ -1,7 +1,7 @@
 package com.inventory.dto;
 
-import com.fasterxml.jackson.databind.annotation.JsonSerialize;
 import com.inventory.entity.MovementType;
+import tools.jackson.databind.annotation.JsonSerialize;
 
 import java.time.LocalDateTime;
 

@@ -2,7 +2,7 @@ package com.inventory;
 
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
-import org.testcontainers.containers.MySQLContainer;
+import org.testcontainers.mysql.MySQLContainer;
 
 /**
  * Shared MySQL 8 Testcontainers base class so integration and repository tests
@@ -11,7 +11,7 @@ import org.testcontainers.containers.MySQLContainer;
 public abstract class AbstractMySqlIntegrationTest {
 
     @SuppressWarnings("resource")
-    protected static final MySQLContainer<?> MYSQL_CONTAINER = new MySQLContainer<>("mysql:8.0")
+    protected static final MySQLContainer MYSQL_CONTAINER = new MySQLContainer("mysql:8.0")
             .withDatabaseName("inventory_test_db")
             .withUsername("inventory_test")
             .withPassword("inventory_test_pass");

@@ -1,7 +1,5 @@
 package com.inventory;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.inventory.dto.CategoryRequest;
 import com.inventory.dto.CreateOrderRequest;
 import com.inventory.dto.CreateProductRequest;
@@ -18,7 +16,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -29,6 +27,8 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -110,7 +110,7 @@ class AmountVisibilityIntegrationTest extends AbstractMySqlIntegrationTest {
         for (JsonNode product : List.of(
                 read("/api/products", employee).at("/content/0"),
                 read("/api/products/" + productId, employee))) {
-            assertThat(product.get("sku").asText()).isEqualTo("AMT-01");
+            assertThat(product.get("sku").asString()).isEqualTo("AMT-01");
             assertThat(product.get("unitPrice").decimalValue()).isEqualByComparingTo("80.00");
             assertThat(product.get("quantity").asInt()).isEqualTo(2);
             assertHidden(product, "costPrice");
@@ -258,7 +258,7 @@ class AmountVisibilityIntegrationTest extends AbstractMySqlIntegrationTest {
     }
 
     private static void assertNoHiddenField(String address, JsonNode node) {
-        node.fields().forEachRemaining(field -> {
+        node.properties().forEach(field -> {
             if (HIDDEN_FIELD.matcher(field.getKey()).matches()) {
                 assertThat(field.getValue().isNull()).as(address + " " + field.getKey()).isTrue();
             }
@@ -278,7 +278,7 @@ class AmountVisibilityIntegrationTest extends AbstractMySqlIntegrationTest {
     }
 
     private String message(MockHttpServletResponse response) throws Exception {
-        return objectMapper.readTree(response.getContentAsString()).get("message").asText();
+        return objectMapper.readTree(response.getContentAsString()).get("message").asString();
     }
 
     private JsonNode read(String address, String token) throws Exception {
@@ -315,6 +315,6 @@ class AmountVisibilityIntegrationTest extends AbstractMySqlIntegrationTest {
 
     private String token(MockHttpServletRequestBuilder request) throws Exception {
         return objectMapper.readTree(mockMvc.perform(request).andReturn().getResponse().getContentAsString())
-                .get("accessToken").asText();
+                .get("accessToken").asString();
     }
 }

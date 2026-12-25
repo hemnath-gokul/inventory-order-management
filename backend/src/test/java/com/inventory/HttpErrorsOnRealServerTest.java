@@ -1,7 +1,5 @@
 package com.inventory;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.inventory.service.CustomUserDetailsService;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -18,6 +16,8 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.transaction.CannotCreateTransactionException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -50,7 +50,7 @@ class HttpErrorsOnRealServerTest extends AbstractMySqlIntegrationTest {
                 .POST(HttpRequest.BodyPublishers.ofString(
                         "{\"email\":\"admin@inventory.local\",\"password\":\"Admin1234\"}"))
                 .build(), HttpResponse.BodyHandlers.ofString());
-        token = objectMapper.readTree(response.body()).get("accessToken").asText();
+        token = objectMapper.readTree(response.body()).get("accessToken").asString();
     }
 
     @ParameterizedTest
@@ -109,9 +109,9 @@ class HttpErrorsOnRealServerTest extends AbstractMySqlIntegrationTest {
         assertThat(response.headers().firstValue("Content-Type").orElse("")).startsWith("application/json");
         JsonNode body = objectMapper.readTree(response.body());
         assertThat(body.get("status").asInt()).isEqualTo(status);
-        assertThat(body.get("message").asText()).isNotBlank();
-        assertThat(body.get("timestamp").asText()).endsWith("Z");
-        assertThat(body.get("path").asText()).isEqualTo(response.request().uri().getRawPath());
+        assertThat(body.get("message").asString()).isNotBlank();
+        assertThat(body.get("timestamp").asString()).endsWith("Z");
+        assertThat(body.get("path").asString()).isEqualTo(response.request().uri().getRawPath());
         assertThat(response.body()).doesNotContain("Exception", "java.", "com.inventory", "\"trace\"");
     }
 

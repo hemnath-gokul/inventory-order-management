@@ -1,7 +1,7 @@
 package com.inventory.dto;
 
-import com.fasterxml.jackson.databind.annotation.JsonSerialize;
 import com.inventory.entity.PurchaseOrderStatus;
+import tools.jackson.databind.annotation.JsonSerialize;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;

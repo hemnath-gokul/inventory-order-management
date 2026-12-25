@@ -1,15 +1,15 @@
 package com.inventory;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.hasItem;
@@ -44,7 +44,7 @@ class DemoAccountIntegrationTest extends AbstractMySqlIntegrationTest {
                 .andExpect(jsonPath("$.user.role").value("ROLE_DEMO"))
                 .andReturn();
         JsonNode body = objectMapper.readTree(login.getResponse().getContentAsString());
-        String bearer = "Bearer " + body.get("accessToken").asText();
+        String bearer = "Bearer " + body.get("accessToken").asString();
 
         // Admin-level reads work.
         mockMvc.perform(get("/api/dashboard/summary").header(HttpHeaders.AUTHORIZATION, bearer))

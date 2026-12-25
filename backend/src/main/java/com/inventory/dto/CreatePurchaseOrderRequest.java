@@ -22,7 +22,6 @@ public record CreatePurchaseOrderRequest(
         String notes,
 
         @NotEmpty(message = "Purchase order must contain at least one item")
-        @Valid
-        List<@NotNull(message = "Item must not be empty") CreatePurchaseOrderItemRequest> items
+        List<@NotNull(message = "Item must not be empty") @Valid CreatePurchaseOrderItemRequest> items
 ) {
 }

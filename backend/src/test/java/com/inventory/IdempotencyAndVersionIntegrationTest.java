@@ -1,7 +1,5 @@
 package com.inventory;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.inventory.dto.AdjustStockRequest;
 import com.inventory.dto.CategoryRequest;
 import com.inventory.dto.CreateOrderRequest;
@@ -12,7 +10,7 @@ import com.inventory.dto.UpdateProductRequest;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -20,6 +18,8 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.transaction.annotation.Transactional;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -87,7 +87,7 @@ class IdempotencyAndVersionIntegrationTest extends AbstractMySqlIntegrationTest 
         JsonNode firstBody = body(first);
         JsonNode retryBody = body(retry);
         assertThat(retryBody.get("id").asLong()).isEqualTo(firstBody.get("id").asLong());
-        assertThat(retryBody.get("orderNumber").asText()).isEqualTo(firstBody.get("orderNumber").asText());
+        assertThat(retryBody.get("orderNumber").asString()).isEqualTo(firstBody.get("orderNumber").asString());
 
         mockMvc.perform(get("/api/products/" + productId).header(HttpHeaders.AUTHORIZATION, bearer()))
                 .andExpect(jsonPath("$.quantity").value(7));
@@ -100,7 +100,7 @@ class IdempotencyAndVersionIntegrationTest extends AbstractMySqlIntegrationTest 
                 .andExpect(status().isCreated());
 
         postOrder(new CreateOrderRequest(null, List.of(new OrderItemRequest(productId, 2)), null, null), "key-1")
-                .andExpect(status().isUnprocessableEntity())
+                .andExpect(status().isUnprocessableContent())
                 .andExpect(jsonPath("$.message").value(org.hamcrest.Matchers.containsString("different request body")));
     }
 
@@ -204,6 +204,6 @@ class IdempotencyAndVersionIntegrationTest extends AbstractMySqlIntegrationTest 
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(json(new LoginRequest(email, password))))
                 .andExpect(status().isOk())
-                .andReturn()).get("accessToken").asText();
+                .andReturn()).get("accessToken").asString();
     }
 }

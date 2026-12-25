@@ -1,6 +1,6 @@
 # Bug fix: gross profit includes the collected tax
 
-**ID:** BUG-008. **Created:** 2026-12-25. **Status:** built and tested, not live yet. The rule was approved by the owner on 25 December 2026.
+**ID:** BUG-008. **Created:** 2026-12-25. **Status:** done, live since 2026-12-25. The rule was approved by the owner on 25 December 2026.
 
 ## Problem
 

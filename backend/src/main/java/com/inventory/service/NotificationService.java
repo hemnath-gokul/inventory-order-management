@@ -36,6 +36,9 @@ public class NotificationService {
         if (Boolean.TRUE.equals(product.getLowStockAlerted())) {
             return false;
         }
+        // Write the changed product first. When several requests change it at the same moment, the late ones
+        // stop here with a version conflict (409) instead of all creating the same notice.
+        productRepository.flush();
         if (notificationRepository.existsByProductIdAndTypeAndReadFalse(
                 product.getId(), NotificationType.LOW_STOCK)) {
             product.setLowStockAlerted(true);

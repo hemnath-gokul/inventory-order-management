@@ -9,7 +9,7 @@ Keep today's bearer token, but make it short-lived and tie it to a session row i
 ## Technical Context
 
 **Language/Version**: Java 21, TypeScript 5.9
-**Primary Dependencies**: Spring Boot 3.5.16, Spring Security, JJWT 0.13.0, React 18, Axios, TanStack Query
+**Primary Dependencies**: Spring Boot 4.2.1, Spring Security, JJWT 0.13.0, React 18, Axios, TanStack Query
 **Storage**: MySQL 8.0, Flyway (head is V10)
 **Testing**: JUnit 5, Testcontainers, JaCoCo (70% gate on services), Vitest
 **Target Platform**: Railway (API and MySQL), Vercel (frontend), Docker Compose

@@ -1,19 +1,19 @@
 package com.inventory;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.inventory.dto.CategoryRequest;
 import com.inventory.dto.CreateProductRequest;
 import com.inventory.dto.LoginRequest;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
+import tools.jackson.databind.ObjectMapper;
 
 import java.math.BigDecimal;
 
@@ -47,7 +47,7 @@ class CsvExportSafetyIntegrationTest extends AbstractMySqlIntegrationTest {
                         .content(objectMapper.writeValueAsString(new LoginRequest("admin@inventory.local", "Admin1234"))))
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
-        token = objectMapper.readTree(login).get("accessToken").asText();
+        token = objectMapper.readTree(login).get("accessToken").asString();
     }
 
     @Test
