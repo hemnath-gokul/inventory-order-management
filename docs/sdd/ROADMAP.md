@@ -18,7 +18,7 @@ Planned features. Finished sprints and small follow-ups (US-204 to US-206) stay 
 |012|P2|Split heavy routes. Compare initial JS bytes and verify direct links.|Nothing. One bundle of 1,478 kB|Everything|None. Baseline is recorded. Milestone 8.1 of UI-001|
 |UI-001|P1|A clearer console, also on a phone. Place an order without scrolling at 1366 × 768.|Shared header, table and states|Everything. The [final design](../../specs/ui-001-console-redesign/final-design.md) is ready|Phase 7, and approval to build, see the [specification](../../specs/ui-001-console-redesign/spec.md)|
 |BUG-008|P1|Profit is net sales minus cost, without tax, the same in dashboard, report and CSV.|Tax, discount and cost are stored with each order|Nothing. Built, not live yet|Review and release|
-|SEC-001|P1|A correction of role permissions. Details follow when it is live.|Role checks on every address|Nothing. Built, not live yet|Review and release|
+|SEC-001|P1|Purchase amounts are for administrators and the demo, decided in one place on the server.|Everything|Nothing. Live since 25 December 2026|None|
 |DSA-01 to DSA-09|P1 to P3|Costs that grow with the data. See the [DSA roadmap](DSA_ROADMAP.md).|Audit and measurements|Everything|Each has its own start signal|
 
 ## Order of work
@@ -33,15 +33,15 @@ Updated on 25 December 2026. A phase starts only after the owner approves it.
 | Maintenance | BUG-004 and BUG-006 | | Done. Live since 25 December 2026 |
 | **1** | Railway release of [pull request 45](https://github.com/hemnath-gokul/inventory-order-management/pull/45), the server part of BUG-004 | Small and tested. Never mix it with other server changes | **Done**, live on 25 December 2026. Sleep and wake-up of both services checked |
 | **2** | Close the planning of UI-001, [pull request 46](https://github.com/hemnath-gokul/inventory-order-management/pull/46) | Only documents. After step 1, so that they describe what is live | **Done**, merged on 25 December 2026 |
-| **3** | SEC-001, a correction of role permissions | Small, no change of the database. Before the larger steps, so that it does not wait for them | Built and tested, waiting for review. Details stay private until it is live |
-| **4** | BUG-008, profit without the collected tax | Small, four queries. The owner approved the rule for profit. After step 3, so that each release has one possible cause for a problem | Built and tested, waiting for review |
+| **3** | SEC-001, a correction of role permissions | Small, no change of the database. Before the larger steps, so that it does not wait for them | **Done**, [pull request 47](https://github.com/hemnath-gokul/inventory-order-management/pull/47), live on 25 December 2026 |
+| **4** | BUG-008, profit without the collected tax | Small, four queries. The owner approved the rule for profit. After step 3, so that each release has one possible cause for a problem | Built and tested on the live version, [pull request 48](https://github.com/hemnath-gokul/inventory-order-management/pull/48). **Next: the owner approves merge and release** |
 | **5** | DEPS-003, Spring Boot 4 | Free fixes for 3.5 ended. After steps 3 and 4, so that the small corrections do not wait for a major upgrade, and before step 7, so that new security code is not written twice | Trial passed. Needs approval |
 | **6** | BUG-007, a repeated order gets a wrong refusal | Step 7 makes repeats more common, so they must be reliable first | Specified. Needs approval |
 | **7** | **Phase 7**, feature 001: sessions and refresh tokens | Needs steps 5 and 6. D1 to D8 are decided. The documents need one correction round first | Not started |
 | **8** | Data structures and database, see the [DSA roadmap](DSA_ROADMAP.md) | DSA-01 is a wrong result, and its search field is used again in Phase 8. DSA-02 is small. The others wait for their signal | Not started |
 | **9** | **Phase 8**, UI-001: milestones 8.1 to 8.10, with 012. Dark mode is the last one | After Phase 7, because both change the sign-in and the requests of the web app. Needs steps 3 and 4, so that the new pages are built on the final rules. [Plan](../../specs/ui-001-console-redesign/phase-8-plan.md) | Design approved. Building needs approval |
-| **10** | Final check of the live application | All roles, three browsers, phone, waking up, backup, comparison with the numbers from before | Not started |
-| **11** | Portfolio and GitHub: README, pictures, short demo guide, architecture, honest numbers | The pictures must show the finished application and the corrected profit | Not started |
+| **10** | Production readiness: final check of the live application | All roles, three browsers, phone, waking up, backup and restore, comparison with the numbers from before | Not started |
+| **11** | Portfolio and interview preparation: README, pictures, short demo guide, architecture, honest numbers | The pictures must show the finished application and the corrected profit. Interview notes stay outside the repository | Not started |
 | Later | 003 PDF invoice, 007 XLSX, 002 audit of roles and prices | 003 is the most visible in a demo | Not started |
 | When the signal comes | DSA-03 to DSA-09, 005, 011 | The shop is far below these sizes | Not started |
 

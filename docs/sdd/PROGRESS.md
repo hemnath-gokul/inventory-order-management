@@ -3,8 +3,10 @@
 **Phase 5, deployment:** complete on 2026-12-24. See [Phase 5 closed](#2026-12-24-phase-5-closed) for the operational tasks that wait.
 **Phase 6, reliability:** complete and live on 2026-12-24, backend and web app. See [Phase 6 live](#2026-12-24-phase-6-live). Phase 7 is not started.
 **BUG-004, numbers and dates that cannot be stored:** done on 2026-12-25, merged with [pull request 45](https://github.com/hemnath-gokul/inventory-order-management/pull/45). See the [specification](../../specs/bug-004-limits/spec.md). Live since the same day, web app and server. See [BUG-004 live](#2026-12-25-bug-004-live).
+**SEC-001, role rules for purchase amounts:** live since 2026-12-25, web app and server. See [SEC-001 live](#2026-12-25-sec-001-live).
+**BUG-008, profit without the collected tax:** ready, waits for approval of merge and release.
 **Feature 001:** specification approved, no feature code written. It starts at task T003, see [tasks.md](../../specs/001-refresh-tokens/tasks.md).
-**Baseline:** 365 backend tests and 263 frontend tests on `227df0e`. See [TESTING.md](TESTING.md).
+**Baseline:** 383 backend tests and 272 frontend tests on `6c3a09a`. See [TESTING.md](TESTING.md).
 **Next:** see the order of work in the [roadmap](ROADMAP.md).
 
 Append after each session: date, branch, HEAD, completed IDs, changed files, checks and evidence, blockers, next task. Never store token samples. Finished sprints are summarized in [DEVELOPMENT_PROGRESS.md](../../DEVELOPMENT_PROGRESS.md).
@@ -241,3 +243,32 @@ The deployment work is complete. These operational tasks are deferred. They need
 - **BUG-008, built in its own branch, not live:** one rule for gross profit in the dashboard, all reports and the CSV.
 - **Tests, both branches together:** 397 server tests (365 before) and 275 web tests (263 before), all green. Line coverage of the server 93.0%, of its services 91.9%. Type check, lint, production build and the npm audit without a finding. The new web app also works with the server that is live today.
 - **Next:** review and release SEC-001, then BUG-008. See the [roadmap](ROADMAP.md).
+
+## 2026-12-25: SEC-001 live
+
+- **Deployed, approved by the owner:** [pull request 47](https://github.com/hemnath-gokul/inventory-order-management/pull/47), merged as `6c3a09a`. Vercel published the web app, and the backend was released by hand. It replaced `ac24605`. MySQL, settings, names of variables and database version 10 did not change.
+
+| Check | Result |
+|---|---|
+| Merged files | The same tree as the reviewed commit `3facead` |
+| CI on `6c3a09a` | Green. 383 backend and 272 frontend tests, coverage gate met. Services 91.8%, all lines 93.0%, measured on the same files |
+| Backup before it | Fresh. Restored in isolation: 14 of 14 tables the same, 1,242 rows. Second copy identical |
+| Interruption | None. One request each second during the deployment, 232 in total, all answered 200 |
+| Database, checksums read directly | 13 of 14 tables the same. `users` differs only in the demo account, which the backend renews at every start |
+| Records through the read-only demo | 1,459 fingerprints of records and reports, all the same |
+| Wrong requests, signed out, demo that tries to save | 23 checks: 200, 400, 401, 403, 404, 405, 406 and 415 as specified. No internal detail in a message |
+| Browser, as demo | All 11 screens and a purchase order. No console error |
+| Log of the server | "No migration necessary". No warning and no error |
+| Highest memory | Backend 407 MB, MySQL 253 MB. The limit is 500 MB |
+| Sleep and wake-up | Both were asleep within about 8 minutes after the last use. First answer after 22.5 s, before 18.1 s. MySQL ready in 1.7 s, backend in 14.8 s. One measurement |
+
+- **Roles, checked on an isolated copy of the live data, not on the live site:** employees get the cost price, unit cost, line total and total of purchase orders empty, on every address that carries them. They get 403 for reports and for saving a product. Administrators keep all amounts and can save. The copy ran this version together with BUG-008.
+- **Not checked on the live site:** signing in as an employee or as an administrator, because the passwords belong to the owner.
+- **Rollback:** the previous deployment works with the same data.
+
+## 2026-12-25: BUG-008 checked again on the new `main`
+
+- **Branch:** `fix/bug-008-gross-profit`, [pull request 48](https://github.com/hemnath-gokul/inventory-order-management/pull/48), with `main` merged into it. No conflict. The application files are the same as the combination that was tested before: 397 backend and 275 frontend tests.
+- **Profit, on an isolated copy of the live data:** worked out separately from the raw rows, 167 completed orders, 24 with a discount. The sales report by day, week and month, all 88 days, the CSV, 34 products, 6 categories and the month on the dashboard agree. The rounded product rows add up to 0.01 more than the exact total, as the [specification](../../specs/bug-008-profit-tax/spec.md#limits) says.
+- **Past records:** nothing is written. Every business table had the same checksum after the new version had read it. Every sold line has a cost, so the limit for very old orders does not matter here.
+- **Next:** the owner approves merge and release of BUG-008. Then step 5 of the [roadmap](ROADMAP.md).

@@ -61,7 +61,7 @@ Order C is the important one: a loss of 5 was shown as a profit of 4.
 
 - **Rounding between lists:** each product and each category is rounded once, so their sum may differ from the sales report by at most half a paisa for each row. The sales report is the exact one.
 - **Unknown cost:** a product without a cost is sold with cost 0, so its whole net price counts as profit. The stored line cannot tell "free" from "not known". This fix does not put today's cost in its place, because that would invent history. A marker needs a change of the database and so its own approval.
-- **Very old orders:** the cost has been stored with the sale since database version 7. Lines from before it would have cost 0. Check this once before a release, with a read-only query.
+- **Very old orders:** the cost has been stored with the sale since database version 7. Lines from before it would have cost 0. Checked on 2026-12-25 on a copy of the live data: every sold line has a cost.
 
 ## Cost of the change
 

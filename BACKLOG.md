@@ -167,10 +167,13 @@ Turn on Dependabot alerts (owner), then consider OSV-Scanner in CI.
 
 ESLint 9 is no longer supported. Developer tool only.
 
-### SEC-001: Role rules for amounts — Built, not live yet
+### SEC-001: Role rules for amounts — Done
 
 One place on the server decides which role receives which amounts, and the web app shows matching columns. Loaded data is
-dropped when a role changes. Details follow when it is live.
+dropped when a role changes. Live since 2026-12-25.
+
+- [x] Purchase amounts (cost price, unit cost, line total and total of a purchase order) are for administrators and the demo.
+- [x] Employees get these fields empty, and cannot sort products by cost.
 
 ## Sprint 2 (2026-12-20)
 
