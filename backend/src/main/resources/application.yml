@@ -7,6 +7,8 @@ spring:
     deserialization:
       # Refuse 1.7 for a whole number. By default it is silently saved as 1.
       accept-float-as-int: false
+      # As before Spring Boot 4: ignore text after the JSON.
+      fail-on-trailing-tokens: false
   jpa:
     open-in-view: false
     hibernate:
@@ -21,7 +23,11 @@ spring:
         max-page-size: 100
 
 server:
-  forward-headers-strategy: framework
+  request:
+    header:
+      forwarded:
+        # Railway stands in front. Reads the X-Forwarded-* headers, so the login limit sees the visitor.
+        strategy: framework
 
 management:
   endpoints:
@@ -31,6 +37,9 @@ management:
   endpoint:
     health:
       show-details: when-authorized
+      # Spring Boot 4 would add two public addresses and a "groups" field that nothing here uses.
+      probes:
+        enabled: false
   info:
     env:
       enabled: true

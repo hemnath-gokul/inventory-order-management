@@ -1,14 +1,10 @@
 package com.inventory.exception;
 
-import com.fasterxml.jackson.core.JsonParseException;
-import com.fasterxml.jackson.core.exc.InputCoercionException;
-import com.fasterxml.jackson.databind.JsonMappingException;
-import com.fasterxml.jackson.databind.exc.MismatchedInputException;
 import com.inventory.dto.ErrorResponse;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataAccessResourceFailureException;
-import org.springframework.data.mapping.PropertyReferenceException;
+import org.springframework.data.core.PropertyReferenceException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -30,6 +26,10 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
+import tools.jackson.core.JacksonException;
+import tools.jackson.core.exc.InputCoercionException;
+import tools.jackson.core.exc.StreamReadException;
+import tools.jackson.databind.exc.MismatchedInputException;
 
 import java.time.Instant;
 import java.time.LocalDate;
@@ -118,7 +118,7 @@ public class GlobalExceptionHandler {
             IdempotencyKeyReuseException ex,
             HttpServletRequest request) {
         return buildErrorResponse(
-                HttpStatus.UNPROCESSABLE_ENTITY,
+                HttpStatus.UNPROCESSABLE_CONTENT,
                 ex.getMessage(),
                 request.getRequestURI(),
                 null);
@@ -242,7 +242,8 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ErrorResponse> handleUnreadableBody(
             HttpMessageNotReadableException ex,
             HttpServletRequest request) {
-        String field = ex.getMostSpecificCause() instanceof JsonParseException ? "" : fieldName(ex.getCause());
+        String field = ex.getMostSpecificCause() instanceof StreamReadException broken
+                && !(broken instanceof InputCoercionException) ? "" : fieldName(ex.getCause());
         Class<?> expected = ex.getCause() instanceof MismatchedInputException mismatch ? mismatch.getTargetType() : null;
         return buildErrorResponse(
                 HttpStatus.BAD_REQUEST,
@@ -331,15 +332,15 @@ public class GlobalExceptionHandler {
 
     /** The place in the JSON, such as {@code items[0].quantity}. Empty when the whole body is wrong. */
     private static String fieldName(Throwable cause) {
-        if (!(cause instanceof JsonMappingException mapping)) {
+        if (!(cause instanceof JacksonException mapping)) {
             return "";
         }
         StringBuilder name = new StringBuilder();
-        for (JsonMappingException.Reference step : mapping.getPath()) {
-            if (step.getFieldName() == null) {
+        for (JacksonException.Reference step : mapping.getPath()) {
+            if (step.getPropertyName() == null) {
                 name.append('[').append(step.getIndex()).append(']');
             } else {
-                name.append(name.isEmpty() ? "" : ".").append(step.getFieldName());
+                name.append(name.isEmpty() ? "" : ".").append(step.getPropertyName());
             }
         }
         return name.toString();

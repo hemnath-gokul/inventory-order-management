@@ -18,8 +18,7 @@ public record CreateOrderRequest(
         Long customerId,
 
         @NotEmpty(message = "Order must contain at least one item")
-        @Valid
-        List<@NotNull(message = "Item must not be empty") OrderItemRequest> items,
+        List<@NotNull(message = "Item must not be empty") @Valid OrderItemRequest> items,
 
         @Schema(example = "10.00")
         @DecimalMin(value = "0.00", message = "Discount must be greater than or equal to 0")

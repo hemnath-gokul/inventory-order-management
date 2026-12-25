@@ -1,12 +1,13 @@
 package com.inventory.config;
 
-import com.fasterxml.jackson.datatype.jsr310.ser.LocalDateTimeSerializer;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeFormatterBuilder;
-import org.springframework.boot.autoconfigure.jackson.Jackson2ObjectMapperBuilderCustomizer;
+import org.springframework.boot.jackson.autoconfigure.JsonMapperBuilderCustomizer;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import tools.jackson.databind.ext.javatime.ser.LocalDateTimeSerializer;
+import tools.jackson.databind.module.SimpleModule;
 
 /**
  * Timestamps are stored as UTC {@link LocalDateTime} values (the JVM runs in UTC, see
@@ -23,8 +24,8 @@ public class JacksonConfig {
             .toFormatter();
 
     @Bean
-    public Jackson2ObjectMapperBuilderCustomizer utcLocalDateTimeCustomizer() {
-        return builder -> builder.serializerByType(
-                LocalDateTime.class, new LocalDateTimeSerializer(UTC_LOCAL_DATE_TIME));
+    public JsonMapperBuilderCustomizer utcLocalDateTimeCustomizer() {
+        return builder -> builder.addModule(new SimpleModule().addSerializer(
+                LocalDateTime.class, new LocalDateTimeSerializer(UTC_LOCAL_DATE_TIME)));
     }
 }
