@@ -23,7 +23,7 @@ Planned features. Finished sprints and small follow-ups (US-204 to US-206) stay 
 
 ## Order of work
 
-Updated on 25 December 2026. A phase starts only after the owner approves it.
+Updated on 26 December 2026. A phase starts only after the owner approves it.
 
 **Two kinds of numbers.** An ID such as 001, 007, UI-001, DSA-01, DEPS-003 or BUG-007 names a piece of work and never changes. A phase number only says when it is done. So **Phase 7 is feature 001**, not feature 007, and **Phase 8 is the redesign of the web app, UI-001**. The owner confirmed this on 25 December 2026.
 
@@ -35,7 +35,7 @@ Updated on 25 December 2026. A phase starts only after the owner approves it.
 | **2** | Close the planning of UI-001, [pull request 46](https://github.com/hemnath-gokul/inventory-order-management/pull/46) | Only documents. After step 1, so that they describe what is live | **Done**, merged on 25 December 2026 |
 | **3** | SEC-001, a correction of role permissions | Small, no change of the database. Before the larger steps, so that it does not wait for them | **Done**, [pull request 47](https://github.com/hemnath-gokul/inventory-order-management/pull/47), live on 25 December 2026 |
 | **4** | BUG-008, profit without the collected tax | Small, four queries. The owner approved the rule for profit. After step 3, so that each release has one possible cause for a problem | **Done**, [pull request 48](https://github.com/hemnath-gokul/inventory-order-management/pull/48), live on 25 December 2026 |
-| **5** | DEPS-003, Spring Boot 4 | Free fixes for 3.5 ended. After steps 3 and 4, so that the small corrections do not wait for a major upgrade, and before step 7, so that new security code is not written twice | Tried again with the code of steps 3 and 4: all 397 tests pass on 4.2.1. **Next: the owner approves the start** |
+| **5** | DEPS-003, Spring Boot 4 | Free fixes for 3.5 ended. After steps 3 and 4, so that the small corrections do not wait for a major upgrade, and before step 7, so that new security code is not written twice | Built and tested on 26 December 2026, see the [specification](../../specs/deps-003-spring-boot-4/spec.md). **Next: the owner reviews the draft pull request** |
 | **6** | BUG-007, a repeated order gets a wrong refusal | Step 7 makes repeats more common, so they must be reliable first | Specified. Needs approval |
 | **7** | **Phase 7**, feature 001: sessions and refresh tokens | Needs steps 5 and 6. D1 to D8 are decided. The documents need one correction round first | Not started |
 | **8** | Data structures and database, see the [DSA roadmap](DSA_ROADMAP.md) | DSA-01 is a wrong result, and its search field is used again in Phase 8. DSA-02 is small. The others wait for their signal | Not started |

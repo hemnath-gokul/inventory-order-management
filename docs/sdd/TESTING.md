@@ -112,6 +112,22 @@ Checked on 2026-12-24. The comparison of the old and new release is in the [spec
 | OSV findings in the Java libraries | 35 | 14, none in the updated libraries |
 | Production image with 500 MB: start, load, database stop, sleep and wake | Pass | **Pass**, the same memory |
 
+## DEPS-003
+
+Checked on 2026-12-26. The comparison of both versions is in the [specification](../../specs/deps-003-spring-boot-4/spec.md#results).
+
+| Check | Before (`0b402cd` with the 26 new tests) | After |
+|---|---|---|
+| Maven clean verify, UTC, MySQL 8.0 | 423 of 423 | **Pass**: 423 of 423 |
+| Maven clean verify, Asia/Kolkata, and UTC with MySQL 9.7.4 | Not repeated | **Pass**: 423 of 423 in both |
+| The test for the headers of the proxy, added last | Describes the new behavior | **Pass**. The total is 424 |
+| JaCoCo service lines, gate 70% | 91.85% (1003 of 1092) | **91.86%** (1004 of 1093) |
+| JaCoCo error handling lines | 97.20% | 97.22% (140 of 144) |
+| JaCoCo all lines | 93.01% (1997 of 2147) | 93.02% (1999 of 2149) |
+| The new tests on 4.2.1 before the corrections | | 3 kinds failed, as expected: notice, health answer, text after JSON |
+| Frontend tests, lint, types, build, `npm audit` | 275 of 275, 0 findings | The same |
+| OSV and GitHub findings in the Java libraries | 14 | 1 |
+
 ## Running the backend tests in another time zone
 
 ```powershell

@@ -42,6 +42,8 @@ On 2026-12-24 the Java libraries were compared with the public [OSV](https://osv
 | Commons Lang | 3.17.0 | 3.18.0 | `commons-lang3.version` |
 | Log4j API | 2.24.3 | 2.25.6 | `log4j2.version` |
 
+**On the branch of [DEPS-003](../../specs/deps-003-spring-boot-4/spec.md) the four properties are gone.** Spring Boot 4.2.1 brings newer versions, except for Jackson 2, which only the token library uses: 2.21.9 is still above the 2.21.7 that the findings need. The scan of 2026-12-26 shows 1 finding instead of 14, in the token library and without a fixed version. The rest of this section describes `main` until the merge.
+
 **These four versions are now our responsibility.** Dependabot does not suggest updates for them. Check them every month, and delete the four properties with Spring Boot 4.
 
 They are live since 2026-12-24.
@@ -71,5 +73,6 @@ A first run on a cold or busy machine is slow. With the new tools, `DashboardPag
 |---|---|---|---|---|
 | ESLint 9 is "no longer supported" since 2026-08-06 | None, no finding | Dev | ESLint 10, together with its plugins, as its own change | Medium. New rules may report old code |
 | Flyway says the live MySQL 9 is newer than the 8.1 it was tested with | None, all migrations run | **Production** | Spring Boot 4 brings a version that Redgate tests with MySQL 9.4. The live server runs 9.7, so test new migrations on a copy first | Low |
+| The MySQL driver of Spring Boot 4.2 names MySQL 8.4 as the oldest version. This computer and CI use 8.0 | None, all tests pass | Both | DEPS-006 in the [backlog](../../BACKLOG.md) | Medium. The local data must be moved |
 | Newer minor versions of six npm packages, such as `axios` and `react-hook-form` | None | Both | Let the weekly Dependabot pull request bring them | Low |
 | The bundle is larger than 500 kB | None, slower first visit | **Production** | Load the report charts only when needed | Low |

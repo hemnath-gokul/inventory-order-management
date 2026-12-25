@@ -148,20 +148,36 @@ Gross profit is net sales (after discount, without tax) minus the cost at the ti
 
 **Later, needs a change of the database:** mark sales whose cost was not known.
 
+### BUG-009: Rows with the same value have no fixed order — Not started
+
+Found on 2026-12-26 while comparing two versions. Older than both. Two products with the same stock in the low-stock report, or two stock
+movements of the same second, can change places between two requests. No amount is wrong, but a row can appear twice or be missing
+when somebody turns the page.
+
+AC: every list that is shown in pages has a last, unique sort rule.
+
 ### DEPS-002: Update the Java libraries with known findings — Done
 
 Tomcat, Jackson, Commons Lang and the Log4j API, on 2026-12-24. The versions, the checks and the rollback are in the
 [specification](specs/deps-002-java-patches/spec.md).
 
-### DEPS-003: Spring Boot 4 — Tried, not started
+### DEPS-003: Spring Boot 4 — In progress
 
-Free support for 3.5 ended on 30 June 2026. A major upgrade that needs its own specification. It also
-may end the Flyway notice (its makers test with MySQL 9.4, the live server runs 9.7) and deletes the four version properties of DEPS-002. Go to 4.2, because free support
-for 4.0 ends on 31 December 2026.
+Spring Boot 3.5.16 to 4.2.1, because free support for 3.5 ended on 30 June 2026. Built and tested on 2026-12-26, not merged and not
+live. The changes, the comparison with the old version and the rollback are in the [specification](specs/deps-003-spring-boot-4/spec.md).
+
+- [x] Same answers of the API, same numbers in the reports, no change of the database.
+- [x] The four version properties of DEPS-002 are deleted.
+- [ ] Merged and released. Needs approval.
 
 ### DEPS-004: Automatic checks for Java libraries — Not started
 
 Turn on Dependabot alerts (owner), then consider OSV-Scanner in CI.
+
+### DEPS-006: MySQL for development and CI — Not started
+
+This computer and CI use MySQL 8.0, the live server uses 9.7. Oracle no longer supports 8.0, and the release notes of the driver in
+Spring Boot 4.2 name 8.4 as the oldest version. All tests pass with 8.0 today. The data in the local volume must be moved, not deleted.
 
 ### DEPS-005: ESLint 10 — Not started
 

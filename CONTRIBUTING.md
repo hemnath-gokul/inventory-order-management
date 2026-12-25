@@ -3,7 +3,7 @@
 Thanks for your interest in improving StockLedger. This guide covers the conventions the codebase follows.
 
 ## Tech Stack
-- **Backend (`/backend`):** Java 21, Spring Boot 3.x, Maven, MySQL 8, Spring Data JPA, Flyway, Spring Security (JWT)
+- **Backend (`/backend`):** Java 21, Spring Boot 4.2, Maven, MySQL 8, Spring Data JPA, Flyway, Spring Security (JWT)
 - **Frontend (`/frontend`):** React 18 + TypeScript (Vite)
 
 ## Architecture & Coding Rules

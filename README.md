@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/hemnath-gokul/inventory-order-management/actions/workflows/ci.yml/badge.svg)](https://github.com/hemnath-gokul/inventory-order-management/actions/workflows/ci.yml)
 
-Full-stack inventory ledger, POS order fulfillment, low-stock alerting, and analytics platform built with **Java 21 / Spring Boot 3.5**, **MySQL 8 + Flyway**, and **React 18 + TypeScript + Material UI + Recharts**.
+Full-stack inventory ledger, POS order fulfillment, low-stock alerting, and analytics platform built with **Java 21 / Spring Boot 4.2**, **MySQL 8 + Flyway**, and **React 18 + TypeScript + Material UI + Recharts**.
 
 ---
 
@@ -105,7 +105,7 @@ erDiagram
 
 | Layer | Technologies |
 | --- | --- |
-| **Backend** | Java 21, Spring Boot 3.5, Spring Security (JJWT 0.13), Spring Data JPA (Hibernate), Bean Validation, Lombok, Actuator, springdoc-openapi |
+| **Backend** | Java 21, Spring Boot 4.2, Spring Security (JJWT 0.13), Spring Data JPA (Hibernate), Bean Validation, Lombok, Actuator, springdoc-openapi |
 | **Database** | MySQL 8.0, Flyway (`V1`–`V10` migrations, `ddl-auto=validate`) |
 | **Frontend** | React 18, TypeScript, Vite, React Router, Axios, TanStack Query, Material UI v6, React Hook Form + Zod, Recharts |
 | **Testing & CI** | JUnit 5, Mockito, Testcontainers (MySQL 8), JaCoCo (`>= 70%` service coverage), Vitest + React Testing Library, GitHub Actions |
