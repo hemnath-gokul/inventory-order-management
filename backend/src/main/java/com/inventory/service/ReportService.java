@@ -40,7 +40,7 @@ public class ReportService {
     private static final int DEFAULT_RANGE_DAYS = 29;
     private static final int MAX_TOP_PRODUCTS_LIMIT = 100;
     private static final Set<String> PRODUCT_ALLOWED_SORT_FIELDS = Set.of(
-            "id", "sku", "name", "quantity", "reorderLevel", "unitPrice", "costPrice");
+            "id", "sku", "name", "quantity", "reorderLevel", "unitPrice");
 
     private final ReportRepository reportRepository;
     private final ProductRepository productRepository;
@@ -102,7 +102,8 @@ public class ReportService {
 
     @Transactional(readOnly = true)
     public PageResponse<LowStockReportResponse> getLowStockReport(Pageable pageable) {
-        Pageable safePageable = QueryUtils.sanitizePageable(pageable, PRODUCT_ALLOWED_SORT_FIELDS, "quantity");
+        Pageable safePageable = QueryUtils.sanitizePageable(
+                pageable, ProductSorting.withCostForAdmins(PRODUCT_ALLOWED_SORT_FIELDS), "quantity");
         Page<LowStockReportResponse> page = productRepository
                 .findLowStockProducts(safePageable)
                 .map(this::toLowStockReport);
@@ -111,7 +112,8 @@ public class ReportService {
 
     @Transactional(readOnly = true)
     public PageResponse<InventoryValuationResponse> getInventoryValuation(Pageable pageable) {
-        Pageable safePageable = QueryUtils.sanitizePageable(pageable, PRODUCT_ALLOWED_SORT_FIELDS, "name");
+        Pageable safePageable = QueryUtils.sanitizePageable(
+                pageable, ProductSorting.withCostForAdmins(PRODUCT_ALLOWED_SORT_FIELDS), "name");
         Page<InventoryValuationResponse> page = productRepository
                 .findActiveProductsForValuation(safePageable)
                 .map(this::toInventoryValuation);

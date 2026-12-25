@@ -112,6 +112,32 @@ describe('changing the user while the server is waking', () => {
     expect(afterLogin.every((c) => c.headers.Authorization === 'Bearer token-of-ben')).toBe(true);
   });
 
+  it('leaves nothing an administrator loaded for the employee who signs in next', async () => {
+    const user = userEvent.setup();
+    const amounts = { id: 7, poNumber: 'PO-7', supplierName: 'Acme', status: 'ORDERED', itemCount: 2, createdAt: '' };
+    window.history.pushState({}, '', '/purchase-orders');
+    send.mockImplementation(async (config) => ({
+      data: config.url === '/api/purchase-orders' ? page([{ ...amounts, totalCost: 4321 }]) : reply(config),
+      status: 200, statusText: '', headers: {}, config,
+    }));
+    render(<App />);
+    expect(await screen.findByText('₹4,321.00')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /sign out/i }));
+    send.mockImplementation(async (config) =>
+      config.url === '/api/purchase-orders'
+        ? new Promise(() => {})
+        : { data: reply(config), status: 200, statusText: '', headers: {}, config },
+    );
+    await signIn(user, 'ben');
+
+    expect(await screen.findByText('Ben Employee')).toBeInTheDocument();
+    await user.click(screen.getAllByRole('link', { name: 'Purchase Orders' })[0]);
+    expect(await screen.findByRole('heading', { name: 'Purchase Orders' })).toBeInTheDocument();
+    expect(document.body).not.toHaveTextContent('4,321');
+    expect(JSON.stringify({ ...sessionStorage, ...localStorage })).not.toContain('4321');
+  });
+
   it('does not end the current session when an earlier session check is cancelled', async () => {
     function WhoAmI() {
       return <div>{useAuth().user?.fullName ?? 'nobody'}</div>;

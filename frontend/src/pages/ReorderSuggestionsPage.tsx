@@ -24,15 +24,14 @@ import { EmptyState } from '../components/EmptyState';
 import { ErrorState } from '../components/ErrorState';
 import { LoadingState } from '../components/LoadingState';
 import { PageHeader } from '../components/PageHeader';
-import { useAuth } from '../hooks/useAuth';
+import { usePermissions } from '../hooks/usePermissions';
 import { extractErrorMessage } from '../utils/errorUtils';
 import { formatCurrency } from '../utils/formatters';
 import { MONO_FONT_FAMILY } from '../utils/theme';
 import type { NewPurchaseOrderPrefill } from './NewPurchaseOrderPage';
 
 export function ReorderSuggestionsPage() {
-  const { hasRole } = useAuth();
-  const isAdmin = hasRole(['ROLE_ADMIN']);
+  const { isAdmin, canViewAdminData } = usePermissions();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const supplierId = searchParams.get('supplierId') ?? '';
@@ -138,8 +137,8 @@ export function ReorderSuggestionsPage() {
               <TableCell align="right">On Hand</TableCell>
               <TableCell align="right">Reorder Level</TableCell>
               <TableCell align="right">Suggested Qty</TableCell>
-              <TableCell align="right">Unit Cost</TableCell>
-              <TableCell align="right">Est. Cost</TableCell>
+              {canViewAdminData ? <TableCell align="right">Unit Cost</TableCell> : null}
+              {canViewAdminData ? <TableCell align="right">Est. Cost</TableCell> : null}
             </TableRow>
           </TableHead>
           <TableBody>
@@ -173,12 +172,16 @@ export function ReorderSuggestionsPage() {
                 <TableCell align="right" sx={{ fontVariantNumeric: 'tabular-nums', fontWeight: 600 }}>
                   {s.suggestedOrderQuantity}
                 </TableCell>
-                <TableCell align="right" sx={{ fontVariantNumeric: 'tabular-nums' }}>
-                  {formatCurrency(s.costPrice)}
-                </TableCell>
-                <TableCell align="right" sx={{ fontVariantNumeric: 'tabular-nums' }}>
-                  {s.costPrice !== null ? formatCurrency(s.costPrice * s.suggestedOrderQuantity) : '—'}
-                </TableCell>
+                {canViewAdminData ? (
+                  <>
+                    <TableCell align="right" sx={{ fontVariantNumeric: 'tabular-nums' }}>
+                      {formatCurrency(s.costPrice)}
+                    </TableCell>
+                    <TableCell align="right" sx={{ fontVariantNumeric: 'tabular-nums' }}>
+                      {s.costPrice !== null ? formatCurrency(s.costPrice * s.suggestedOrderQuantity) : '—'}
+                    </TableCell>
+                  </>
+                ) : null}
               </TableRow>
             ))}
           </TableBody>

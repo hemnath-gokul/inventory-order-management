@@ -167,6 +167,11 @@ Turn on Dependabot alerts (owner), then consider OSV-Scanner in CI.
 
 ESLint 9 is no longer supported. Developer tool only.
 
+### SEC-001: Role rules for amounts — Built, not live yet
+
+One place on the server decides which role receives which amounts, and the web app shows matching columns. Loaded data is
+dropped when a role changes. Details follow when it is live.
+
 ## Sprint 2 (2026-12-20)
 
 ### US-201: One-click recruiter demo — Done

@@ -15,7 +15,7 @@ public record PurchaseOrderSummaryResponse(
         PurchaseOrderStatus status,
         LocalDate expectedDate,
         int itemCount,
-        BigDecimal totalCost,
+        @JsonSerialize(using = AdminAmountSerializer.class) BigDecimal totalCost,
         @JsonSerialize(using = StaffEmailSerializer.class) String createdByEmail,
         LocalDateTime createdAt
 ) {

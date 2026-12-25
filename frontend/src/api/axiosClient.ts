@@ -11,6 +11,7 @@ import {
 
 let inMemoryToken: string | null = null;
 let unauthorizedHandler: (() => void) | null = null;
+let forbiddenHandler: (() => void) | null = null;
 
 /** A new one starts with every sign-in and sign-out. A request is only sent and answered in its own session. */
 let session = { id: 0, end: new AbortController() };
@@ -38,11 +39,16 @@ export function setInMemoryToken(token: string | null) {
   session = { id: previous.id + 1, end: new AbortController() };
   previous.end.abort();
   if (wasSignedIn) {
-    sessionEndListeners.forEach((listener) => listener());
+    forgetLoadedData();
   }
 }
 
-/** Runs when a signed-in user signs out, is signed out, or is replaced by another user. */
+/** Removes everything loaded so far. Also needed when the same user gets another role. */
+export function forgetLoadedData() {
+  sessionEndListeners.forEach((listener) => listener());
+}
+
+/** Runs when a signed-in user signs out, is signed out, is replaced by another user, or gets another role. */
 export function onSessionEnd(listener: () => void): () => void {
   sessionEndListeners.add(listener);
   return () => sessionEndListeners.delete(listener);
@@ -54,6 +60,11 @@ export function getInMemoryToken(): string | null {
 
 export function registerUnauthorizedHandler(handler: (() => void) | null) {
   unauthorizedHandler = handler;
+}
+
+/** The menu only offers what the role allows, so a refused request can mean that the role has changed. */
+export function registerForbiddenHandler(handler: (() => void) | null) {
+  forbiddenHandler = handler;
 }
 
 export const axiosClient = axios.create({
@@ -134,6 +145,9 @@ axiosClient.interceptors.response.use(
     const isLoginEndpoint = requestUrl.includes('/api/auth/login');
     if (error.response?.status === 401 && !isLoginEndpoint) {
       unauthorizedHandler?.();
+    }
+    if (error.response?.status === 403) {
+      forbiddenHandler?.();
     }
     return Promise.reject(error);
   },

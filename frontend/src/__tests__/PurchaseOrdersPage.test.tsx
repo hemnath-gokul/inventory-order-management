@@ -3,13 +3,14 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { purchaseOrdersApi } from '../api/purchaseOrdersApi';
 import { suppliersApi } from '../api/suppliersApi';
+import type { RoleName } from '../api/types';
 import { PurchaseOrdersPage } from '../pages/PurchaseOrdersPage';
 import { page, renderPage } from '../test/purchaseOrderTestUtils';
 
 vi.mock('../api/purchaseOrdersApi', () => ({ purchaseOrdersApi: { list: vi.fn() } }));
 vi.mock('../api/suppliersApi', () => ({ suppliersApi: { list: vi.fn() } }));
 
-const renderList = (role: 'ROLE_ADMIN' | 'ROLE_EMPLOYEE') =>
+const renderList = (role: RoleName) =>
   renderPage(<PurchaseOrdersPage />, { role, path: '/purchase-orders', initialEntry: '/purchase-orders' });
 
 describe('PurchaseOrdersPage', () => {
@@ -53,6 +54,23 @@ describe('PurchaseOrdersPage', () => {
     renderList('ROLE_EMPLOYEE');
     expect(await screen.findByText('PO-20261211-0007')).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'New Purchase Order' })).not.toBeInTheDocument();
+  });
+
+  it('shows employees the orders without an amount column', async () => {
+    const [order] = (await purchaseOrdersApi.list({})).content;
+    vi.mocked(purchaseOrdersApi.list).mockResolvedValue(page([{ ...order, totalCost: null }]));
+    renderList('ROLE_EMPLOYEE');
+
+    expect(await screen.findByText('PO-20261211-0007')).toBeInTheDocument();
+    expect(screen.getByRole('columnheader', { name: 'Items' })).toBeInTheDocument();
+    expect(screen.queryByRole('columnheader', { name: 'Total Cost' })).not.toBeInTheDocument();
+    expect(document.body).not.toHaveTextContent(/₹|—/);
+  });
+
+  it('keeps the amount column for the demo account', async () => {
+    renderList('ROLE_DEMO');
+    expect(await screen.findByText('₹1,050.00')).toBeInTheDocument();
+    expect(screen.getByRole('columnheader', { name: 'Total Cost' })).toBeInTheDocument();
   });
 
   it('sends the status filter to the API', async () => {

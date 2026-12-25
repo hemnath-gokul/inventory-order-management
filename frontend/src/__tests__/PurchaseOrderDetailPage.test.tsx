@@ -53,6 +53,28 @@ describe('PurchaseOrderDetailPage', () => {
     expect(screen.getByText('5 of 30 units (17%)')).toBeInTheDocument();
   });
 
+  it('shows employees the lines and quantities without amounts', async () => {
+    const po = makePurchaseOrder();
+    renderDetail('ROLE_EMPLOYEE', {
+      ...po,
+      totalCost: null,
+      items: po.items.map((item) => ({ ...item, unitCost: null, lineTotal: null })),
+    });
+
+    expect(await screen.findByText('HDMI Cable')).toBeInTheDocument();
+    expect(screen.getByRole('columnheader', { name: 'Remaining' })).toBeInTheDocument();
+    expect(screen.queryByRole('columnheader', { name: /cost|total/i })).not.toBeInTheDocument();
+    expect(screen.queryByText('Total Cost')).not.toBeInTheDocument();
+    expect(document.body).not.toHaveTextContent('₹');
+  });
+
+  it('keeps every amount for the demo account', async () => {
+    renderDetail('ROLE_DEMO', makePurchaseOrder());
+    expect(await screen.findByText('₹1,050.00')).toBeInTheDocument();
+    expect(screen.getByText('₹2.50')).toBeInTheDocument();
+    expect(screen.getByText('₹50.00')).toBeInTheDocument();
+  });
+
   it('hides cancel once items have been received', async () => {
     renderDetail('ROLE_ADMIN', makePurchaseOrder());
     expect(await screen.findByRole('button', { name: 'Receive Stock' })).toBeInTheDocument();

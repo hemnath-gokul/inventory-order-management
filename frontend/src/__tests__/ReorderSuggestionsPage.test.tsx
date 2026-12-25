@@ -2,6 +2,7 @@ import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { suppliersApi } from '../api/suppliersApi';
+import type { RoleName } from '../api/types';
 import { ReorderSuggestionsPage } from '../pages/ReorderSuggestionsPage';
 import { page, renderPage } from '../test/purchaseOrderTestUtils';
 
@@ -19,7 +20,7 @@ const suggestion = (productId: number, name: string, suggestedOrderQuantity: num
   costPrice: 2,
 });
 
-const renderSuggestions = (role: 'ROLE_ADMIN' | 'ROLE_EMPLOYEE', initialEntry = '/reorder-suggestions?supplierId=3') =>
+const renderSuggestions = (role: RoleName, initialEntry = '/reorder-suggestions?supplierId=3') =>
   renderPage(<ReorderSuggestionsPage />, { role, path: '/reorder-suggestions', initialEntry });
 
 describe('ReorderSuggestionsPage', () => {
@@ -80,5 +81,22 @@ describe('ReorderSuggestionsPage', () => {
     expect(await screen.findByText('HDMI Cable')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Create Purchase Order' })).not.toBeInTheDocument();
     expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
+  });
+
+  it('shows employees quantities without amount columns', async () => {
+    vi.mocked(suppliersApi.getReorderSuggestions).mockResolvedValue([
+      { ...suggestion(10, 'HDMI Cable', 19), costPrice: null },
+    ]);
+    renderSuggestions('ROLE_EMPLOYEE');
+
+    expect(await screen.findByRole('cell', { name: '19' })).toBeInTheDocument();
+    expect(screen.queryByRole('columnheader', { name: /cost/i })).not.toBeInTheDocument();
+    expect(document.body).not.toHaveTextContent(/₹|—/);
+  });
+
+  it('keeps the amounts for the demo account', async () => {
+    renderSuggestions('ROLE_DEMO');
+    expect(await screen.findByRole('cell', { name: '₹38.00' })).toBeInTheDocument();
+    expect(screen.getByRole('columnheader', { name: 'Unit Cost' })).toBeInTheDocument();
   });
 });

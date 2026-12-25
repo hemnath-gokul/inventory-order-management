@@ -397,8 +397,10 @@ export interface PurchaseOrderItemResponse {
   quantityOrdered: number;
   quantityReceived: number;
   remainingQuantity: number;
-  unitCost: number;
-  lineTotal: number;
+  /** Null when the viewer may not see purchase amounts. */
+  unitCost: number | null;
+  /** Null when the viewer may not see purchase amounts. */
+  lineTotal: number | null;
 }
 
 export interface PurchaseOrderSummaryResponse {
@@ -409,7 +411,8 @@ export interface PurchaseOrderSummaryResponse {
   status: PurchaseOrderStatus;
   expectedDate: string | null;
   itemCount: number;
-  totalCost: number;
+  /** Null when the viewer may not see purchase amounts. */
+  totalCost: number | null;
   createdByEmail: string;
   createdAt: string;
 }
@@ -422,7 +425,8 @@ export interface PurchaseOrderResponse {
   status: PurchaseOrderStatus;
   expectedDate: string | null;
   notes: string | null;
-  totalCost: number;
+  /** Null when the viewer may not see purchase amounts. */
+  totalCost: number | null;
   createdById: number;
   createdByEmail: string;
   items: PurchaseOrderItemResponse[];

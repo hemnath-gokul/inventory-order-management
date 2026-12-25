@@ -29,7 +29,7 @@ import { LoadingState } from '../components/LoadingState';
 import { PageHeader } from '../components/PageHeader';
 import { PurchaseOrderStatusChip } from '../components/PurchaseOrderStatusChip';
 import { ReceiveStockDialog } from '../components/ReceiveStockDialog';
-import { useAuth } from '../hooks/useAuth';
+import { usePermissions } from '../hooks/usePermissions';
 import { useToast } from '../hooks/useToast';
 import { extractErrorMessage } from '../utils/errorUtils';
 import { formatCurrency, formatDateTime, formatLocalDate } from '../utils/formatters';
@@ -40,9 +40,7 @@ export function PurchaseOrderDetailPage() {
   const purchaseOrderId = Number(id);
   const queryClient = useQueryClient();
   const { showSuccess, showError } = useToast();
-  const { hasRole } = useAuth();
-  const isAdmin = hasRole(['ROLE_ADMIN']);
-  const canReceive = hasRole(['ROLE_ADMIN', 'ROLE_EMPLOYEE']);
+  const { isAdmin, canViewAdminData, canWrite: canReceive } = usePermissions();
 
   const [confirmAction, setConfirmAction] = useState<'submit' | 'cancel' | null>(null);
   const [receiveOpen, setReceiveOpen] = useState(false);
@@ -259,11 +257,11 @@ export function PurchaseOrderDetailPage() {
               <TableRow>
                 <TableCell>SKU</TableCell>
                 <TableCell>Product</TableCell>
-                <TableCell align="right">Unit Cost</TableCell>
+                {canViewAdminData ? <TableCell align="right">Unit Cost</TableCell> : null}
                 <TableCell align="right">Ordered</TableCell>
                 <TableCell align="right">Received</TableCell>
                 <TableCell align="right">Remaining</TableCell>
-                <TableCell align="right">Line Total</TableCell>
+                {canViewAdminData ? <TableCell align="right">Line Total</TableCell> : null}
               </TableRow>
             </TableHead>
             <TableBody>
@@ -271,9 +269,11 @@ export function PurchaseOrderDetailPage() {
                 <TableRow key={item.id}>
                   <TableCell sx={{ fontFamily: MONO_FONT_FAMILY }}>{item.sku}</TableCell>
                   <TableCell>{item.productName}</TableCell>
-                  <TableCell align="right" sx={{ fontVariantNumeric: 'tabular-nums' }}>
-                    {formatCurrency(item.unitCost)}
-                  </TableCell>
+                  {canViewAdminData ? (
+                    <TableCell align="right" sx={{ fontVariantNumeric: 'tabular-nums' }}>
+                      {formatCurrency(item.unitCost)}
+                    </TableCell>
+                  ) : null}
                   <TableCell align="right" sx={{ fontVariantNumeric: 'tabular-nums' }}>
                     {item.quantityOrdered}
                   </TableCell>
@@ -289,9 +289,11 @@ export function PurchaseOrderDetailPage() {
                   >
                     {item.remainingQuantity}
                   </TableCell>
-                  <TableCell align="right" sx={{ fontVariantNumeric: 'tabular-nums', fontWeight: 600 }}>
-                    {formatCurrency(item.lineTotal)}
-                  </TableCell>
+                  {canViewAdminData ? (
+                    <TableCell align="right" sx={{ fontVariantNumeric: 'tabular-nums', fontWeight: 600 }}>
+                      {formatCurrency(item.lineTotal)}
+                    </TableCell>
+                  ) : null}
                 </TableRow>
               ))}
             </TableBody>
@@ -311,16 +313,18 @@ export function PurchaseOrderDetailPage() {
               </Box>
             ) : null}
           </Grid2>
-          <Grid2 size={{ xs: 12, sm: 5, md: 4 }}>
-            <Stack direction="row" justifyContent="space-between">
-              <Typography variant="subtitle1" fontWeight={700}>
-                Total Cost
-              </Typography>
-              <Typography variant="subtitle1" fontWeight={700} sx={{ fontVariantNumeric: 'tabular-nums' }}>
-                {formatCurrency(po.totalCost)}
-              </Typography>
-            </Stack>
-          </Grid2>
+          {canViewAdminData ? (
+            <Grid2 size={{ xs: 12, sm: 5, md: 4 }}>
+              <Stack direction="row" justifyContent="space-between">
+                <Typography variant="subtitle1" fontWeight={700}>
+                  Total Cost
+                </Typography>
+                <Typography variant="subtitle1" fontWeight={700} sx={{ fontVariantNumeric: 'tabular-nums' }}>
+                  {formatCurrency(po.totalCost)}
+                </Typography>
+              </Stack>
+            </Grid2>
+          ) : null}
         </Grid2>
       </Paper>
 

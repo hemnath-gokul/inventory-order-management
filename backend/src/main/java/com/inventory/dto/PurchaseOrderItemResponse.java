@@ -1,5 +1,7 @@
 package com.inventory.dto;
 
+import com.fasterxml.jackson.databind.annotation.JsonSerialize;
+
 import java.math.BigDecimal;
 
 public record PurchaseOrderItemResponse(
@@ -10,7 +12,7 @@ public record PurchaseOrderItemResponse(
         int quantityOrdered,
         int quantityReceived,
         int remainingQuantity,
-        BigDecimal unitCost,
-        BigDecimal lineTotal
+        @JsonSerialize(using = AdminAmountSerializer.class) BigDecimal unitCost,
+        @JsonSerialize(using = AdminAmountSerializer.class) BigDecimal lineTotal
 ) {
 }
