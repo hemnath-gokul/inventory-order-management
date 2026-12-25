@@ -60,6 +60,17 @@ class ReleaseContractOnRealServerTest extends AbstractMySqlIntegrationTest {
                 .containsExactly("203.0.113.50|admin@inventory.local", "203.0.113.51|admin@inventory.local");
     }
 
+    /** Since Spring 7.1 one family of headers is chosen. Ours is X-Forwarded-*, so Forwarded has no effect. */
+    @Test
+    void onlyTheConfiguredProxyHeadersAreRead() throws Exception {
+        String wrong = "{\"email\":\"admin@inventory.local\",\"password\":\"WrongPass1\"}";
+
+        assertThat(login(wrong, "203.0.113.52", "Forwarded", "for=203.0.113.99").statusCode()).isEqualTo(401);
+
+        assertThat(jdbcTemplate.queryForList("SELECT attempt_key FROM login_attempts", String.class))
+                .containsExactly("203.0.113.52|admin@inventory.local");
+    }
+
     @Test
     void employeeNeverReceivesTheCostPrice() throws Exception {
         String admin = token("admin@inventory.local", "Admin1234");
@@ -107,13 +118,16 @@ class ReleaseContractOnRealServerTest extends AbstractMySqlIntegrationTest {
                 .get("accessToken").asString();
     }
 
-    private HttpResponse<String> login(String body, String visitor) {
+    private HttpResponse<String> login(String body, String visitor, String... moreHeaders) {
         try {
-            return client.send(HttpRequest.newBuilder(address("/api/auth/login"))
+            HttpRequest.Builder request = HttpRequest.newBuilder(address("/api/auth/login"))
                     .header("Content-Type", "application/json")
                     .header("X-Forwarded-For", visitor)
-                    .POST(HttpRequest.BodyPublishers.ofString(body))
-                    .build(), HttpResponse.BodyHandlers.ofString());
+                    .POST(HttpRequest.BodyPublishers.ofString(body));
+            if (moreHeaders.length > 0) {
+                request.headers(moreHeaders);
+            }
+            return client.send(request.build(), HttpResponse.BodyHandlers.ofString());
         } catch (Exception ex) {
             throw new IllegalStateException(ex);
         }
