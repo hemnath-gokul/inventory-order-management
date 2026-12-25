@@ -136,14 +136,17 @@ cart and orders again.
 
 AC: a repeat with the same key and the same body returns the saved order, also when it arrives while the first one is running.
 
-### BUG-008: Profit includes the collected tax — Not started, needs a decision
+### BUG-008: Profit includes the collected tax — Built, not live yet
 
-Found on 2026-12-25 while planning UI-001. The dashboard and the sales report calculate profit as sales **with** tax minus
-cost. Top products and categories use amounts before tax, so the two do not add up. Specified on
-2026-12-25: profit should be net sales (after discount, before tax) minus cost. The owner still has to confirm this rule. A sale
-with a small loss can look like a profit today. No stored data is affected, only the calculation, so past periods change too.
+Gross profit is net sales (after discount, without tax) minus the cost at the time of the sale. The owner approved the rule on
+2026-12-25. The rule, the examples, the limits and the tests are in the [specification](specs/bug-008-profit-tax/spec.md).
 
-AC: for one period, the profit of the sales report is the sum of the profit of all products, less the discounts.
+- [x] Dashboard, sales report, CSV, products and categories follow the same rule.
+- [x] A loss is a negative amount. Pending and cancelled orders do not count.
+- [x] A later change of a cost does not change past profits.
+- [x] The sales report and its CSV show net sales and tax, so each row explains its profit.
+
+**Later, needs a change of the database:** mark sales whose cost was not known.
 
 ### DEPS-002: Update the Java libraries with known findings — Done
 
