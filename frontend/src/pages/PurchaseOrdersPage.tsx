@@ -10,8 +10,8 @@ import type { PurchaseOrderStatus, PurchaseOrderSummaryResponse } from '../api/t
 import { DataTable, type DataTableColumn } from '../components/DataTable';
 import { PageHeader } from '../components/PageHeader';
 import { PurchaseOrderStatusChip } from '../components/PurchaseOrderStatusChip';
-import { useAuth } from '../hooks/useAuth';
 import { useDebounce } from '../hooks/useDebounce';
+import { usePermissions } from '../hooks/usePermissions';
 import { extractErrorMessage } from '../utils/errorUtils';
 import {
   formatCurrency,
@@ -23,8 +23,7 @@ import {
 import { MONO_FONT_FAMILY } from '../utils/theme';
 
 export function PurchaseOrdersPage() {
-  const { hasRole } = useAuth();
-  const isAdmin = hasRole(['ROLE_ADMIN']);
+  const { isAdmin, canViewAdminData } = usePermissions();
   const navigate = useNavigate();
 
   const [page, setPage] = useState(0);
@@ -104,16 +103,20 @@ export function PurchaseOrdersPage() {
       render: (po) => formatLocalDate(po.expectedDate),
     },
     { id: 'itemCount', label: 'Items', numeric: true, render: (po) => po.itemCount },
-    {
-      id: 'totalCost',
-      label: 'Total Cost',
-      numeric: true,
-      render: (po) => (
-        <Typography variant="body2" fontWeight={600}>
-          {formatCurrency(po.totalCost)}
-        </Typography>
-      ),
-    },
+    ...(canViewAdminData
+      ? [
+          {
+            id: 'totalCost',
+            label: 'Total Cost',
+            numeric: true,
+            render: (po: PurchaseOrderSummaryResponse) => (
+              <Typography variant="body2" fontWeight={600}>
+                {formatCurrency(po.totalCost)}
+              </Typography>
+            ),
+          },
+        ]
+      : []),
     {
       id: 'createdAt',
       label: 'Created',

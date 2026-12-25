@@ -1,5 +1,7 @@
 package com.inventory.dto;
 
+import com.fasterxml.jackson.databind.annotation.JsonSerialize;
+
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
@@ -13,7 +15,7 @@ public record ProductResponse(
         Long supplierId,
         String supplierName,
         BigDecimal unitPrice,
-        BigDecimal costPrice,
+        @JsonSerialize(using = AdminAmountSerializer.class) BigDecimal costPrice,
         int quantity,
         int reorderLevel,
         boolean lowStock,

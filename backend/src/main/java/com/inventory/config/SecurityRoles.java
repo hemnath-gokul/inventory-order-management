@@ -1,6 +1,7 @@
 package com.inventory.config;
 
 import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 
 /** Small helpers for role checks that are done in code rather than in {@code @PreAuthorize}. */
 public final class SecurityRoles {
@@ -22,6 +23,11 @@ public final class SecurityRoles {
      */
     public static boolean canViewAllData(Authentication authentication) {
         return hasRole(authentication, ADMIN) || hasRole(authentication, DEMO);
+    }
+
+    /** The same for whoever sent the current request. Without a signed-in user the answer is no. */
+    public static boolean currentUserCanViewAllData() {
+        return canViewAllData(SecurityContextHolder.getContext().getAuthentication());
     }
 
     public static boolean isDemo(Authentication authentication) {

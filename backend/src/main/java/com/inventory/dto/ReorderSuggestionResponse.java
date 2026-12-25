@@ -1,5 +1,7 @@
 package com.inventory.dto;
 
+import com.fasterxml.jackson.databind.annotation.JsonSerialize;
+
 import java.math.BigDecimal;
 
 public record ReorderSuggestionResponse(
@@ -11,6 +13,6 @@ public record ReorderSuggestionResponse(
         int currentQuantity,
         int reorderLevel,
         int suggestedOrderQuantity,
-        BigDecimal costPrice
+        @JsonSerialize(using = AdminAmountSerializer.class) BigDecimal costPrice
 ) {
 }
