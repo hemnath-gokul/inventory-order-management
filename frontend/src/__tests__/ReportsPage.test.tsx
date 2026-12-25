@@ -154,6 +154,52 @@ describe('ReportsPage', () => {
     expect(reportsApi.getSalesReport).toHaveBeenCalledWith(expect.objectContaining({ groupBy: 'DAY' }));
   });
 
+  it('shows net sales and tax beside the profit, and a loss as a negative amount', async () => {
+    vi.mocked(reportsApi.getSalesReport).mockResolvedValue([
+      { period: '2026-12-10', orderCount: 1, revenue: 1062, averageOrderValue: 1062, cost: 600, profit: 300, netSales: 900, tax: 162 },
+      { period: '2026-12-11', orderCount: 1, revenue: 99, averageOrderValue: 99, cost: 495, profit: -405, netSales: 90, tax: 9 },
+    ]);
+    renderReportsForRole('ROLE_ADMIN');
+
+    const table = await screen.findByRole('table', { name: 'Sales report table' });
+    expect(within(table).getAllByRole('columnheader').map((cell) => cell.textContent)).toEqual([
+      'Period', 'Orders', 'Revenue', 'Avg Order Value', 'Tax', 'Net Sales', 'Cost', 'Profit',
+    ]);
+    const cells = within(within(table).getAllByRole('row')[2]).getAllByRole('cell').map((cell) => cell.textContent);
+    expect(cells).toEqual(['2026-12-11', '1', '₹99.00', '₹99.00', '₹9.00', '₹90.00', '₹495.00', '-₹405.00']);
+    expect(screen.getByText('Net sales: ₹990.00')).toBeInTheDocument();
+    expect(screen.getByText('Tax: ₹171.00')).toBeInTheDocument();
+    expect(screen.getByText('Profit: -₹105.00')).toBeInTheDocument();
+    expect(screen.getByText(/profit is net sales minus cost/i)).toBeInTheDocument();
+  });
+
+  it('works with a server that does not send net sales yet, and does not explain the profit wrongly', async () => {
+    renderReportsForRole('ROLE_ADMIN');
+
+    expect(await screen.findByText('Profit: ₹220.00')).toBeInTheDocument();
+    expect(screen.queryByRole('columnheader', { name: 'Net Sales' })).not.toBeInTheDocument();
+    expect(screen.queryByText(/net sales/i)).not.toBeInTheDocument();
+    expect(document.body).not.toHaveTextContent(/NaN|—/);
+  });
+
+  it('shows net sales of products and categories, so that each row explains its profit', async () => {
+    const user = userEvent.setup();
+    const [product] = await reportsApi.getTopProducts({ limit: 10 });
+    const [category] = await reportsApi.getSalesByCategory({});
+    vi.mocked(reportsApi.getTopProducts).mockResolvedValue([{ ...product, cost: 360, netSales: 580, profit: 220 }]);
+    vi.mocked(reportsApi.getSalesByCategory).mockResolvedValue([{ ...category, cost: 250, netSales: 370, profit: 120 }]);
+    renderReportsForRole('ROLE_ADMIN');
+    await user.click(screen.getByRole('tab', { name: 'Top Products & Categories' }));
+
+    const products = await screen.findByRole('table', { name: 'Top products report' });
+    expect(within(products).getByRole('columnheader', { name: 'Net Sales' })).toBeInTheDocument();
+    expect(within(products).getByText('₹580.00')).toBeInTheDocument();
+    const categories = await screen.findByRole('table', { name: 'Category sales report' });
+    expect(within(categories).getByRole('columnheader', { name: 'Net Sales' })).toBeInTheDocument();
+    expect(within(categories).getByText('₹370.00')).toBeInTheDocument();
+    expect(screen.getAllByText(/revenue is before discounts/i)).toHaveLength(2);
+  });
+
   it('shows an empty state when there are no completed sales in range', async () => {
     vi.mocked(reportsApi.getSalesReport).mockResolvedValue([]);
 

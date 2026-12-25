@@ -4,6 +4,7 @@ import com.inventory.dto.CategorySalesReportResponse;
 import com.inventory.dto.SalesGroupBy;
 import com.inventory.dto.SalesReportRowResponse;
 import com.inventory.dto.TopProductReportResponse;
+import com.inventory.util.GrossProfit;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import jakarta.persistence.Query;
@@ -23,6 +24,13 @@ import java.util.List;
 @Repository
 public class ReportRepository {
 
+    /** Sales of an order after its discount and without the collected tax. */
+    private static final String ORDER_NET_SALES = "o.subtotal - o.discount";
+
+    /** The same for one line. The discount belongs to the whole order, so each line bears it by its value. */
+    private static final String LINE_NET_SALES =
+            "oi.line_total - COALESCE(o.discount * oi.line_total / NULLIF(o.subtotal, 0), 0)";
+
     @PersistenceContext
     private EntityManager entityManager;
 
@@ -31,6 +39,7 @@ public class ReportRepository {
                 SELECT
                     COUNT(o.id),
                     COALESCE(SUM(o.total), 0.00),
+                    COALESCE(SUM(%s), 0.00),
                     COALESCE((
                         SELECT SUM(oi.cost_price_snapshot * oi.quantity)
                         FROM order_items oi
@@ -43,15 +52,16 @@ public class ReportRepository {
                 WHERE o.status = 'COMPLETED'
                   AND o.created_at >= :fromDt
                   AND o.created_at < :toDt
-                """)
+                """.formatted(ORDER_NET_SALES))
                 .setParameter("fromDt", Timestamp.valueOf(from))
                 .setParameter("toDt", Timestamp.valueOf(toExclusive))
                 .getSingleResult();
 
         long count = ((Number) row[0]).longValue();
         BigDecimal revenue = toMoney(row[1]);
-        BigDecimal cost = toMoney(row[2]);
-        return new SalesPeriodAggregate(count, revenue, cost);
+        BigDecimal netSales = toMoney(row[2]);
+        BigDecimal cost = toMoney(row[3]);
+        return new SalesPeriodAggregate(count, revenue, netSales, cost);
     }
 
     public DashboardCountsAggregate getDashboardCounts(LocalDateTime todayStart, LocalDateTime tomorrowStart) {
@@ -99,7 +109,9 @@ public class ReportRepository {
                     %s AS period_label,
                     COUNT(o.id) AS order_count,
                     COALESCE(SUM(o.total), 0.00) AS revenue,
-                    COALESCE(SUM(oc.order_cost), 0.00) AS cost
+                    COALESCE(SUM(oc.order_cost), 0.00) AS cost,
+                    COALESCE(SUM(%s), 0.00) AS net_sales,
+                    COALESCE(SUM(o.tax), 0.00) AS tax
                 FROM orders o
                 LEFT JOIN (
                     SELECT oi.order_id, SUM(oi.cost_price_snapshot * oi.quantity) AS order_cost
@@ -115,7 +127,7 @@ public class ReportRepository {
                   AND o.created_at < :toDt
                 GROUP BY period_label
                 ORDER BY period_label ASC
-                """.formatted(periodExpr);
+                """.formatted(periodExpr, ORDER_NET_SALES);
 
         Query query = entityManager.createNativeQuery(sql)
                 .setParameter("fromDt", Timestamp.valueOf(from))
@@ -137,8 +149,10 @@ public class ReportRepository {
             BigDecimal avg = orderCount > 0
                     ? revenue.divide(BigDecimal.valueOf(orderCount), 2, RoundingMode.HALF_UP)
                     : BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
-            BigDecimal profit = revenue.subtract(cost).setScale(2, RoundingMode.HALF_UP);
-            return new SalesReportRowResponse(period, orderCount, revenue, avg, cost, profit);
+            BigDecimal netSales = toMoney(row[4]);
+            BigDecimal tax = toMoney(row[5]);
+            return new SalesReportRowResponse(
+                    period, orderCount, revenue, avg, cost, GrossProfit.of(netSales, cost), netSales, tax);
         }).toList();
     }
 
@@ -152,7 +166,8 @@ public class ReportRepository {
                     c.name,
                     COALESCE(SUM(oi.quantity), 0) AS units_sold,
                     COALESCE(SUM(oi.line_total), 0.00) AS revenue,
-                    COALESCE(SUM(oi.cost_price_snapshot * oi.quantity), 0.00) AS cost
+                    COALESCE(SUM(oi.cost_price_snapshot * oi.quantity), 0.00) AS cost,
+                    COALESCE(SUM(%s), 0.00) AS net_sales
                 FROM order_items oi
                 JOIN orders o ON o.id = oi.order_id
                 JOIN products p ON p.id = oi.product_id
@@ -162,7 +177,7 @@ public class ReportRepository {
                   AND o.created_at < :toDt
                 GROUP BY p.id, p.sku, p.name, c.name
                 ORDER BY revenue DESC, units_sold DESC
-                """)
+                """.formatted(LINE_NET_SALES))
                 .setParameter("fromDt", Timestamp.valueOf(from))
                 .setParameter("toDt", Timestamp.valueOf(toExclusive))
                 .setMaxResults(limit)
@@ -171,6 +186,7 @@ public class ReportRepository {
         return rows.stream().map(row -> {
             BigDecimal revenue = toMoney(row[5]);
             BigDecimal cost = toMoney(row[6]);
+            BigDecimal netSales = toMoney(row[7]);
             return new TopProductReportResponse(
                     ((Number) row[0]).longValue(),
                     row[1].toString(),
@@ -179,7 +195,8 @@ public class ReportRepository {
                     ((Number) row[4]).longValue(),
                     revenue,
                     cost,
-                    revenue.subtract(cost).setScale(2, RoundingMode.HALF_UP));
+                    GrossProfit.of(netSales, cost),
+                    netSales);
         }).toList();
     }
 
@@ -192,7 +209,8 @@ public class ReportRepository {
                     COALESCE(SUM(oi.quantity), 0) AS units_sold,
                     COUNT(DISTINCT o.id) AS order_count,
                     COALESCE(SUM(oi.line_total), 0.00) AS revenue,
-                    COALESCE(SUM(oi.cost_price_snapshot * oi.quantity), 0.00) AS cost
+                    COALESCE(SUM(oi.cost_price_snapshot * oi.quantity), 0.00) AS cost,
+                    COALESCE(SUM(%s), 0.00) AS net_sales
                 FROM order_items oi
                 JOIN orders o ON o.id = oi.order_id
                 JOIN products p ON p.id = oi.product_id
@@ -202,7 +220,7 @@ public class ReportRepository {
                   AND o.created_at < :toDt
                 GROUP BY c.id, c.name
                 ORDER BY revenue DESC
-                """)
+                """.formatted(LINE_NET_SALES))
                 .setParameter("fromDt", Timestamp.valueOf(from))
                 .setParameter("toDt", Timestamp.valueOf(toExclusive))
                 .getResultList();
@@ -210,6 +228,7 @@ public class ReportRepository {
         return rows.stream().map(row -> {
             BigDecimal revenue = toMoney(row[4]);
             BigDecimal cost = toMoney(row[5]);
+            BigDecimal netSales = toMoney(row[6]);
             return new CategorySalesReportResponse(
                     ((Number) row[0]).longValue(),
                     row[1].toString(),
@@ -217,7 +236,8 @@ public class ReportRepository {
                     ((Number) row[3]).longValue(),
                     revenue,
                     cost,
-                    revenue.subtract(cost).setScale(2, RoundingMode.HALF_UP));
+                    GrossProfit.of(netSales, cost),
+                    netSales);
         }).toList();
     }
 
@@ -255,7 +275,7 @@ public class ReportRepository {
         return new BigDecimal(value.toString()).setScale(2, RoundingMode.HALF_UP);
     }
 
-    public record SalesPeriodAggregate(long orderCount, BigDecimal revenue, BigDecimal cost) {
+    public record SalesPeriodAggregate(long orderCount, BigDecimal revenue, BigDecimal netSales, BigDecimal cost) {
     }
 
     public record DashboardCountsAggregate(

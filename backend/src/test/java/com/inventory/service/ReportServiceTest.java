@@ -54,7 +54,7 @@ class ReportServiceTest {
         ReportService service = new ReportService(reportRepository, productRepository,
                 new BusinessClock(clock, ZoneId.of("Asia/Kolkata")));
         when(reportRepository.getCompletedSalesAggregate(any(), any()))
-                .thenReturn(new ReportRepository.SalesPeriodAggregate(0L, BigDecimal.ZERO, BigDecimal.ZERO));
+                .thenReturn(new ReportRepository.SalesPeriodAggregate(0L, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO));
         when(reportRepository.getDashboardCounts(any(), any()))
                 .thenReturn(new ReportRepository.DashboardCountsAggregate(0L, 0L, 0L, 0L, BigDecimal.ZERO));
 
@@ -74,7 +74,7 @@ class ReportServiceTest {
         ReportService service = new ReportService(reportRepository, productRepository,
                 new BusinessClock(clock, ZoneId.of("Asia/Kolkata")));
         when(reportRepository.getCompletedSalesAggregate(any(), any()))
-                .thenReturn(new ReportRepository.SalesPeriodAggregate(0L, BigDecimal.ZERO, BigDecimal.ZERO));
+                .thenReturn(new ReportRepository.SalesPeriodAggregate(0L, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO));
         when(reportRepository.getDashboardCounts(any(), any()))
                 .thenReturn(new ReportRepository.DashboardCountsAggregate(0L, 0L, 0L, 0L, BigDecimal.ZERO));
 
@@ -88,7 +88,8 @@ class ReportServiceTest {
     @Test
     void getDashboardSummary_hidesCostProfitAndValuationForEmployee() {
         when(reportRepository.getCompletedSalesAggregate(any(), any()))
-                .thenReturn(new ReportRepository.SalesPeriodAggregate(2L, new BigDecimal("300.00"), new BigDecimal("180.00")));
+                .thenReturn(new ReportRepository.SalesPeriodAggregate(
+                        2L, new BigDecimal("330.00"), new BigDecimal("300.00"), new BigDecimal("180.00")));
         when(reportRepository.getDashboardCounts(any(), any()))
                 .thenReturn(new ReportRepository.DashboardCountsAggregate(3L, 1L, 4L, 2L, new BigDecimal("5000.00")));
 
@@ -97,7 +98,7 @@ class ReportServiceTest {
         assertThat(adminSummary.totalInventoryValue()).isEqualByComparingTo("5000.00");
 
         DashboardSummaryResponse employeeSummary = reportService.getDashboardSummary(false);
-        assertThat(employeeSummary.todaySales()).isEqualByComparingTo("300.00");
+        assertThat(employeeSummary.todaySales()).isEqualByComparingTo("330.00");
         assertThat(employeeSummary.todayCost()).isNull();
         assertThat(employeeSummary.todayProfit()).isNull();
         assertThat(employeeSummary.monthCost()).isNull();
@@ -127,14 +128,16 @@ class ReportServiceTest {
                         new BigDecimal("220.00"),
                         new BigDecimal("110.00"),
                         new BigDecimal("120.00"),
-                        new BigDecimal("100.00"))));
+                        new BigDecimal("80.00"),
+                        new BigDecimal("200.00"),
+                        new BigDecimal("20.00"))));
 
         String csv = new String(
                 reportService.exportSalesCsv(LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 11), SalesGroupBy.DAY),
                 StandardCharsets.UTF_8);
 
-        assertThat(csv).contains("Period,Order Count,Revenue,Average Order Value,Cost,Profit");
-        assertThat(csv).contains("2026-12-11,2,220.00,110.00,120.00,100.00");
+        assertThat(csv).contains("Period,Order Count,Revenue,Average Order Value,Cost,Profit,Net Sales,Tax");
+        assertThat(csv).contains("2026-12-11,2,220.00,110.00,120.00,80.00,200.00,20.00");
     }
 
     @Test
@@ -142,12 +145,13 @@ class ReportServiceTest {
         when(reportRepository.getSalesReport(any(), any(), any(), any()))
                 .thenReturn(List.of(new SalesReportRowResponse(
                         "2026-12-11", 1L, new BigDecimal("50.00"), new BigDecimal("50.00"),
-                        new BigDecimal("80.00"), new BigDecimal("-30.00"))));
+                        new BigDecimal("80.00"), new BigDecimal("-35.00"),
+                        new BigDecimal("45.00"), new BigDecimal("5.00"))));
 
         String csv = new String(
                 reportService.exportSalesCsv(LocalDate.of(2026, 12, 11), LocalDate.of(2026, 12, 11), SalesGroupBy.DAY),
                 StandardCharsets.UTF_8);
 
-        assertThat(csv).endsWith("2026-12-11,1,50.00,50.00,80.00,-30.00\n");
+        assertThat(csv).endsWith("2026-12-11,1,50.00,50.00,80.00,-35.00,45.00,5.00\n");
     }
 }

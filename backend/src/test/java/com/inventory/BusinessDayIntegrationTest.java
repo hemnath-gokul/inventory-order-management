@@ -187,9 +187,9 @@ class BusinessDayIntegrationTest extends AbstractMySqlIntegrationTest {
         call(get("/api/reports/sales/export").param("from", "2026-12-22").param("to", "2026-12-23"))
                 .andExpect(status().isOk())
                 .andExpect(content().string("""
-                        Period,Order Count,Revenue,Average Order Value,Cost,Profit
-                        2026-12-22,1,110.00,110.00,60.00,50.00
-                        2026-12-23,1,220.00,220.00,120.00,100.00
+                        Period,Order Count,Revenue,Average Order Value,Cost,Profit,Net Sales,Tax
+                        2026-12-22,1,110.00,110.00,60.00,40.00,100.00,10.00
+                        2026-12-23,1,220.00,220.00,120.00,80.00,200.00,20.00
                         """));
     }
 

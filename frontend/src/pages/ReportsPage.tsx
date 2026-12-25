@@ -34,6 +34,19 @@ import { extractErrorMessage } from '../utils/errorUtils';
 import { daysAgoDateParam, formatCurrency, formatInteger } from '../utils/formatters';
 import { MONO_FONT_FAMILY } from '../utils/theme';
 
+/** An older server sends no net sales, and its profit follows an older rule, so nothing is explained then. */
+function haveNetSales(rows: { netSales?: number }[] | undefined): boolean {
+  return rows !== undefined && rows.length > 0 && rows.every((row) => row.netSales !== undefined);
+}
+
+function NetSalesNote() {
+  return (
+    <Typography variant="caption" color="text.secondary">
+      Revenue is before discounts and tax. Net sales include each item&apos;s share of the order discounts.
+    </Typography>
+  );
+}
+
 export function ReportsPage() {
   // Admins and the read-only demo account see the admin report tabs.
   const { canViewAdminData: isAdmin } = usePermissions();
@@ -182,10 +195,16 @@ export function ReportsPage() {
         revenue: acc.revenue + r.revenue,
         cost: acc.cost + r.cost,
         profit: acc.profit + r.profit,
+        netSales: acc.netSales + (r.netSales ?? 0),
+        tax: acc.tax + (r.tax ?? 0),
       }),
-      { orders: 0, revenue: 0, cost: 0, profit: 0 },
+      { orders: 0, revenue: 0, cost: 0, profit: 0, netSales: 0, tax: 0 },
     );
   }, [salesQuery.data]);
+
+  const salesHaveNet = haveNetSales(salesQuery.data);
+  const productsHaveNet = haveNetSales(topProductsQuery.data);
+  const categoriesHaveNet = haveNetSales(categorySalesQuery.data);
 
   return (
     <Box>
@@ -304,9 +323,21 @@ export function ReportsPage() {
                 <Stack direction="row" spacing={1.5} flexWrap="wrap" useFlexGap>
                   <Chip label={`Orders: ${formatInteger(salesTotals.orders)}`} variant="outlined" />
                   <Chip label={`Revenue: ${formatCurrency(salesTotals.revenue)}`} color="primary" variant="outlined" />
+                  {salesHaveNet ? (
+                    <>
+                      <Chip label={`Tax: ${formatCurrency(salesTotals.tax)}`} variant="outlined" />
+                      <Chip label={`Net sales: ${formatCurrency(salesTotals.netSales)}`} variant="outlined" />
+                    </>
+                  ) : null}
                   <Chip label={`Cost: ${formatCurrency(salesTotals.cost)}`} variant="outlined" />
                   <Chip label={`Profit: ${formatCurrency(salesTotals.profit)}`} color="success" variant="outlined" />
                 </Stack>
+                {salesHaveNet ? (
+                  <Typography variant="caption" color="text.secondary" component="p" sx={{ mt: 1 }}>
+                    Revenue is what customers paid. Net sales are after discounts and without tax. Profit is net sales
+                    minus cost.
+                  </Typography>
+                ) : null}
               </Box>
               <TableContainer>
                 <Table size="small" aria-label="Sales report table">
@@ -316,6 +347,8 @@ export function ReportsPage() {
                       <TableCell align="right">Orders</TableCell>
                       <TableCell align="right">Revenue</TableCell>
                       <TableCell align="right">Avg Order Value</TableCell>
+                      {salesHaveNet ? <TableCell align="right">Tax</TableCell> : null}
+                      {salesHaveNet ? <TableCell align="right">Net Sales</TableCell> : null}
                       <TableCell align="right">Cost</TableCell>
                       <TableCell align="right">Profit</TableCell>
                     </TableRow>
@@ -333,6 +366,16 @@ export function ReportsPage() {
                         <TableCell align="right" sx={{ fontVariantNumeric: 'tabular-nums' }}>
                           {formatCurrency(row.averageOrderValue)}
                         </TableCell>
+                        {salesHaveNet ? (
+                          <>
+                            <TableCell align="right" sx={{ fontVariantNumeric: 'tabular-nums' }}>
+                              {formatCurrency(row.tax)}
+                            </TableCell>
+                            <TableCell align="right" sx={{ fontVariantNumeric: 'tabular-nums' }}>
+                              {formatCurrency(row.netSales)}
+                            </TableCell>
+                          </>
+                        ) : null}
                         <TableCell align="right" sx={{ fontVariantNumeric: 'tabular-nums' }}>
                           {formatCurrency(row.cost)}
                         </TableCell>
@@ -355,6 +398,7 @@ export function ReportsPage() {
             <Paper sx={{ overflow: 'hidden' }}>
               <Box sx={{ p: 2, borderBottom: '1px solid', borderColor: 'divider' }}>
                 <Typography variant="h6">Top Products</Typography>
+                {productsHaveNet ? <NetSalesNote /> : null}
               </Box>
               {topProductsQuery.isLoading ? (
                 <LoadingState variant="table" rows={5} />
@@ -374,6 +418,7 @@ export function ReportsPage() {
                         <TableCell>Product</TableCell>
                         <TableCell align="right">Units</TableCell>
                         <TableCell align="right">Revenue</TableCell>
+                        {productsHaveNet ? <TableCell align="right">Net Sales</TableCell> : null}
                         <TableCell align="right">Profit</TableCell>
                       </TableRow>
                     </TableHead>
@@ -395,6 +440,11 @@ export function ReportsPage() {
                           <TableCell align="right" sx={{ fontVariantNumeric: 'tabular-nums' }}>
                             {formatCurrency(p.revenue)}
                           </TableCell>
+                          {productsHaveNet ? (
+                            <TableCell align="right" sx={{ fontVariantNumeric: 'tabular-nums' }}>
+                              {formatCurrency(p.netSales)}
+                            </TableCell>
+                          ) : null}
                           <TableCell align="right" sx={{ fontVariantNumeric: 'tabular-nums', fontWeight: 600 }}>
                             {formatCurrency(p.profit)}
                           </TableCell>
@@ -411,6 +461,7 @@ export function ReportsPage() {
             <Paper sx={{ overflow: 'hidden' }}>
               <Box sx={{ p: 2, borderBottom: '1px solid', borderColor: 'divider' }}>
                 <Typography variant="h6">Sales by Category</Typography>
+                {categoriesHaveNet ? <NetSalesNote /> : null}
               </Box>
               {categorySalesQuery.isLoading ? (
                 <LoadingState variant="table" rows={5} />
@@ -429,6 +480,7 @@ export function ReportsPage() {
                         <TableCell>Category</TableCell>
                         <TableCell align="right">Units</TableCell>
                         <TableCell align="right">Revenue</TableCell>
+                        {categoriesHaveNet ? <TableCell align="right">Net Sales</TableCell> : null}
                         <TableCell align="right">Profit</TableCell>
                       </TableRow>
                     </TableHead>
@@ -449,6 +501,11 @@ export function ReportsPage() {
                           <TableCell align="right" sx={{ fontVariantNumeric: 'tabular-nums' }}>
                             {formatCurrency(c.revenue)}
                           </TableCell>
+                          {categoriesHaveNet ? (
+                            <TableCell align="right" sx={{ fontVariantNumeric: 'tabular-nums' }}>
+                              {formatCurrency(c.netSales)}
+                            </TableCell>
+                          ) : null}
                           <TableCell align="right" sx={{ fontVariantNumeric: 'tabular-nums', fontWeight: 600 }}>
                             {formatCurrency(c.profit)}
                           </TableCell>
