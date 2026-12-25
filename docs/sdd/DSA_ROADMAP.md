@@ -15,6 +15,7 @@ What to do with the findings of the [audit](DSA_AUDIT.md). Planning only: nothin
 | DSA-06 | P3 | Yearly reports from daily totals | O(lines of the year) | O(days × products) | Large | Yes |
 | DSA-07 | P3 | Full-text index for the search | O(products) | O(matches) | Medium | Yes |
 | DSA-08 | P3 | Keyset pages for orders | O(offset) | O(page) | Medium | No |
+| DSA-09 | P3 | Rebuild missing notices with one query for all | O(missing) queries | O(1) queries | Small | No |
 
 ## Start when
 
@@ -28,6 +29,7 @@ What to do with the findings of the [audit](DSA_AUDIT.md). Planning only: nothin
 | DSA-06 | A yearly report takes longer than 3 s |
 | DSA-07 | More than about 200,000 products |
 | DSA-08 | People really use late pages |
+| DSA-09 | The start log often reports missing notices |
 
 ## DSA-03 needs the most care
 

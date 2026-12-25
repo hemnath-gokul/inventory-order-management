@@ -40,7 +40,7 @@ Every loop, stream, map, set and sort in the server and the web app was read, an
 | Stock value export | Everything in memory | O(P) time and memory | 0.9 s and 4 MB for 50,000 products |
 | Reorder suggestions | Index on the supplier | O(products of the supplier) | Good |
 
-Every list uses a fixed number of queries, for 1 row and for 100 rows. There is no "one more query for each row" problem. Purchase orders load their lines in groups of 50.
+Every list uses a fixed number of queries, for 1 row and for 100 rows. No list has a "one more query for each row" problem. Purchase orders load their lines in groups of 50.
 
 ### Security and web app
 
@@ -98,6 +98,27 @@ Top products took 6.5 s and categories 3.1 s for 570,000 lines. The database mus
 ### 6. Selection lists stop at 100 entries
 
 Customers, suppliers, categories and the products of a new purchase order are loaded with `size: 100`. The 101st customer cannot be chosen in New Order. That is a correctness problem, not a speed problem. It comes before any speed work.
+
+### 7. Two places work product by product
+
+| Place | Today | Better | When it matters |
+|---|---|---|---|
+| Lines of an order, a cancellation or a receipt | About 5 queries for each line | Load once, write together. See finding 1 | More than 100 lines |
+| Rebuilding missing low-stock notices, at each start and at 02:00 | A few queries for each product **without** its notice | One query that finds the open notices of all of them | Rarely. Usually no notice is missing, and then it is one query |
+
+Neither is urgent.
+
+### 8. Requests of the cart after a refused order
+
+`h` is the number of cart products that are not on the page shown.
+
+| | Requests | Example: 14 in the cart, 12 of them hidden |
+|---|---|---|
+| Before BUG-006 | 1 page. The hidden products kept old limits, which was wrong | 1 |
+| Today | 1 page + `h`, five at a time | 13, in three rounds after the page |
+| With DSA-05 | 1 page + 1 | 2 |
+
+It happens only after a clear refusal, never while typing. The whole catalogue is never loaded.
 
 ## Checked and fine
 

@@ -17,7 +17,7 @@ Planned features. Finished sprints and small follow-ups (US-204 to US-206) stay 
 |011|P2|Benchmark a reproducible local workload. Report p95, errors and dataset size.|Sample data loader|Load script|Disposable database|
 |012|P2|Split heavy routes. Compare initial JS bytes and verify direct links.|Nothing. One bundle of 1,478 kB|Everything|None. Baseline is recorded. Step T2 of UI-001|
 |UI-001|P1|A clearer console, also on a phone. Place an order without scrolling at 1366 × 768.|Shared header, table and states|Everything|Owner decisions U1 to U4, see the [specification](../../specs/ui-001-console-redesign/spec.md)|
-|DSA-01 to DSA-08|P1 to P3|Costs that grow with the data. See the [DSA roadmap](DSA_ROADMAP.md).|Audit and measurements|Everything|Each has its own start signal|
+|DSA-01 to DSA-09|P1 to P3|Costs that grow with the data. See the [DSA roadmap](DSA_ROADMAP.md).|Audit and measurements|Everything|Each has its own start signal|
 
 ## Order of work
 
@@ -35,7 +35,7 @@ Updated on 25 December 2026. A phase starts only after the owner approves it.
 | **Phase 7** | Feature 001, sessions and refresh tokens | Decisions D1 to D8 are made. The documents need one correction round first | Not started |
 | **Phase 8** | UI-001, clearer console, with 012 and DSA-01 | After Phase 7, because both change the sign-in and the requests of the web app | Not started. Needs U1 to U4 |
 | Later | 003 PDF invoice, 007 XLSX, 002 audit of roles and prices | 003 is the most visible in a demo | Not started |
-| When the signal comes | DSA-02 to DSA-08, 005, 011 | The shop is far below these sizes | Not started |
+| When the signal comes | DSA-02 to DSA-09, 005, 011 | The shop is far below these sizes | Not started |
 
 DSA-01 is a wrong result after 100 customers. It may be built alone, before Phase 8.
 
