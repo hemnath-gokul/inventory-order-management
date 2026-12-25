@@ -110,7 +110,7 @@ class AmountVisibilityIntegrationTest extends AbstractMySqlIntegrationTest {
         for (JsonNode product : List.of(
                 read("/api/products", employee).at("/content/0"),
                 read("/api/products/" + productId, employee))) {
-            assertThat(product.get("sku").asText()).isEqualTo("AMT-01");
+            assertThat(product.get("sku").asString()).isEqualTo("AMT-01");
             assertThat(product.get("unitPrice").decimalValue()).isEqualByComparingTo("80.00");
             assertThat(product.get("quantity").asInt()).isEqualTo(2);
             assertHidden(product, "costPrice");
@@ -278,7 +278,7 @@ class AmountVisibilityIntegrationTest extends AbstractMySqlIntegrationTest {
     }
 
     private String message(MockHttpServletResponse response) throws Exception {
-        return objectMapper.readTree(response.getContentAsString()).get("message").asText();
+        return objectMapper.readTree(response.getContentAsString()).get("message").asString();
     }
 
     private JsonNode read(String address, String token) throws Exception {
@@ -315,6 +315,6 @@ class AmountVisibilityIntegrationTest extends AbstractMySqlIntegrationTest {
 
     private String token(MockHttpServletRequestBuilder request) throws Exception {
         return objectMapper.readTree(mockMvc.perform(request).andReturn().getResponse().getContentAsString())
-                .get("accessToken").asText();
+                .get("accessToken").asString();
     }
 }

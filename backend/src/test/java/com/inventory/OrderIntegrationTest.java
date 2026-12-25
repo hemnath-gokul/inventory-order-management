@@ -233,6 +233,6 @@ class OrderIntegrationTest extends AbstractMySqlIntegrationTest {
                 .andExpect(status().isOk())
                 .andReturn();
         JsonNode body = objectMapper.readTree(result.getResponse().getContentAsString());
-        return body.get("accessToken").asText();
+        return body.get("accessToken").asString();
     }
 }

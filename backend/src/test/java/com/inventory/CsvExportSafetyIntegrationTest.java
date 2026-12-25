@@ -47,7 +47,7 @@ class CsvExportSafetyIntegrationTest extends AbstractMySqlIntegrationTest {
                         .content(objectMapper.writeValueAsString(new LoginRequest("admin@inventory.local", "Admin1234"))))
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
-        token = objectMapper.readTree(login).get("accessToken").asText();
+        token = objectMapper.readTree(login).get("accessToken").asString();
     }
 
     @Test

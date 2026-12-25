@@ -136,6 +136,6 @@ class SecurityAndObservabilityIntegrationTest extends AbstractMySqlIntegrationTe
                 .andExpect(status().isOk())
                 .andReturn();
         JsonNode json = objectMapper.readTree(result.getResponse().getContentAsString());
-        return json.get("accessToken").asText();
+        return json.get("accessToken").asString();
     }
 }

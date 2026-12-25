@@ -80,7 +80,7 @@ class BusinessDayIntegrationTest extends AbstractMySqlIntegrationTest {
                         .content(json(new LoginRequest("admin@inventory.local", "Admin1234"))))
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
-        token = objectMapper.readTree(login).get("accessToken").asText();
+        token = objectMapper.readTree(login).get("accessToken").asString();
         long categoryId = create("/api/categories", new CategoryRequest("Boundary", null));
         productId = create("/api/products", new CreateProductRequest(
                 "BD-01", "Boundary item", null, categoryId, null,

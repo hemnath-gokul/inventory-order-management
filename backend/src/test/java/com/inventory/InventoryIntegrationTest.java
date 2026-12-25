@@ -197,6 +197,6 @@ class InventoryIntegrationTest extends AbstractMySqlIntegrationTest {
                 .andReturn();
 
         JsonNode body = objectMapper.readTree(result.getResponse().getContentAsString());
-        return body.get("accessToken").asText();
+        return body.get("accessToken").asString();
     }
 }

@@ -44,7 +44,7 @@ class DemoAccountIntegrationTest extends AbstractMySqlIntegrationTest {
                 .andExpect(jsonPath("$.user.role").value("ROLE_DEMO"))
                 .andReturn();
         JsonNode body = objectMapper.readTree(login.getResponse().getContentAsString());
-        String bearer = "Bearer " + body.get("accessToken").asText();
+        String bearer = "Bearer " + body.get("accessToken").asString();
 
         // Admin-level reads work.
         mockMvc.perform(get("/api/dashboard/summary").header(HttpHeaders.AUTHORIZATION, bearer))

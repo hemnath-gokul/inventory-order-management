@@ -104,7 +104,7 @@ class ReleaseContractOnRealServerTest extends AbstractMySqlIntegrationTest {
 
     private String token(String email, String password) throws Exception {
         return body(login("{\"email\":\"" + email + "\",\"password\":\"" + password + "\"}", "203.0.113.60"), 200)
-                .get("accessToken").asText();
+                .get("accessToken").asString();
     }
 
     private HttpResponse<String> login(String body, String visitor) {

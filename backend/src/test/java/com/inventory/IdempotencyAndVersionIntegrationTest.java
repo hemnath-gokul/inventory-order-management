@@ -87,7 +87,7 @@ class IdempotencyAndVersionIntegrationTest extends AbstractMySqlIntegrationTest 
         JsonNode firstBody = body(first);
         JsonNode retryBody = body(retry);
         assertThat(retryBody.get("id").asLong()).isEqualTo(firstBody.get("id").asLong());
-        assertThat(retryBody.get("orderNumber").asText()).isEqualTo(firstBody.get("orderNumber").asText());
+        assertThat(retryBody.get("orderNumber").asString()).isEqualTo(firstBody.get("orderNumber").asString());
 
         mockMvc.perform(get("/api/products/" + productId).header(HttpHeaders.AUTHORIZATION, bearer()))
                 .andExpect(jsonPath("$.quantity").value(7));
@@ -100,7 +100,7 @@ class IdempotencyAndVersionIntegrationTest extends AbstractMySqlIntegrationTest 
                 .andExpect(status().isCreated());
 
         postOrder(new CreateOrderRequest(null, List.of(new OrderItemRequest(productId, 2)), null, null), "key-1")
-                .andExpect(status().isUnprocessableEntity())
+                .andExpect(status().isUnprocessableContent())
                 .andExpect(jsonPath("$.message").value(org.hamcrest.Matchers.containsString("different request body")));
     }
 
@@ -204,6 +204,6 @@ class IdempotencyAndVersionIntegrationTest extends AbstractMySqlIntegrationTest 
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(json(new LoginRequest(email, password))))
                 .andExpect(status().isOk())
-                .andReturn()).get("accessToken").asText();
+                .andReturn()).get("accessToken").asString();
     }
 }

@@ -332,6 +332,6 @@ class GrossProfitIntegrationTest extends AbstractMySqlIntegrationTest {
         String body = mockMvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(new LoginRequest(email, password))))
                 .andReturn().getResponse().getContentAsString();
-        return objectMapper.readTree(body).get("accessToken").asText();
+        return objectMapper.readTree(body).get("accessToken").asString();
     }
 }

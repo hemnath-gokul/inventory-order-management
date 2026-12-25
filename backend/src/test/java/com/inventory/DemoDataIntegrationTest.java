@@ -130,8 +130,8 @@ class DemoDataIntegrationTest extends AbstractMySqlIntegrationTest {
                 .andExpect(status().isOk())
                 .andReturn();
         JsonNode body = objectMapper.readTree(summary.getResponse().getContentAsString());
-        assertThat(new BigDecimal(body.get("monthSales").asText())).isPositive();
-        assertThat(new BigDecimal(body.get("totalInventoryValue").asText())).isPositive();
+        assertThat(new BigDecimal(body.get("monthSales").asString())).isPositive();
+        assertThat(new BigDecimal(body.get("totalInventoryValue").asString())).isPositive();
         assertThat(body.get("outOfStockCount").asLong()).isGreaterThanOrEqualTo(2);
     }
 
@@ -142,6 +142,6 @@ class DemoDataIntegrationTest extends AbstractMySqlIntegrationTest {
                 .andExpect(status().isOk())
                 .andReturn();
         JsonNode body = objectMapper.readTree(result.getResponse().getContentAsString());
-        return body.get("accessToken").asText();
+        return body.get("accessToken").asString();
     }
 }
