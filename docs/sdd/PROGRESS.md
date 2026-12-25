@@ -4,9 +4,9 @@
 **Phase 6, reliability:** complete and live on 2026-12-24, backend and web app. See [Phase 6 live](#2026-12-24-phase-6-live). Phase 7 is not started.
 **BUG-004, numbers and dates that cannot be stored:** done on 2026-12-25, merged with [pull request 45](https://github.com/hemnath-gokul/inventory-order-management/pull/45). See the [specification](../../specs/bug-004-limits/spec.md). Live since the same day, web app and server. See [BUG-004 live](#2026-12-25-bug-004-live).
 **SEC-001, role rules for purchase amounts:** live since 2026-12-25, web app and server. See [SEC-001 live](#2026-12-25-sec-001-live).
-**BUG-008, profit without the collected tax:** ready, waits for approval of merge and release.
+**BUG-008, profit without the collected tax:** live since 2026-12-25, web app and server. See [BUG-008 live](#2026-12-25-bug-008-live).
 **Feature 001:** specification approved, no feature code written. It starts at task T003, see [tasks.md](../../specs/001-refresh-tokens/tasks.md).
-**Baseline:** 383 backend tests and 272 frontend tests on `6c3a09a`. See [TESTING.md](TESTING.md).
+**Baseline:** 397 backend tests and 275 frontend tests on `0b402cd`. See [TESTING.md](TESTING.md).
 **Next:** see the order of work in the [roadmap](ROADMAP.md).
 
 Append after each session: date, branch, HEAD, completed IDs, changed files, checks and evidence, blockers, next task. Never store token samples. Finished sprints are summarized in [DEVELOPMENT_PROGRESS.md](../../DEVELOPMENT_PROGRESS.md).
@@ -272,3 +272,27 @@ The deployment work is complete. These operational tasks are deferred. They need
 - **Profit, on an isolated copy of the live data:** worked out separately from the raw rows, 167 completed orders, 24 with a discount. The sales report by day, week and month, all 88 days, the CSV, 34 products, 6 categories and the month on the dashboard agree. The rounded product rows add up to 0.01 more than the exact total, as the [specification](../../specs/bug-008-profit-tax/spec.md#limits) says.
 - **Past records:** nothing is written. Every business table had the same checksum after the new version had read it. Every sold line has a cost, so the limit for very old orders does not matter here.
 - **Next:** the owner approves merge and release of BUG-008. Then step 5 of the [roadmap](ROADMAP.md).
+
+## 2026-12-25: BUG-008 live
+
+- **Deployed, approved by the owner:** [pull request 48](https://github.com/hemnath-gokul/inventory-order-management/pull/48), merged as `0b402cd`. Vercel published the web app, and the backend was released by hand. It replaced `6c3a09a`. MySQL, settings, names of variables and database version 10 did not change.
+
+| Check | Result |
+|---|---|
+| Merged files | The same tree as the reviewed commit `448df45` |
+| CI on `0b402cd` | Green. 397 backend and 275 frontend tests, coverage gate met, npm audit without a finding |
+| Backup before it | Fresh. Restored in isolation: 14 of 14 tables the same. Second copy identical |
+| Interruption | None. One request each second during the deployment, 139 in total, all answered 200 |
+| Database, checksums read directly | 13 of 14 tables the same. `users` differs only in the demo account, which the backend renews at every start |
+| Records through the read-only demo | 1,459 fingerprints. Only the three reports with profit changed, as planned |
+| Wrong requests, signed out, demo that tries to save | 23 checks, all as specified |
+| Browser, as demo | Dashboard, both sales tabs of the reports, products and purchase orders. No console error |
+| Log of the server | "No migration necessary". No warning and no error |
+| Highest memory | Both services stayed below their limit of 500 MB |
+| Sleep and wake-up | Both were asleep about 7 minutes after the last use. First answer after 13.9 s, and 28.0 s with the version before on the same evening. One measurement each |
+
+**Profit on the live site:** the dashboard, the sales report, its CSV and the categories now show the same amount. The part that disappeared is exactly the collected tax, and in the categories exactly the discounts. The 34 products differ by 0.01 because single rows are rounded. The amounts themselves are kept privately.
+
+- **Not checked on the live site:** signing in as an employee or as an administrator. The hidden amounts were checked field by field on an isolated copy with the same application files, and by the tests in CI.
+- **DEPS-003, tried again in a throwaway copy:** the code of this release passes all 397 tests on Spring Boot 4.2.1, coverage 93.0%. SEC-001 and BUG-008 added seven files to the change. Nothing was migrated.
+- **Next:** the owner approves step 5 of the [roadmap](ROADMAP.md), Spring Boot 4.

@@ -136,10 +136,10 @@ cart and orders again.
 
 AC: a repeat with the same key and the same body returns the saved order, also when it arrives while the first one is running.
 
-### BUG-008: Profit includes the collected tax — Built, not live yet
+### BUG-008: Profit includes the collected tax — Done
 
 Gross profit is net sales (after discount, without tax) minus the cost at the time of the sale. The owner approved the rule on
-2026-12-25. The rule, the examples, the limits and the tests are in the [specification](specs/bug-008-profit-tax/spec.md).
+2026-12-25. The rule, the examples, the limits and the tests are in the [specification](specs/bug-008-profit-tax/spec.md). Live since 2026-12-25.
 
 - [x] Dashboard, sales report, CSV, products and categories follow the same rule.
 - [x] A loss is a negative amount. Pending and cancelled orders do not count.
@@ -153,7 +153,7 @@ Gross profit is net sales (after discount, without tax) minus the cost at the ti
 Tomcat, Jackson, Commons Lang and the Log4j API, on 2026-12-24. The versions, the checks and the rollback are in the
 [specification](specs/deps-002-java-patches/spec.md).
 
-### DEPS-003: Spring Boot 4 — Not started
+### DEPS-003: Spring Boot 4 — Tried, not started
 
 Free support for 3.5 ended on 30 June 2026. A major upgrade that needs its own specification. It also
 may end the Flyway notice (its makers test with MySQL 9.4, the live server runs 9.7) and deletes the four version properties of DEPS-002. Go to 4.2, because free support
