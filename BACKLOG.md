@@ -161,14 +161,14 @@ AC: every list that is shown in pages has a last, unique sort rule.
 Tomcat, Jackson, Commons Lang and the Log4j API, on 2026-12-24. The versions, the checks and the rollback are in the
 [specification](specs/deps-002-java-patches/spec.md).
 
-### DEPS-003: Spring Boot 4 — In progress
+### DEPS-003: Spring Boot 4 — Done
 
-Spring Boot 3.5.16 to 4.2.1, because free support for 3.5 ended on 30 June 2026. Built and tested on 2026-12-26, not merged and not
-live. The changes, the comparison with the old version and the rollback are in the [specification](specs/deps-003-spring-boot-4/spec.md).
+Spring Boot 3.5.16 to 4.2.1, because free support for 3.5 ended on 30 June 2026. Live since 2026-12-26.
+The changes, the comparison with the old version and the rollback are in the [specification](specs/deps-003-spring-boot-4/spec.md).
 
 - [x] Same answers of the API, same numbers in the reports, no change of the database.
 - [x] The four version properties of DEPS-002 are deleted.
-- [ ] Merged and released. Needs approval.
+- [x] Merged and released.
 
 ### DEPS-004: Automatic checks for Java libraries — Not started
 

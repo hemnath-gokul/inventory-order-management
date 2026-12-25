@@ -5,9 +5,9 @@
 **BUG-004, numbers and dates that cannot be stored:** done on 2026-12-25, merged with [pull request 45](https://github.com/hemnath-gokul/inventory-order-management/pull/45). See the [specification](../../specs/bug-004-limits/spec.md). Live since the same day, web app and server. See [BUG-004 live](#2026-12-25-bug-004-live).
 **SEC-001, role rules for purchase amounts:** live since 2026-12-25, web app and server. See [SEC-001 live](#2026-12-25-sec-001-live).
 **BUG-008, profit without the collected tax:** live since 2026-12-25, web app and server. See [BUG-008 live](#2026-12-25-bug-008-live).
-**DEPS-003, Spring Boot 4.2.1:** built and tested on 2026-12-26, in a draft pull request. Not merged, not live. See the [specification](../../specs/deps-003-spring-boot-4/spec.md).
+**DEPS-003, Spring Boot 4.2.1:** live since 2026-12-26. See [Spring Boot 4.2.1 live](#2026-12-26-spring-boot-421-live) and the [specification](../../specs/deps-003-spring-boot-4/spec.md).
 **Feature 001:** specification approved, no feature code written. It starts at task T003, see [tasks.md](../../specs/001-refresh-tokens/tasks.md).
-**Baseline:** 397 backend tests and 275 frontend tests on `0b402cd`. 424 backend tests on the branch of DEPS-003. See [TESTING.md](TESTING.md).
+**Baseline:** 424 backend tests and 275 frontend tests on `e69a2f0`. See [TESTING.md](TESTING.md).
 **Next:** see the order of work in the [roadmap](ROADMAP.md).
 
 Append after each session: date, branch, HEAD, completed IDs, changed files, checks and evidence, blockers, next task. Never store token samples. Finished sprints are summarized in [DEVELOPMENT_PROGRESS.md](../../DEVELOPMENT_PROGRESS.md).
@@ -309,3 +309,13 @@ The deployment work is complete. These operational tasks are deferred. They need
 - **Not checked:** everything that only Railway can show, see the [limits](../../specs/deps-003-spring-boot-4/spec.md#limits).
 - **New in the backlog:** BUG-009 and DEPS-006. BUG-007 was not touched.
 - **Next:** review of the draft pull request.
+
+## 2026-12-26: Spring Boot 4.2.1 live
+
+- **Deployed, approved by the owner:** [pull request 49](https://github.com/hemnath-gokul/inventory-order-management/pull/49), merged as `e69a2f0`, the same files as the reviewed commit `a65c682`. The backend was released by hand and replaced `0b402cd`, which is the version to go back to. MySQL, settings, names of variables and database version 10 did not change.
+- **CI on `e69a2f0`:** green. 424 backend and 275 frontend tests, coverage gate met, npm audit without a finding. Both Vercel builds are ready.
+- **Backup before it:** fresh, restored in isolation, 14 of 14 tables the same, second copy identical. Spring Boot 4 started on that copy without a migration and gave the same 1,459 answers as the live server.
+- **Live checks:** no interruption, data, profit and error answers identical, no warning in the log. The numbers are in the [specification](../../specs/deps-003-spring-boot-4/spec.md#live-results).
+- **Sleep and wake-up:** both were asleep about 6 minutes after the last request. The first answer came after 16.7 s, and the session from before the sleep was still valid. One measurement.
+- **Not checked on the live site:** signing in as an employee or administrator, see the specification.
+- **Next:** the owner approves BUG-007, step 6 of the [roadmap](ROADMAP.md). It is specified and not started.
