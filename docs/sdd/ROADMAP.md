@@ -23,6 +23,8 @@ Planned features. Finished sprints and small follow-ups (US-204 to US-206) stay 
 
 Updated on 25 December 2026. A phase starts only after the owner approves it.
 
+**Two kinds of numbers.** An ID such as 001, 007, UI-001, DSA-01, DEPS-003 or BUG-007 names a piece of work and never changes. A phase number only says when it is done. So **Phase 7 is feature 001**, not feature 007, and **Phase 8 is the redesign of the web app, UI-001**. The owner confirmed this on 25 December 2026.
+
 | Step | Content | Why here | Status |
 |---|---|---|---|
 | Phases 1 to 6 | Baseline, deployment, reliability | | Done and live |

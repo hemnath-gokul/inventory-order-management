@@ -4,7 +4,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>UI-001: three visual directions</title>
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;700&family=Barlow:wght@400;500;600&family=Mukta:wght@400;500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#dfe3e8;color:#16202c;font:16px/1.5 "Plus Jakarta Sans",system-ui,sans-serif}
@@ -44,6 +43,7 @@ button:focus-visible{outline:3px solid #16202c;outline-offset:2px}
 .shelf .top b{font:700 26px/1 "Barlow Condensed",sans-serif}
 .shelf .top a{color:#fff}
 .shelf .top a.on{box-shadow:0 4px 0 var(--y)}
+#fonts{padding:8px 14px}
 .shelf .main{display:grid;grid-template-columns:1fr 290px;gap:22px;padding:22px}
 .shelf h3{font:700 34px/1.05 "Barlow Condensed",sans-serif;margin:0 0 14px}
 .labels{display:grid;grid-template-columns:repeat(auto-fill,minmax(225px,1fr));gap:14px}
@@ -81,9 +81,66 @@ button:focus-visible{outline:3px solid #16202c;outline-offset:2px}
 .room .warn{color:#9a4607;font-weight:600}
 .room .bad{color:#b91c1c;font-weight:600}
 
+/* shared: sales columns */
+.cols{list-style:none;margin:0;padding:0;display:flex;gap:10px;align-items:flex-end;border-bottom:0}
+.cols li{flex:1;display:flex;flex-direction:column;align-items:center;min-width:0}
+.cols b{font-weight:600;font-size:14px;white-space:nowrap;min-height:21px}
+.cols i{width:100%;max-width:34px;background:var(--bar);border-radius:4px 4px 0 0}
+.cols span{width:calc(100% + 10px);text-align:center;border-top:1px solid #8a93a0;font-size:14px;padding-top:4px}
+
+/* dashboards */
+.book .facing{display:grid;grid-template-columns:1fr 1fr;padding:0}
+.book .facing section{padding:22px 26px 30px}
+.book .facing section+section{border-left:6px double var(--red)}
+.book .facing table+table{margin-top:22px}
+.book .week td:first-child{width:64px}
+.book .week .bar{width:55%}
+.book .bar i{display:block;height:12px;background:var(--in)}
+.shelf{--bar:#17181c}
+.shelf .gap{margin-top:26px}
+.sheet{background:#fff;padding:14px 18px;border-radius:3px}
+.shelf .cart p{margin:0 0 14px}
+.shelf .cart .sum{padding:8px 0 14px}
+.shelf .cart div:last-of-type{border-bottom:0}
+.room{--bar:#0f4c81}
+.room h4{font-size:18px;margin:0 0 2px}
+.room .fig{margin:0 0 10px;color:var(--soft)}
+.pair{display:grid;grid-template-columns:1.2fr 1fr;gap:36px;margin-top:28px}
+.shelf .top nav{display:flex;flex-wrap:wrap;gap:6px 26px}
+.room .menu{display:none}
+
 @media(max-width:760px){
 .book,.room,.shelf .main{grid-template-columns:1fr}
-.book nav,.room nav{display:none}
+.book nav{padding:10px 14px 0;border-right:0;border-bottom:6px double #fff;min-width:0}
+.book nav b{padding:0 0 8px;font-size:20px}
+.book nav b br{display:none}
+.book .tabs{display:flex;overflow-x:auto}
+.book nav a{white-space:nowrap;padding:10px 12px}
+.book .main.facing{grid-template-columns:1fr;padding:0}
+.book .facing section{padding:18px 14px}
+.book .facing section+section{border-left:0;border-top:6px double var(--red)}
+.book .main{min-width:0}
+.book td,.book th{padding:9px 6px}
+.shelf{display:flex;flex-direction:column}
+.shelf .top{padding:12px 14px}
+.shelf .top nav{order:9}
+.shelf .main{padding:16px 14px;gap:16px}
+.shelf .top nav{gap:4px 18px}
+.shelf .top nav a{padding:6px 0}
+.labels{grid-template-columns:1fr 1fr;gap:10px}
+.label .name{padding:10px 10px 6px}
+.label .row{padding:6px 10px 8px;flex-direction:column;align-items:flex-start}
+.label .price{font-size:34px}
+.room nav{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border-right:0;border-bottom:1px solid var(--line)}
+.room nav b{padding:0}
+.room .links,.room thead{display:none}
+.room tr{display:grid;grid-template-columns:1fr auto;gap:4px 14px;align-items:center;border-bottom:1px solid var(--line);padding:12px 0}
+.room td{border:0;padding:0}
+.room td.lv{grid-row:2;grid-column:1}
+.room td.n{grid-row:1;grid-column:2;font-size:18px}
+.room .menu{display:block;background:#fff;border:1px solid #64748b;border-radius:6px;padding:8px 14px}
+.pair{grid-template-columns:1fr;gap:24px}
+.cols{gap:6px}
 .book .main,.room .main{padding:18px 14px}
 }
 </style>
@@ -91,13 +148,26 @@ button:focus-visible{outline:3px solid #16202c;outline-offset:2px}
 <body>
 <header class="intro">
 <h1>Three visual directions for StockLedger</h1>
-<p>Planning only. The same five products and the same numbers in three looks. The numbers are invented. Nothing here is connected to the application.</p>
+<p>Planning only. The same shop and the same invented numbers in three looks. Each look shows the dashboard and one working screen. Nothing here is connected to the application.</p>
+<p>This page loads nothing from other sites. Without the button below it uses the fonts of this computer.</p>
+<p><button id="fonts" type="button">Load the real fonts from Google Fonts</button></p>
 </header>
 
-<section class="note"><h2>Account book</h2>
+<article id="book"><section class="note"><h2>Account book</h2>
 <p>From the red cloth-bound books that Indian shops used for their accounts. The screen shows what came in, what went out, and what is left, like two facing pages.</p></section>
 <div class="screen book">
-<nav aria-label="Account book example"><b>Stock<br>Ledger</b><a class="on">Stock book</a><a>New order</a><a>Orders</a><a>Purchases</a><a>Products</a><a>Reports</a></nav>
+<nav aria-label="Account book"><b>Stock<br>Ledger</b><div class="tabs"><a class=on>Day book</a><a>Stock book</a><a>New order</a><a>Orders</a><a>Purchases</a><a>Products</a><a>Reports</a></div></nav>
+<div class="main facing"><section><h3>Sales this week</h3><p class="sub">In rupees, with tax</p>
+<table class="week"><tbody><tr><td>Sat</td><td class="bar"><i style="width:60%"></i></td><td class="n">9,850.00</td></tr><tr><td>Sun</td><td class="bar"><i style="width:0%"></i></td><td class="n">0.00</td></tr><tr><td>Mon</td><td class="bar"><i style="width:69%"></i></td><td class="n">11,200.00</td></tr><tr><td>Tue</td><td class="bar"><i style="width:53%"></i></td><td class="n">8,640.00</td></tr><tr><td>Wed</td><td class="bar"><i style="width:85%"></i></td><td class="n">13,900.00</td></tr><tr><td>Thu</td><td class="bar"><i style="width:94%"></i></td><td class="n">15,320.00</td></tr><tr><td>Today</td><td class="bar"><i style="width:100%"></i></td><td class="n">16,331.70</td></tr></tbody><tfoot><tr><td>Total</td><td></td><td class="n">75,241.70</td></tr></tfoot></table></section>
+<section><h3>To settle</h3><p class="sub">Friday 25 December</p>
+<table><thead><tr><th>Needs ordering</th><th class="n">Left</th></tr></thead><tbody>
+<tr><td>Dettol Handwash 750 ml<small class="flag">Out of stock, reorder at 10</small></td><td class="n">0</td></tr>
+<tr><td>Saffola Gold Oil 5 L<small class="flag">Low, reorder at 10</small></td><td class="n">3</td></tr>
+<tr><td>Fevicol MR 200 g<small class="flag">Low, reorder at 15</small></td><td class="n">6</td></tr></tbody></table>
+<table><thead><tr><th>Orders to complete</th><th class="n">Rupees</th></tr></thead><tbody>
+<tr><td>Meera Stores</td><td class="n">1,812.80</td></tr><tr><td>Arun Traders</td><td class="n">4,290.00</td></tr></tbody></table></section></div></div>
+<div class="screen book">
+<nav aria-label="Account book"><b>Stock<br>Ledger</b><div class="tabs"><a>Day book</a><a class=on>Stock book</a><a>New order</a><a>Orders</a><a>Purchases</a><a>Products</a><a>Reports</a></div></nav>
 <div class="main"><h3>Stock book, Friday 25 December</h3><p class="sub">Every change since this morning</p>
 <div class="scroll"><table><thead><tr><th>Product</th><th class="n">Opening</th><th class="n in">In</th><th class="n out">Out</th><th class="n bal">Left</th></tr></thead><tbody>
 <tr><td>Aashirvaad Atta 10 kg<small>IN-GRO-002</small></td><td class="n">160</td><td class="n in">20</td><td class="n out">12</td><td class="n bal">168</td></tr>
@@ -107,10 +177,20 @@ button:focus-visible{outline:3px solid #16202c;outline-offset:2px}
 <tr><td>Dettol Handwash 750 ml<small class="flag">Out of stock</small></td><td class="n">5</td><td class="n in"></td><td class="n out">5</td><td class="n bal">0</td></tr>
 </tbody><tfoot><tr><td>Total</td><td class="n">246</td><td class="n in">20</td><td class="n out">29</td><td class="n bal">237</td></tr></tfoot></table></div></div></div>
 
-<section class="note"><h2>Shelf label</h2>
+</article>
+
+<article id="shelf"><section class="note"><h2>Shelf label</h2>
 <p>From the price labels on a shop shelf. Built for the person at the till: large prices, large targets, and the whole label adds the product.</p></section>
 <div class="screen shelf">
-<div class="top"><b>StockLedger</b><a class="on">New order</a><a>Orders</a><a>Stock</a><a>Purchases</a><a>Reports</a></div>
+<div class="top"><b>StockLedger</b><nav aria-label="Shelf label"><a class=on>Today</a><a>New order</a><a>Orders</a><a>Stock</a><a>Purchases</a><a>Reports</a></nav></div>
+<div class="main"><div><h3>Reorder these today</h3><div class="labels">
+<div class="label"><span class="name">Dettol Handwash 750 ml</span><span class="row"><span class="price">0 left</span><span class="left">Reorder at 10</span></span></div>
+<div class="label"><span class="name">Saffola Gold Oil 5 L</span><span class="row"><span class="price">3 left</span><span class="left">Reorder at 10</span></span></div>
+<div class="label"><span class="name">Fevicol MR 200 g</span><span class="row"><span class="price">6 left</span><span class="left">Reorder at 15</span></span></div>
+</div><h3 class="gap">Sales by day</h3><div class="sheet"><ul class="cols" role="img" aria-label="Sales by day: Saturday 9,850, Sunday 0, Monday 11,200, Tuesday 8,640, Wednesday 13,900, Thursday 15,320, today 16,332 rupees"><li><b></b><i style="height:66px"></i><span>Sat</span></li><li><b>0</b><i style="height:0px"></i><span>Sun</span></li><li><b></b><i style="height:75px"></i><span>Mon</span></li><li><b></b><i style="height:58px"></i><span>Tue</span></li><li><b></b><i style="height:94px"></i><span>Wed</span></li><li><b></b><i style="height:103px"></i><span>Thu</span></li><li><b>₹16,332</b><i style="height:110px"></i><span>Today</span></li></ul></div></div>
+<aside class="cart"><h4>Sold today</h4><div class="sum"><span>₹16,331.70</span></div><div><span>Orders</span><span class="n">9</span></div><div><span>Waiting to complete</span><span class="n">2</span></div><p></p><button>New order</button></aside></div></div>
+<div class="screen shelf">
+<div class="top"><b>StockLedger</b><nav aria-label="Shelf label"><a>Today</a><a class=on>New order</a><a>Orders</a><a>Stock</a><a>Purchases</a><a>Reports</a></nav></div>
 <div class="main"><div><h3>Add to the order</h3><div class="labels">
 <button class="label"><span class="name">Aashirvaad Atta 10 kg</span><span class="row"><span class="price">₹499</span><span class="left">168 left</span></span></button>
 <button class="label"><span class="name">Amul Pure Ghee 1 L</span><span class="row"><span class="price">₹650</span><span class="left">60 left</span></span></button>
@@ -120,17 +200,41 @@ button:focus-visible{outline:3px solid #16202c;outline-offset:2px}
 </div></div>
 <aside class="cart"><h4>This order</h4><div><span>2 × Aashirvaad Atta 10 kg</span><span class="n">₹998</span></div><div><span>1 × Amul Pure Ghee 1 L</span><span class="n">₹650</span></div><div><span>Tax 10%</span><span class="n">₹164.80</span></div><div class="sum"><span>Total</span><span class="n">₹1,812.80</span></div><button>Place order</button></aside></div></div>
 
-<section class="note"><h2>Stockroom</h2>
+</article>
+
+<article id="room"><section class="note"><h2>Stockroom</h2>
 <p>Today's blue, made calmer. Fewer boxes, and one new element: a level bar with a mark at the reorder level, so a shortage is visible before it is read.</p></section>
 <div class="screen room">
-<nav aria-label="Stockroom example"><b>StockLedger</b><p>Sell</p><a>New order</a><a>Orders</a><a>Customers</a><p>Stock</p><a class="on">Inventory</a><a>Products</a><p>Buy</p><a>Purchase orders</a><a>Suppliers</a><p>Manage</p><a>Reports</a><a>Users</a></nav>
+<nav aria-label="Stockroom"><b>StockLedger</b><div class="links"><a class=on>Dashboard</a><p>Sell</p><a>New order</a><a>Orders</a><a>Customers</a><p>Stock</p><a>Inventory</a><a>Products</a><p>Buy</p><a>Purchase orders</a><a>Suppliers</a><p>Manage</p><a>Reports</a><a>Users</a></div><button class="menu">Menu</button></nav>
 <div class="main"><div class="head"><h3>3 products need stock</h3><button>Create purchase order</button></div>
-<div class="scroll"><table><thead><tr><th>Product</th><th>Level, with the reorder mark</th><th class="n">On hand</th><th>State</th></tr></thead><tbody>
-<tr><td>Dettol Handwash 750 ml<small>IN-PER-007</small></td><td><div class="gauge low"><i style="width:0"></i><u style="left:33%"></u></div></td><td class="n">0</td><td class="bad">Out of stock</td></tr>
-<tr><td>Saffola Gold Oil 5 L<small>IN-GRO-008</small></td><td><div class="gauge low"><i style="width:10%"></i><u style="left:33%"></u></div></td><td class="n">3</td><td class="warn">7 below the mark</td></tr>
-<tr><td>Fevicol MR 200 g<small>IN-STA-004</small></td><td><div class="gauge low"><i style="width:13%"></i><u style="left:33%"></u></div></td><td class="n">6</td><td class="warn">9 below the mark</td></tr>
-<tr><td>Amul Pure Ghee 1 L<small>IN-GRO-007</small></td><td><div class="gauge"><i style="width:80%"></i><u style="left:33%"></u></div></td><td class="n">60</td><td>In stock</td></tr>
-<tr><td>Aashirvaad Atta 10 kg<small>IN-GRO-002</small></td><td><div class="gauge"><i style="width:94%"></i><u style="left:33%"></u></div></td><td class="n">168</td><td>In stock</td></tr>
+<div class="scroll"><table><thead><tr><th>Product</th><th class="lv">Level, with the reorder mark</th><th class="n">On hand</th><th>State</th></tr></thead><tbody>
+<tr><td>Dettol Handwash 750 ml<small>IN-PER-007</small></td><td class="lv"><div class="gauge low"><i style="width:0%"></i><u style="left:33%"></u></div></td><td class="n">0</td><td class="bad">Out of stock</td></tr>
+<tr><td>Saffola Gold Oil 5 L<small>IN-GRO-008</small></td><td class="lv"><div class="gauge low"><i style="width:10%"></i><u style="left:33%"></u></div></td><td class="n">3</td><td class="warn">7 below the mark</td></tr>
+<tr><td>Fevicol MR 200 g<small>IN-STA-004</small></td><td class="lv"><div class="gauge low"><i style="width:13%"></i><u style="left:33%"></u></div></td><td class="n">6</td><td class="warn">9 below the mark</td></tr>
+</tbody></table></div>
+<div class="pair"><section><h4>Sales by day</h4><p class="fig">₹16,331.70 today, from 9 orders</p><ul class="cols" role="img" aria-label="Sales by day: Saturday 9,850, Sunday 0, Monday 11,200, Tuesday 8,640, Wednesday 13,900, Thursday 15,320, today 16,332 rupees"><li><b></b><i style="height:66px"></i><span>Sat</span></li><li><b>0</b><i style="height:0px"></i><span>Sun</span></li><li><b></b><i style="height:75px"></i><span>Mon</span></li><li><b></b><i style="height:58px"></i><span>Tue</span></li><li><b></b><i style="height:94px"></i><span>Wed</span></li><li><b></b><i style="height:103px"></i><span>Thu</span></li><li><b>₹16,332</b><i style="height:110px"></i><span>Today</span></li></ul></section>
+<section><h4>2 orders to complete</h4><table><tbody><tr><td>Meera Stores<small>ORD-20261225-0189</small></td><td class="n">₹1,812.80</td></tr><tr><td>Arun Traders<small>ORD-20261225-0187</small></td><td class="n">₹4,290.00</td></tr></tbody></table></section></div></div></div>
+<div class="screen room">
+<nav aria-label="Stockroom"><b>StockLedger</b><div class="links"><a>Dashboard</a><p>Sell</p><a>New order</a><a>Orders</a><a>Customers</a><p>Stock</p><a class=on>Inventory</a><a>Products</a><p>Buy</p><a>Purchase orders</a><a>Suppliers</a><p>Manage</p><a>Reports</a><a>Users</a></div><button class="menu">Menu</button></nav>
+<div class="main"><div class="head"><h3>3 products need stock</h3><button>Create purchase order</button></div>
+<div class="scroll"><table><thead><tr><th>Product</th><th class="lv">Level, with the reorder mark</th><th class="n">On hand</th><th>State</th></tr></thead><tbody>
+<tr><td>Dettol Handwash 750 ml<small>IN-PER-007</small></td><td class="lv"><div class="gauge low"><i style="width:0"></i><u style="left:33%"></u></div></td><td class="n">0</td><td class="bad">Out of stock</td></tr>
+<tr><td>Saffola Gold Oil 5 L<small>IN-GRO-008</small></td><td class="lv"><div class="gauge low"><i style="width:10%"></i><u style="left:33%"></u></div></td><td class="n">3</td><td class="warn">7 below the mark</td></tr>
+<tr><td>Fevicol MR 200 g<small>IN-STA-004</small></td><td class="lv"><div class="gauge low"><i style="width:13%"></i><u style="left:33%"></u></div></td><td class="n">6</td><td class="warn">9 below the mark</td></tr>
+<tr><td>Amul Pure Ghee 1 L<small>IN-GRO-007</small></td><td class="lv"><div class="gauge"><i style="width:80%"></i><u style="left:33%"></u></div></td><td class="n">60</td><td>In stock</td></tr>
+<tr><td>Aashirvaad Atta 10 kg<small>IN-GRO-002</small></td><td class="lv"><div class="gauge"><i style="width:94%"></i><u style="left:33%"></u></div></td><td class="n">168</td><td>In stock</td></tr>
 </tbody></table></div></div></div>
+</article>
+
+<script>
+document.getElementById('fonts').addEventListener('click', function () {
+  var link = document.createElement('link');
+  link.rel = 'stylesheet';
+  link.href = 'https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;700&family=Barlow:wght@400;500;600&family=Mukta:wght@400;500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap';
+  document.head.appendChild(link);
+  this.disabled = true;
+  this.textContent = 'Real fonts are on';
+});
+</script>
 </body>
 </html>

@@ -1,6 +1,6 @@
 # Feature specification: a clearer console (UI-001)
 
-**Created:** 2026-12-25. **Status:** draft for the owner. Not approved, nothing is built. **Planned for:** Phase 8
+**Created:** 2026-12-25. **Status:** draft for the owner. Not approved, nothing is built. **Planned for:** Phase 8, confirmed by the owner on 2026-12-25
 
 Evidence: [audit.md](audit.md). Look: [directions.md](directions.md). Building blocks: [design-system.md](design-system.md).
 
