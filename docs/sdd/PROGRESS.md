@@ -182,5 +182,16 @@ The deployment work is complete. These operational tasks are deferred. They need
 - **Checks on `227df0e`:** the same files as the tested combination. 365 backend tests in UTC and in Asia/Kolkata, 263 frontend tests, both Vercel deployments, the live demo read only.
 - **Not released:** the server part of BUG-004. Railway is unchanged.
 - **Planned, nothing built:** [DSA audit](DSA_AUDIT.md), [DSA roadmap](DSA_ROADMAP.md), [UI-001](../../specs/ui-001-console-redesign/spec.md) for Phase 8.
-- **Open for the owner:** the order of work in the [roadmap](ROADMAP.md), and decisions U2 to U8. U1 is answered: Stockroom is the foundation.
+- **Open for the owner:** the order of work in the [roadmap](ROADMAP.md), and decisions U2 to U8 (answered later on this day, see below).
 - **Design only:** [refined Stockroom](../../specs/ui-001-console-redesign/refined.md) in three variants with a clickable prototype. Its own checks: 132 automatic accessibility checks, 198 page widths, 33 steps, no finding. The application did not change.
+
+## 2026-12-25: final design of UI-001
+
+- **Branch:** `docs/dsa-and-ui-planning`, draft [pull request 46](https://github.com/hemnath-gokul/inventory-order-management/pull/46). Documents and a prototype only. No application file changed.
+- **Decided by the owner:** Dark Sidebar with parts of the other two variants, U2 to U8. See the [specification](../../specs/ui-001-console-redesign/spec.md#decisions-of-the-owner).
+- **Done:** [final design](../../specs/ui-001-console-redesign/final-design.md) with a prototype of every screen, [design system](../../specs/ui-001-console-redesign/design-system.md), [screens](../../specs/ui-001-console-redesign/screens.md), [server requirements](../../specs/ui-001-console-redesign/api-requirements.md), [Phase 8 plan](../../specs/ui-001-console-redesign/phase-8-plan.md), the full [DSA roadmap](DSA_ROADMAP.md), and the order of work in the [roadmap](ROADMAP.md).
+- **Checks of the prototype:** 55 workflows, 328 accessibility states and 820 widths in each of Chromium, Firefox and WebKit, and 820 zoom states in Chromium. No finding in the last run. Not checked: screen reader by hand, real phone, real people.
+- **Measured:** order counts with 200,000 orders, and the products filter with 50,000 products, in a temporary database that is removed again.
+- **Found:** BUG-008, profit includes the collected tax. In the [backlog](../../BACKLOG.md).
+- **Open for the owner:** U9 to U11, the start of each step in the roadmap.
+- **Next:** the Railway release of pull request 45, when the owner approves it.

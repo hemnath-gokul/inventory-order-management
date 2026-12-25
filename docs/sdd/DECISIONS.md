@@ -16,6 +16,7 @@ Planning decisions and their status. When a decision is built, add it to [ARCHIT
 | SDD-08 | One Compose project, `stockledger`, for every copy of the repository. Images carry their commit, and scripts rebuild outdated ones. | Implemented 2026-12-24. [INFRA-001](../../specs/infra-001-docker-environment/spec.md) |
 | SDD-09 | Client mistakes get a 4xx in the existing `ErrorResponse` shape, from `GlobalExceptionHandler`. Security allows the server's internal second pass to `/error`, so an error is not hidden behind a false 401. Whole-number fields refuse decimals. | Implemented 2026-12-24. [BUG-003](../../specs/bug-003-http-errors/spec.md) |
 | SDD-10 | Until Spring Boot 4, security fixes for libraries that Spring Boot manages come through version properties in `pom.xml`, always for a whole library family and always listed in [DEPENDENCIES.md](DEPENDENCIES.md#java-libraries). | Implemented 2026-12-24. [DEPS-002](../../specs/deps-002-java-patches/spec.md) |
+| SDD-11 | UI-001 uses the direction Dark Sidebar with a level and its mark as the sign, on MUI 6, with all values in one theme. | Direction approved by the owner 2026-12-25. Not built. [UI-001](../../specs/ui-001-console-redesign/spec.md#decisions-of-the-owner) |
 
 ## Feature 001
 

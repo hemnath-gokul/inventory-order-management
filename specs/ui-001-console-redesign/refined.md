@@ -1,10 +1,12 @@
 # UI-001: Stockroom, refined
 
-The owner chose **Stockroom** as the foundation on 25 December 2026. This page shows it in three finished variants. **None of them is approved for building.** Nothing in the application changed.
+> **This was the step before the [final design](final-design.md).** The owner chose variant B on 25 December 2026, with parts of A and C. Its decisions are in the [specification](spec.md).
+
+The owner chose **Stockroom** as the foundation on 25 December 2026. This page shows it in three finished variants. Nothing in the application changed.
 
 ## See it
 
-1. Open [prototype.html](prototype.html) in a browser. It is one file and needs no server.
+1. Open [variants.html](variants.html) in a browser. It is one file and needs no server.
 2. Press **Try the demo**. The waiting screen runs for nine seconds here. In real life it is about 30.
 3. Use the yellow bar to change the variant, screen, role, state and theme. **Compare A, B and C** puts all three side by side. The bar is not a part of the product.
 
@@ -171,7 +173,7 @@ The server decides, as today. The design only follows.
 | Dark theme | Medium | Medium | Medium |
 | Together | Medium | Medium | Medium to large |
 
-The seven steps in the [specification](spec.md) stay the same for all three. The variants share about everything except colors, sizes and the order of the dashboard, so a later change of mind is not lost work.
+The steps in the [specification](spec.md) stay the same for all three. The variants share about everything except colors, sizes and the order of the dashboard, so a later change of mind is not lost work.
 
 ## Decisions that remain
 

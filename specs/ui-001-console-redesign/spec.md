@@ -1,8 +1,15 @@
 # Feature specification: a clearer console (UI-001)
 
-**Created:** 2026-12-25. **Status:** draft for the owner. Stockroom is chosen as the foundation. The final design is not approved and nothing is built. **Planned for:** Phase 8, confirmed by the owner on 2026-12-25
+**Created:** 2026-12-25. **Status:** the direction is approved by the owner on 2026-12-25: Dark Sidebar, with parts of the other two. **Building is not approved, nothing is built.** **Planned for:** Phase 8
 
-Evidence: [audit.md](audit.md). Look: [refined.md](refined.md) with a [prototype](prototype.html), and the first [three directions](directions.md). Building blocks: [design-system.md](design-system.md).
+| Document | Content |
+|---|---|
+| [final-design.md](final-design.md) | The look, before and after, checks. With a [prototype](prototype.html) |
+| [design-system.md](design-system.md) | Values, parts and rules |
+| [screens.md](screens.md) | Every screen, address, role, state and workflow |
+| [api-requirements.md](api-requirements.md) | What the server has, and two additions |
+| [phase-8-plan.md](phase-8-plan.md) | Milestones 8.1 to 8.10 |
+| [audit.md](audit.md), [directions.md](directions.md), [refined.md](refined.md) | How it came to this |
 
 ## Goal
 
@@ -10,8 +17,8 @@ A cashier finishes an order without searching for the button. A stock keeper see
 
 ## Scope
 
-**In:** layout, navigation, New Order, tables on a phone, dashboard, sign-in and waiting screen, search for everything, colors and type in one place, accessibility gaps. The dark theme is designed. Whether Phase 8 builds it is decision U4.
-**Out:** new business functions, new roles, any change of the server's rules, a second language, a landing page.
+**In:** layout, navigation, New Order, tables on a phone, dashboard, sign-in and waiting screen, search for everything, colors and type in one place, accessibility gaps. The dark theme, as the last step.
+**Out:** new business functions, new roles, any change of the server's rules, a second language, a landing page, settings of the shop.
 
 ## User stories
 
@@ -42,6 +49,18 @@ A cashier finishes an order without searching for the button. A stock keeper see
 2. **Then** no percentage and no invented step is shown.
 3. **Given** no answer after three minutes, **then** the page says so and offers **Try again**.
 
+### 6. Look around without an account (P1)
+
+1. **Given** the demo, **when** a visitor fills a basket, **then** tax and total are right, and **Place order** is switched off with the reason.
+2. **Given** the demo, **when** anything that changes data is sent to the server without the page, **then** the server refuses it.
+3. **When** the visitor signs out or another person signs in, **then** the basket, filters and data are gone.
+
+### 7. Do not lose work (P1)
+
+1. **Given** a form with changes, **when** it is closed or the page is left, **then** a question comes first.
+2. **Given** a button that saves, **when** it is pressed twice, **then** the change happens once.
+3. **Given** the connection is lost, **then** what was typed stays, and there is a way to try again.
+
 ## Requirements
 
 - **UI-01** No function, permission or confirmation gets lost. The demo stays read-only, and its notice stays visible.
@@ -53,22 +72,15 @@ A cashier finishes an order without searching for the button. A stock keeper see
 - **UI-07** Motion only answers an action, and is off for people who ask their system for less motion.
 - **UI-08** `Idempotency-Key`, version check, double-click protection and the waiting for a sleeping server do not change.
 - **UI-09** No request runs in the background on a timer. The server must be able to sleep.
-- **UI-10** Each figure comes from an answer that exists, or from an addition the owner approved. See the table in [refined.md](refined.md).
-- **UI-11** A button that is switched off in the demo stays visible and says why.
+- **UI-10** Each figure comes from an answer that exists, or from an addition the owner approved. See [where each figure comes from](final-design.md#dashboard-where-each-figure-comes-from).
+- **UI-11** A button that is switched off in the demo stays visible and says why. The server refuses as well.
+- **UI-12** All addresses of today keep working.
+- **UI-13** Lists are filtered, sorted and cut into pages on the server. The browser holds one page.
+- **UI-14** No setting of Railway, no migration and no new library for the visitor.
 
 ## Order of work
 
-Each step is its own pull request and can go live alone.
-
-| Step | Content | Visible change |
-|---|---|---|
-| T1 | Move all colors into the theme, skip link, contrast, table names | Almost none |
-| T2 | Load screens when needed | Faster start |
-| T3 | Navigation in groups | Small |
-| T4 | New Order on a laptop and a phone | Large |
-| T5 | Lists and filters on a phone, filters in the address | Large |
-| T6 | Dashboard and charts | Large |
-| T7 | The chosen look with sign-in and waiting screen, screenshots in the README, the dark theme if U4 says so | Large |
+Ten milestones, 8.1 to 8.10, in the [Phase 8 plan](phase-8-plan.md). They replace the seven steps T1 to T7 of the first draft.
 
 ## Done when
 
@@ -77,29 +89,35 @@ Each step is its own pull request and can go live alone.
 - Ten products can be ordered with the keyboard alone.
 - An automatic accessibility check finds no serious problem on any screen, and one screen reader was tried by hand.
 
-## Decisions for the owner
+## Decisions of the owner
+
+| ID | Question | Answer |
+|---|---|---|
+| U1 | Which direction? | Stockroom, 2026-12-25 |
+| U2 | Laptop or phone first? | Laptop first, the phone fully supported, 2026-12-25 |
+| U3 | MUI 6 stays? | Yes, 2026-12-25 |
+| U4 | When does the dark theme come? | Prepared from the start, switched on as the last step, 2026-12-25 |
+| U5 | Which variant? | B, Dark Sidebar, with parts of A and C, 2026-12-25 |
+| U6 | Additions on the server? | Both agreed in principle, 2026-12-25. The [contracts](api-requirements.md) still need approval |
+| U7 | One page for products and stock? | Yes, with tabs and the addresses of today, 2026-12-25 |
+| U8 | May the demo fill a basket? | Yes, only in the browser, 2026-12-25 |
+
+### Still open
 
 | ID | Question | Suggestion |
 |---|---|---|
-| U1 | Which of the three looks? | **Answered on 2026-12-25: Stockroom**, as the foundation, not as the final design |
-| U2 | Is New Order used more on a laptop or on a phone? | Support both, design the laptop first |
-| U3 | MUI 6 stays, or upgrade first? | Stay. The theme covers all three looks |
-| U4 | Dark theme in Phase 8 or later? | Prepare the colors now, switch it on last |
-| U5 | Which refined variant: A, B or C? | B, Dark Sidebar |
-| U6 | Which additions on the server? | A stock filter for products, and three order counts |
-| U7 | One page "Products and stock"? | Yes |
-| U8 | May a demo visitor fill a basket without ordering? | Yes |
-
-Details: [refined.md](refined.md)
+| U9 | Publish each milestone, or everything at the end? | Each. Small steps are easier to check and to take back. For some weeks, new and old pages stand next to each other in the same colors |
+| U10 | Playwright and axe as new tools for tests? | Yes. They are not a part of what visitors load |
+| U11 | Approve the contracts of API-1 and API-2? | Yes. Without them the design works with [small losses](api-requirements.md#if-the-additions-are-not-approved) |
 
 ## Risks
 
 | Risk | Answer |
 |---|---|
-| Tests search by label and role, so many may break | Keep the labels, change the layout. Step T1 shows how many are affected |
+| Tests search by label and role, so many may break | Keep the labels, change the layout. Milestone 8.1 shows how many are affected |
 | It collides with Phase 7, which also changes the sign-in and the requests | Start after Phase 7 is live |
-| A redesign grows without end | Only the seven steps. New ideas go to the backlog |
+| A redesign grows without end | Only the ten milestones. New ideas go to the backlog |
 
 ## Rollback
 
-Only the web app changes. Each step can be reverted alone, and Vercel can go back to the last version at once.
+Each milestone can be reverted alone, and Vercel can go back to the last version at once. The two additions on the server only read, and the old web app ignores them.

@@ -87,25 +87,6 @@ The base is the same, so the choice is about the look, not about a technical ris
 
 **Suggestion:** Stockroom, plus the table "Opening, In, Out, Left" from Account book as a later step for the stock history. That table shows the idea of a ledger better than any slogan. It needs a new server answer, so it is not a part of UI-001.
 
-## Still missing in the mock-ups
+## What came next
 
-Most of this is now in the [refined design](refined.md). Tests with a screen reader and with real people are still open.
-
-| Missing | When |
-|---|---|
-| Sign-in page and waiting screen | Right after the choice, because a recruiter sees them first |
-| Empty, error and loading states, dialogs and forms | Before step T1 |
-| The cart bar on a phone, and the open menu | With step T4 and T3 |
-| Order details, reports with filters, long lists with pages | With step T5 and T6 |
-| The read-only notice of the demo | With step T3 |
-| Tests with a screen reader and with real people | Before step T7 |
-
-## Contrast
-
-Calculated for the text colors. WCAG AA asks for 4.5.
-
-| | Lowest value | Where |
-|---|---|---|
-| Stockroom | 6.5 | The words "below the mark" |
-| Account book | 6.8 | The numbers in "Out" |
-| Shelf label | 5.1 | Sold out products |
+The [refined variants](refined.md), then the [final design](final-design.md) with every screen and state. Tests with a screen reader and with real people are planned for milestone 8.9 of the [Phase 8 plan](phase-8-plan.md).

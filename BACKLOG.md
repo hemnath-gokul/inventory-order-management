@@ -136,6 +136,14 @@ cart and orders again.
 
 AC: a repeat with the same key and the same body returns the saved order, also when it arrives while the first one is running.
 
+### BUG-008: Profit includes the collected tax — Not started, needs a decision
+
+Found on 2026-12-25 while planning UI-001. The dashboard and the sales report calculate profit as sales **with** tax minus
+cost. Top products and categories use amounts before tax, so the two do not add up. Decide first whether profit should be
+before tax. No stored data is affected, only the calculation in the reports.
+
+AC: for one period, the profit of the sales report is the sum of the profit of all products, less the discounts.
+
 ### DEPS-002: Update the Java libraries with known findings — Done
 
 Tomcat, Jackson, Commons Lang and the Log4j API, on 2026-12-24. The versions, the checks and the rollback are in the
