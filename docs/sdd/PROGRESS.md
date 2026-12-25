@@ -222,3 +222,22 @@ The deployment work is complete. These operational tasks are deferred. They need
 - **Rollback:** the previous deployment (`d40388e`) works with the same data. See the [Railway Free guide](../RAILWAY_FREE.md#rollback).
 - **Specified, nothing built:** BUG-008, profit without the collected tax, and SEC-001, a correction of role permissions.
 - **Next:** the owner reviews and merges [pull request 46](https://github.com/hemnath-gokul/inventory-order-management/pull/46), then step 3 of the [roadmap](ROADMAP.md).
+
+## 2026-12-25: sleep verified, SEC-001 and BUG-008 built
+
+- **Merged:** [pull request 46](https://github.com/hemnath-gokul/inventory-order-management/pull/46), documents only. CI on `main` is green.
+- **MySQL sleeps.** The ten-second packets stopped when the Railway dashboard was closed, and MySQL shut down about 7.6 minutes later. So the open page was very probably the reason. That is one observation, not a proof. No setting was changed.
+
+| Wake-up with both services asleep, once | Result |
+|---|---|
+| First request until the answer | 18.1 s, answered 200 |
+| MySQL, start until ready | 1.8 s |
+| Backend, start until ready | 14.0 s |
+| Demo sign-in, dashboard | 0.5 s, then 0.7 to 0.8 s |
+| Page opened again while signed in | Still signed in, no console error |
+| Memory after it | Backend 390 MB, MySQL 206 MB |
+
+- **SEC-001, built, not live:** the role rules for amounts are decided in one place on the server, and the web app follows them. Details follow when it is live.
+- **BUG-008, built in its own branch, not live:** one rule for gross profit in the dashboard, all reports and the CSV.
+- **Tests, both branches together:** 397 server tests (365 before) and 275 web tests (263 before), all green. Line coverage of the server 93.0%, of its services 91.9%. Type check, lint, production build and the npm audit without a finding. The new web app also works with the server that is live today.
+- **Next:** review and release SEC-001, then BUG-008. See the [roadmap](ROADMAP.md).
