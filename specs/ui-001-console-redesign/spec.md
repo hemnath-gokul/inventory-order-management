@@ -101,14 +101,11 @@ Ten milestones, 8.1 to 8.10, in the [Phase 8 plan](phase-8-plan.md). They replac
 | U6 | Additions on the server? | Both agreed in principle, 2026-12-25. The [contracts](api-requirements.md) still need approval |
 | U7 | One page for products and stock? | Yes, with tabs and the addresses of today, 2026-12-25 |
 | U8 | May the demo fill a basket? | Yes, only in the browser, 2026-12-25 |
+| U9 | Publish each milestone, or everything at the end? | Each milestone, 2026-12-25. For some weeks, new and old pages stand next to each other in the same colors |
+| U10 | Playwright and axe as new tools for tests? | Yes, 2026-12-25. They are not a part of what visitors load |
+| U11 | The contracts of API-1 and API-2? | Agreed in principle, 2026-12-25. The exact answers are checked in the pull request of each one. If one is dropped, the design works with [small losses](api-requirements.md#if-the-additions-are-not-approved) |
 
-### Still open
-
-| ID | Question | Suggestion |
-|---|---|---|
-| U9 | Publish each milestone, or everything at the end? | Each. Small steps are easier to check and to take back. For some weeks, new and old pages stand next to each other in the same colors |
-| U10 | Playwright and axe as new tools for tests? | Yes. They are not a part of what visitors load |
-| U11 | Approve the contracts of API-1 and API-2? | Yes. Without them the design works with [small losses](api-requirements.md#if-the-additions-are-not-approved) |
+No question about the design is open. The start of Phase 8 needs its own approval.
 
 ## Risks
 

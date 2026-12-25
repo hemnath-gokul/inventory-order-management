@@ -1,6 +1,6 @@
 # Phase 8: how UI-001 is built
 
-Ten milestones for the [final design](final-design.md). **Planning only. Phase 8 is not approved and not started.** It begins after Phase 7, see the [roadmap](../../docs/sdd/ROADMAP.md).
+Ten milestones for the [final design](final-design.md). On 25 December 2026 the owner approved the design and this way of working: publish each milestone, dark mode last. **Building is not approved and not started.** It begins after Phase 7, see the [roadmap](../../docs/sdd/ROADMAP.md).
 
 ## Rules for all milestones
 
@@ -21,10 +21,10 @@ Ten milestones for the [final design](final-design.md). **Planning only. Phase 8
 
 | | Milestone | Needs | Size | Pull requests |
 |---|---|---|---|---|
-| 8.1 | Design system and reusable components | Phase 7 live, U9, U10 | Large | 4 |
+| 8.1 | Design system and reusable components | Phase 7 live | Large | 4 |
 | 8.2 | Application layout and navigation | 8.1 | Medium | 2 |
 | 8.3 | Authentication and demo experience | 8.2, Phase 7 | Medium | 2 |
-| 8.4 | Dashboard and analytics | 8.2, API-2 or its replacement | Medium | 2 |
+| 8.4 | Dashboard and analytics | 8.2, API-2 or its replacement, BUG-008 live | Medium | 2 |
 | 8.5 | Products and inventory | 8.2, API-1 or its replacement | Large | 4 |
 | 8.6 | Orders and sales | 8.5 | Large | 3 |
 | 8.7 | Customers and purchasing | 8.5 | Medium | 3 |
@@ -37,7 +37,7 @@ Ten milestones for the [final design](final-design.md). **Planning only. Phase 8
 ## 8.1 Design system and reusable components
 
 - **Scope:** all values in one theme, for both looks but with the light one active. Geist from the own site. The parts `Brand`, `StockLevel`, `StatusLabel`, `SearchSelect`, `SidePanel`, `FormDialog`, `FilterBar`, `GuardedButton`, `SkipLink`, and `DataTable` with phone rows. Pages load when they are opened. The first browser tests and a size limit in CI.
-- **Files:** `utils/theme.ts`, `index.html`, `main.tsx`, `components/*`, `routes/AppRoutes.tsx`, `eslint.config.js`, new `e2e/`, `.github/workflows/ci.yml`, `package.json` (only for U10).
+- **Files:** `utils/theme.ts`, `index.html`, `main.tsx`, `components/*`, `routes/AppRoutes.tsx`, `eslint.config.js`, new `e2e/`, `.github/workflows/ci.yml`, `package.json` (only for the test tools).
 - **Done when:** no color code outside the theme, checked by lint. The first load is smaller than 439 kB. No request goes to Google. Every new part has tests for the keyboard, empty and error. All pages work as before.
 - **Tests:** component tests of each part. `StockLevel` at 0, at the mark, one above, and without a reorder level. `SearchSelect` with slow and wrong answers and more than 100 entries. Size before and after.
 - **Risks:** the new theme changes every page at once. Answer: first only move the values without changing them (PR 1), then change them (PR 2). A page that fails to load after a new version: show "A new version is ready" with a reload.
@@ -132,8 +132,8 @@ Ten milestones for the [final design](final-design.md). **Planning only. Phase 8
 |---|---|---|
 | Server, unit and with a real MySQL | JUnit, Testcontainers (exist) | Every pull request |
 | Web, unit and component | Vitest, Testing Library (exist) | Every pull request |
-| Whole workflows W1 to W12 | Playwright (**new**, U10) with a disposable database | Chromium in every pull request, all three browsers in 8.9 and before a release |
-| Accessibility | axe with Playwright (**new**, U10), screen reader by hand in 8.9 | Every changed page |
+| Whole workflows W1 to W12 | Playwright (**new**) with a disposable database | Chromium in every pull request, all three browsers in 8.9 and before a release |
+| Accessibility | axe with Playwright (**new**), screen reader by hand in 8.9 | Every changed page |
 | Pictures | Playwright, Chromium on Linux only | From 8.1, for the main pages |
 | Widths and zoom | Playwright | From 8.1 |
 | Speed | Build size, time to the first figure, requests of each page | Before 8.1, after 8.4, in 8.9 |

@@ -116,4 +116,4 @@ Categories are kept for five minutes, so moving between pages does not ask again
 
 ## Found on the way, not a part of UI-001
 
-**Profit includes the collected tax.** The dashboard and the sales report calculate profit as sales with tax minus cost. Top products and categories use amounts before tax. So the two do not add up. The design shows the numbers as the server sends them and writes "tax included" or "before tax" next to them. Whether profit should be before tax is a business decision, and a separate small correction. It is in the [backlog](../../BACKLOG.md).
+**Profit includes the collected tax.** The dashboard and the sales report calculate profit as sales with tax minus cost. Top products and categories use amounts before tax. So the two do not add up. The design shows the numbers as the server sends them and writes "tax included" or "before tax" next to them. This is BUG-008 in the [backlog](../../BACKLOG.md). It is corrected before Phase 8, see the [roadmap](../../docs/sdd/ROADMAP.md).

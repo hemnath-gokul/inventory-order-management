@@ -2,7 +2,7 @@
 
 **Phase 5, deployment:** complete on 2026-12-24. See [Phase 5 closed](#2026-12-24-phase-5-closed) for the operational tasks that wait.
 **Phase 6, reliability:** complete and live on 2026-12-24, backend and web app. See [Phase 6 live](#2026-12-24-phase-6-live). Phase 7 is not started.
-**BUG-004, numbers and dates that cannot be stored:** done on 2026-12-25, merged with [pull request 45](https://github.com/hemnath-gokul/inventory-order-management/pull/45). See the [specification](../../specs/bug-004-limits/spec.md). The server part still needs a manual Railway release. Old and new versions work together.
+**BUG-004, numbers and dates that cannot be stored:** done on 2026-12-25, merged with [pull request 45](https://github.com/hemnath-gokul/inventory-order-management/pull/45). See the [specification](../../specs/bug-004-limits/spec.md). Live since the same day, web app and server. See [BUG-004 live](#2026-12-25-bug-004-live).
 **Feature 001:** specification approved, no feature code written. It starts at task T003, see [tasks.md](../../specs/001-refresh-tokens/tasks.md).
 **Baseline:** 365 backend tests and 263 frontend tests on `227df0e`. See [TESTING.md](TESTING.md).
 **Next:** see the order of work in the [roadmap](ROADMAP.md).
@@ -180,7 +180,7 @@ The deployment work is complete. These operational tasks are deferred. They need
 
 - **Merged:** pull request 44 (`39156dc`), then 45 (`227df0e`). Both after an independent review with two findings, which were confirmed and corrected first.
 - **Checks on `227df0e`:** the same files as the tested combination. 365 backend tests in UTC and in Asia/Kolkata, 263 frontend tests, both Vercel deployments, the live demo read only.
-- **Not released:** the server part of BUG-004. Railway is unchanged.
+- **Not released at that time:** the server part of BUG-004. It went live later, see [BUG-004 live](#2026-12-25-bug-004-live).
 - **Planned, nothing built:** [DSA audit](DSA_AUDIT.md), [DSA roadmap](DSA_ROADMAP.md), [UI-001](../../specs/ui-001-console-redesign/spec.md) for Phase 8.
 - **Open for the owner:** the order of work in the [roadmap](ROADMAP.md), and decisions U2 to U8 (answered later on this day, see below).
 - **Design only:** [refined Stockroom](../../specs/ui-001-console-redesign/refined.md) in three variants with a clickable prototype. Its own checks: 132 automatic accessibility checks, 198 page widths, 33 steps, no finding. The application did not change.
@@ -193,5 +193,32 @@ The deployment work is complete. These operational tasks are deferred. They need
 - **Checks of the prototype:** 55 workflows, 328 accessibility states and 820 widths in each of Chromium, Firefox and WebKit, and 820 zoom states in Chromium. No finding in the last run. Not checked: screen reader by hand, real phone, real people.
 - **Measured:** order counts with 200,000 orders, and the products filter with 50,000 products, in a temporary database that is removed again.
 - **Found:** BUG-008, profit includes the collected tax. In the [backlog](../../BACKLOG.md).
-- **Open for the owner:** U9 to U11, the start of each step in the roadmap.
-- **Next:** the Railway release of pull request 45, when the owner approves it.
+- **Decided later on this day:** U9 to U11, see the [specification](../../specs/ui-001-console-redesign/spec.md#decisions-of-the-owner), and the order of eleven steps in the [roadmap](ROADMAP.md).
+- **Next:** the Railway release of pull request 45. Done, see below.
+
+## 2026-12-25: BUG-004 live
+
+- **Deployed, approved by the owner:** the backend at `227df0e`. It replaced `d40388e`. MySQL, variables, settings and database version 10 did not change.
+
+| Check | Result |
+|---|---|
+| CI on `227df0e` | Green. 365 backend and 263 frontend tests |
+| Change since the version before | 12 files of the application, all for BUG-004. No migration, library or setting |
+| Backup before it | Fresh. Restored in isolation: 14 of 14 tables the same, 14 of 14 relations intact, the new backend ran on it and changed no record |
+| Interruption | None. One request each second during the deployment, 130 in total, all answered 200 |
+| Orders filtered from the year 9999 | **400. It was 500** |
+| Orders filtered from the year 0000 | **400. It was 200** |
+| Other wrong requests, signed out, demo that tries to save | 400, 401, 403, 404, 405, 406 and 415 as specified. No internal detail in a message |
+| Database, checksums read directly | 13 of 14 tables the same. `users` differs only in the demo account, which the backend renews at every start |
+| Records through the read-only demo | 1,459 fingerprints of records and reports, all the same |
+| Browser, as demo | All 11 screens, order and purchase order details, the four reports, and the refusal of pages that are not for the demo. No console error |
+| Log of the server | "No migration necessary". No warning and no error |
+| Highest memory | Backend 454 MB, before 440 MB. MySQL 309 MB, before 280 MB. The limit is 500 MB |
+| Sleep | The backend falls asleep about 7 minutes after the last request. **MySQL was still awake 25 minutes after its last use.** See below |
+| Wake-up of the backend, once, in the web app | Waking message, one health check, ready after 12 s. Then the demo and the dashboard, every request answered 200, no console error |
+
+- **MySQL stayed awake:** since the backup, the database container exchanges one tiny packet every ten seconds with an address of Railway. The same happened on 24 December and ended by itself after 23 minutes. Nothing of the application takes part. An open database page in the Railway dashboard is a possible reason, which is not proven. To do: close that page, then check that MySQL sleeps and measure one wake-up of both services.
+- **Not checked on the live site:** the limits for orders, deliveries and cancellations, because they need a write. The tests and the isolated copy cover them. Signing in with a password was not tried either.
+- **Rollback:** the previous deployment (`d40388e`) works with the same data. See the [Railway Free guide](../RAILWAY_FREE.md#rollback).
+- **Specified, nothing built:** BUG-008, profit without the collected tax, and SEC-001, a correction of role permissions.
+- **Next:** the owner reviews and merges [pull request 46](https://github.com/hemnath-gokul/inventory-order-management/pull/46), then step 3 of the [roadmap](ROADMAP.md).

@@ -139,8 +139,9 @@ AC: a repeat with the same key and the same body returns the saved order, also w
 ### BUG-008: Profit includes the collected tax — Not started, needs a decision
 
 Found on 2026-12-25 while planning UI-001. The dashboard and the sales report calculate profit as sales **with** tax minus
-cost. Top products and categories use amounts before tax, so the two do not add up. Decide first whether profit should be
-before tax. No stored data is affected, only the calculation in the reports.
+cost. Top products and categories use amounts before tax, so the two do not add up. Specified on
+2026-12-25: profit should be net sales (after discount, before tax) minus cost. The owner still has to confirm this rule. A sale
+with a small loss can look like a profit today. No stored data is affected, only the calculation, so past periods change too.
 
 AC: for one period, the profit of the sales report is the sum of the profit of all products, less the discounts.
 

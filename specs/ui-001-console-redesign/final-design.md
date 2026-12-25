@@ -132,4 +132,4 @@ These are facts about the design. The speed of the built application is measured
 - The order filter needs two lines at 1366 px. At 1440 px it fits in one.
 - Movements exist for one product at a time, because the server offers it like that.
 - Shop settings are not in the menu, because the application has none.
-- Profit is shown as the server calculates it, [including the collected tax](api-requirements.md#found-on-the-way-not-a-part-of-ui-001).
+- The prototype shows profit as the server calculates it today, [including the collected tax](api-requirements.md#found-on-the-way-not-a-part-of-ui-001). BUG-008 is corrected before Phase 8.
