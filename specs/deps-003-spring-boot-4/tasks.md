@@ -15,5 +15,5 @@
 - [x] T011 Scan the libraries with two databases (SB-08)
 - [x] T012 Test for the headers of the proxy, which 4.2 reads in another way
 - [x] T013 Documents and draft pull request
-- [ ] T014 Review and merge. **Needs approval**
-- [ ] T015 Release on Railway with a fresh backup, then check sleeping, waking, memory and the login limit. **Needs approval**
+- [x] T014 Review and merge
+- [x] T015 Release on Railway with a fresh backup, then check sleeping, waking, memory and the login limit

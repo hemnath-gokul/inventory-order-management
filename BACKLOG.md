@@ -125,7 +125,7 @@ Fixed on 2026-12-25. The rules, the tests and the browser results are in the
 - [x] A double click sends one request.
 - [x] The new limit is shown for every product in the cart, not only for those on the shown page.
 
-### BUG-007: A repeated order can be told "not enough stock" although it was saved — Not started
+### BUG-007: A repeated order can be told "not enough stock" although it was saved — In progress
 
 Found on 2026-12-25 while checking BUG-006. Older than it. Two requests with the same `Idempotency-Key` arrive at the same
 moment. The second one looks for a saved order before the first one is finished, waits for the stock, and is then refused with
@@ -134,7 +134,15 @@ moment. The second one looks for a saved order before the first one is finished,
 Stock is taken once, and one more repeat returns the saved order. The risk is a person who believes the message, changes the
 cart and orders again.
 
-AC: a repeat with the same key and the same body returns the saved order, also when it arrives while the first one is running.
+Corrected and tested on 2026-12-26, not merged and not live. After a refusal the server looks for the saved order once more. The
+rules, the tests and the measurements are in the [specification](specs/bug-007-order-replay/spec.md).
+
+- [x] A repeat with the same key and the same body returns the saved order, also when it arrives while the first one is running.
+- [x] The same key with another body gets 422, also when the stock is too small.
+- [x] A real refusal stays the same, and the key can be used again.
+- [ ] Merged and released. Needs approval.
+
+**Open question for the owner:** should the web app warn "Your last order may have been saved" when the cart is changed after a lost answer? See B1 in the specification.
 
 ### BUG-008: Profit includes the collected tax — Done
 
@@ -161,14 +169,14 @@ AC: every list that is shown in pages has a last, unique sort rule.
 Tomcat, Jackson, Commons Lang and the Log4j API, on 2026-12-24. The versions, the checks and the rollback are in the
 [specification](specs/deps-002-java-patches/spec.md).
 
-### DEPS-003: Spring Boot 4 — In progress
+### DEPS-003: Spring Boot 4 — Done
 
-Spring Boot 3.5.16 to 4.2.1, because free support for 3.5 ended on 30 June 2026. Built and tested on 2026-12-26, not merged and not
-live. The changes, the comparison with the old version and the rollback are in the [specification](specs/deps-003-spring-boot-4/spec.md).
+Spring Boot 3.5.16 to 4.2.1, because free support for 3.5 ended on 30 June 2026. Live since 2026-12-26.
+The changes, the comparison with the old version and the rollback are in the [specification](specs/deps-003-spring-boot-4/spec.md).
 
 - [x] Same answers of the API, same numbers in the reports, no change of the database.
 - [x] The four version properties of DEPS-002 are deleted.
-- [ ] Merged and released. Needs approval.
+- [x] Merged and released.
 
 ### DEPS-004: Automatic checks for Java libraries — Not started
 

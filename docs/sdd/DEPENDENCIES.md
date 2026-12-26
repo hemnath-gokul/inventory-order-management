@@ -31,7 +31,15 @@ The Java libraries were checked for the first time on 2026-12-24, see [Java libr
 
 ## Java libraries
 
-Free support for Spring Boot 3.5 ended on 30 June 2026. The installed 3.5.16 is its last free version, so library updates no longer arrive through it.
+**Today:** Spring Boot 4.2.1, live since 2026-12-26 ([DEPS-003](../../specs/deps-003-spring-boot-4/spec.md)). It brings the versions of all libraries, and no version is pinned by hand any more. Dependabot suggests its updates.
+
+**One finding remains** in the scan of 2026-12-26, down from 14. It is in the token library, has no fixed version, and needs encrypted tokens, which this application does not use. The operating system of the image was not scanned. The owner keeps the detailed assessment, because this repository is public.
+
+**Check every month:** a new version of Spring Boot 4.2, and a fixed version of the token library.
+
+### Before Spring Boot 4
+
+Free support for Spring Boot 3.5 ended on 30 June 2026, and 3.5.16 was its last free version.
 
 On 2026-12-24 the Java libraries were compared with the public [OSV](https://osv.dev) database. [DEPS-002](../../specs/deps-002-java-patches/spec.md) updated the ones that have a fix for Spring Boot 3.5:
 
@@ -42,15 +50,9 @@ On 2026-12-24 the Java libraries were compared with the public [OSV](https://osv
 | Commons Lang | 3.17.0 | 3.18.0 | `commons-lang3.version` |
 | Log4j API | 2.24.3 | 2.25.6 | `log4j2.version` |
 
-**On the branch of [DEPS-003](../../specs/deps-003-spring-boot-4/spec.md) the four properties are gone.** Spring Boot 4.2.1 brings newer versions, except for Jackson 2, which only the token library uses: 2.21.9 is still above the 2.21.7 that the findings need. The scan of 2026-12-26 shows 1 finding instead of 14, in the token library and without a fixed version. The rest of this section describes `main` until the merge.
+The four properties are deleted. Spring Boot 4.2.1 brings newer versions, except for Jackson 2, which only the token library uses: 2.21.9 is still above the 2.21.7 that the findings need.
 
-**These four versions are now our responsibility.** Dependabot does not suggest updates for them. Check them every month, and delete the four properties with Spring Boot 4.
-
-They are live since 2026-12-24.
-
-**This does not close every finding.** 12 known problems remain: 9 need Spring Boot 4 (DEPS-003 in the [backlog](../../BACKLOG.md)), 1 has no fix yet, and 2 are in a library used only by tests. The code does not use the affected parts, as far as reading the code and local tests can show. The owner keeps the detailed assessment, because this repository is public.
-
-**Ways to repeat this check automatically**
+### Ways to repeat this check automatically
 
 | Option | Cost | Note |
 |---|---|---|
@@ -72,7 +74,7 @@ A first run on a cold or busy machine is slow. With the new tools, `DashboardPag
 | Notice | Severity | Where | Recommended | Risk |
 |---|---|---|---|---|
 | ESLint 9 is "no longer supported" since 2026-08-06 | None, no finding | Dev | ESLint 10, together with its plugins, as its own change | Medium. New rules may report old code |
-| Flyway says the live MySQL 9 is newer than the 8.1 it was tested with | None, all migrations run | **Production** | Spring Boot 4 brings a version that Redgate tests with MySQL 9.4. The live server runs 9.7, so test new migrations on a copy first | Low |
+| Flyway says the live MySQL 9.7 is newer than the 9.4 it was tested with | None, all migrations run | **Production** | Test new migrations on a copy first | Low |
 | The MySQL driver of Spring Boot 4.2 names MySQL 8.4 as the oldest version. This computer and CI use 8.0 | None, all tests pass | Both | DEPS-006 in the [backlog](../../BACKLOG.md) | Medium. The local data must be moved |
 | Newer minor versions of six npm packages, such as `axios` and `react-hook-form` | None | Both | Let the weekly Dependabot pull request bring them | Low |
 | The bundle is larger than 500 kB | None, slower first visit | **Production** | Load the report charts only when needed | Low |

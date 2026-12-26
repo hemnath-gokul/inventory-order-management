@@ -1,6 +1,6 @@
 # Dependency upgrade: Spring Boot 3.5.16 to 4.2.1
 
-**ID:** DEPS-003. **Created:** 2026-12-25. **Approved:** 2026-12-26, development and draft pull request only. **Status:** built and tested on a computer, not merged, not live.
+**ID:** DEPS-003. **Created:** 2026-12-25. **Approved:** 2026-12-26, first the development, then merge and release. **Status:** done, live since 2026-12-26 with [pull request 49](https://github.com/hemnath-gokul/inventory-order-management/pull/49).
 
 [Plan](plan.md) · [Tasks](tasks.md)
 
@@ -171,13 +171,35 @@ OSV and the GitHub Advisory Database gave the same answer on 2026-12-26.
 
 The one that remains is in the token library `jjwt` and has no fixed version. It needs encrypted tokens, which this application does not use. Nothing is suppressed. Not scanned: the operating system in the image. The detailed assessment is private.
 
+## Live results
+
+Released on 2026-12-26. "Before" is the old version on the live server, measured in the hours before the release. Single measurements, so small differences mean nothing.
+
+| Check | Before, 3.5.16 | Live, 4.2.1 |
+|---|---|---|
+| Requests during the deployment | | 254 of 254 answered, one each second |
+| Start of the application | 9 to 27 s | 13.8 s |
+| Memory of the backend, same reading load | 439 MB | 462 MB at most |
+| Memory of MySQL, same reading load | 257 MB | 257 MB |
+| Both asleep after the last use | 7 to 15 minutes | About 6 minutes |
+| First answer after sleeping | 13.9 to 28.0 s | 16.7 s |
+| A session from before the sleep | Still valid | Still valid |
+| Address of the visitor, for the sign-in limit | Correct | Correct |
+| 1,459 records and reports, profit figures | | Identical |
+| 23 wrong or forbidden requests | | Identical answers |
+| Checksums of the 14 tables | | 13 the same. `users` differs only in the demo account, which is renewed at every start |
+
+Railway gives each service 1,000 MB during the trial and 500 MB on the Free plan. The Java heap follows the limit, so measure again after the trial ends.
+
+**Not checked live:** signing in as an employee or administrator. Both were checked on an isolated copy of the newest backup: an employee sees none of the 133 purchase amounts, an administrator sees all.
+
 ## Limits
 
-- **Railway was not used.** Falling asleep, waking up, the memory that Railway reports and the headers of its proxy can only be checked after a release.
+- **Before the release** Railway was not used. What only Railway can show is now in [Live results](#live-results).
 - **MySQL 8.0.** The release notes of the new driver name MySQL 8.4 and later, another page of its maker says 8.0. All tests pass with 8.0, which this computer and CI use. The live server runs 9.7. See DEPS-006 in the [backlog](../../BACKLOG.md).
 - **Flyway** is tested by its makers up to MySQL 9.4 and still says so in the log. All ten migrations run on 9.7.4.
 - Firefox and WebKit were not repeated. The web app did not change and receives the same answers.
 
 ## Rollback
 
-Before the release: close the pull request. After it: deploy the version before again, see [Going back](#going-back). In Git, revert the one merge commit.
+Deploy `0b402cd` again, see [Going back](#going-back). In Git, revert the one merge commit.
