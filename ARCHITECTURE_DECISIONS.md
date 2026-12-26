@@ -34,7 +34,9 @@ mobile network), the client cannot know whether the order was created. Retrying 
 duplicate order and remove stock twice.
 
 **Decision.** Follow the IETF `Idempotency-Key` header draft (also used by Stripe):
-- The client generates a key (a UUID) per order attempt and sends it in the header.
+- The client generates a key (a UUID) per order attempt and sends it in the header. Until the result is
+  known, the web app keeps the attempt in the tab, for this user only, and asks before a changed cart
+  gets a new key ([BUG-010](specs/bug-010-cart-recovery-warning/spec.md)).
 - Flyway V9 adds `idempotency_key` and `request_fingerprint` to `orders`, with a unique constraint
   on `(created_by, idempotency_key)`. Keys are scoped per user.
 - `IdempotentOrderService` (not transactional itself) first looks up the key. If found and the

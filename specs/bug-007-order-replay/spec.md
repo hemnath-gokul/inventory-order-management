@@ -1,6 +1,6 @@
 # Bug fix: a repeated order is told "not enough stock" although it was saved
 
-**ID:** BUG-007. **Created:** 2026-12-25, against `227df0e`. **Approved:** 2026-12-26, up to a draft pull request. **Status:** built and tested on a computer, not merged, not live. Work list: [tasks.md](tasks.md).
+**ID:** BUG-007. **Created:** 2026-12-25, against `227df0e`. **Approved:** 2026-12-26, up to a draft pull request. **Status:** built and tested on a computer, merged on 2026-12-26 as `a5a250d`, not live. Work list: [tasks.md](tasks.md).
 
 ## Problem
 
@@ -173,4 +173,4 @@ The renewal in Feature 001 repeats an order once after an expired token. That fi
 
 | ID | Question | Suggestion |
 |---|---|---|
-| B1 | After a lost answer the person may change the cart instead of repeating. That is a new order, and the first one may exist too. Should the web app warn: "Your last order may have been saved. Check Orders first."? | Yes, as a small separate change in the web app |
+| B1 | After a lost answer the person may change the cart instead of repeating. That is a new order, and the first one may exist too. Should the web app warn: "Your last order may have been saved. Check Orders first."? | **Decided on 2026-12-26: yes.** Built separately as [BUG-010](../bug-010-cart-recovery-warning/spec.md) |

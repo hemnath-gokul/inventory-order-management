@@ -330,3 +330,12 @@ The deployment work is complete. These operational tasks are deferred. They need
 - **Cost:** a new order needs the same 10 queries as before. Only a refused order with a key needs 3 more.
 - **Open:** question B1 in the [specification](../../specs/bug-007-order-replay/spec.md#question-for-the-owner), a warning in the web app.
 - **Next:** review of the draft pull request. Merge and release each need approval.
+
+## 2026-12-26: BUG-007 merged, BUG-010 built
+
+- **Merged, approved by the owner:** [pull request 50](https://github.com/hemnath-gokul/inventory-order-management/pull/50) as `a5a250d`, the same files as the reviewed commit `66ce907`. **Not released:** the live server still runs `e69a2f0`.
+- **CI on `a5a250d`:** green. 453 backend and 276 frontend tests, coverage gate met, npm audit without a finding. Both Vercel builds are ready. Railway did not deploy by itself.
+- **BUG-010:** branch `feat/cart-recovery-warning` from `a5a250d`, a separate draft pull request. After a lost answer the New Order page warns, repeats with the original key, and asks before a second order. Only the web app changes.
+- **Tests:** 294 frontend tests, 18 of them new. 16 checks in Chromium with the real server on an isolated copy. Firefox and WebKit were not checked.
+- **Accepted limit of BUG-007:** a customer who is switched off in the same moment, see the [backlog](../../BACKLOG.md).
+- **Next:** the owner approves the release of `a5a250d`, and reviews the draft pull request. Phase 7 needs its own approval.

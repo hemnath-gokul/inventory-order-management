@@ -43,7 +43,7 @@ AC:
 5. Ten simultaneous requests with one key create exactly one order and one stock movement.
 6. A malformed key returns 400. Requests without a key behave as before.
 7. The New Order page sends a key, reuses it when the same cart is retried, and uses a new key when
-   the cart changes.
+   the cart changes. After a lost answer it asks first (BUG-010).
 
 Tests: `IdempotentOrderServiceTest`, `OrderRequestFingerprintTest`,
 `IdempotencyAndVersionIntegrationTest`,
@@ -134,15 +134,20 @@ moment. The second one looks for a saved order before the first one is finished,
 Stock is taken once, and one more repeat returns the saved order. The risk is a person who believes the message, changes the
 cart and orders again.
 
-Corrected and tested on 2026-12-26, not merged and not live. After a refusal the server looks for the saved order once more. The
+Corrected, tested and merged on 2026-12-26 (`a5a250d`), not live. After a refusal the server looks for the saved order once more. The
 rules, the tests and the measurements are in the [specification](specs/bug-007-order-replay/spec.md).
 
 - [x] A repeat with the same key and the same body returns the saved order, also when it arrives while the first one is running.
 - [x] The same key with another body gets 422, also when the stock is too small.
 - [x] A real refusal stays the same, and the key can be used again.
-- [ ] Merged and released. Needs approval.
+- [x] Merged.
+- [ ] Released on Railway. Needs approval.
 
-**Open question for the owner:** should the web app warn "Your last order may have been saved" when the cart is changed after a lost answer? See B1 in the specification.
+**Known limit, accepted:** when a customer is switched off in the same moment, a repeat can still be refused although the order was
+saved. The check of the customer comes before the lock and does not wait for the first request. Stock stays correct, and the next
+repeat returns the order. Closing it needs a separate table for the keys, so a change of the database. Not planned.
+
+**Question B1** (a warning in the web app) was answered with yes on 2026-12-26, see BUG-010.
 
 ### BUG-008: Profit includes the collected tax — Done
 
@@ -163,6 +168,20 @@ movements of the same second, can change places between two requests. No amount 
 when somebody turns the page.
 
 AC: every list that is shown in pages has a last, unique sort rule.
+
+### BUG-010: A changed cart after a lost answer becomes a second order without a warning — In progress
+
+Question B1 of BUG-007. The server saved the order, the answer got lost, and the person changes the cart or reloads the page. The
+next Place Order was a second order, and nobody said so.
+
+Built and tested on 2026-12-26, not merged and not live. Only the web app changes. The rules, the limits and the tests are in the
+[specification](specs/bug-010-cart-recovery-warning/spec.md).
+
+- [x] The page says that the last order may have been saved, and links to Orders.
+- [x] The same cart is sent again with its original key, also after a reload.
+- [x] A changed cart is sent only after a confirmation.
+- [x] Nothing is kept after a sign-out, and nothing is shown to another user.
+- [ ] Merged. Needs approval, and publishes the web app at once.
 
 ### DEPS-002: Update the Java libraries with known findings — Done
 
