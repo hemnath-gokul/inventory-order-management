@@ -210,6 +210,14 @@ describe('an order without an answer', () => {
     expect(warning()).toBeInTheDocument();
   });
 
+  it('is mentioned when its repeat finds out that the session has expired', async () => {
+    vi.mocked(ordersApi.create).mockReset().mockRejectedValueOnce(LOST_ANSWER).mockRejectedValue(answer(401));
+    await loseAnAnswer();
+    await send(2);
+
+    expect(await screen.findByText(/You were signed out. Your last order may have been saved/)).toBeInTheDocument();
+  });
+
   it('is never shown to another user, and removed', async () => {
     await loseAnAnswer();
     cleanup();

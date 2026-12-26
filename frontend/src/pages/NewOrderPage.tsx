@@ -213,7 +213,14 @@ export function NewOrderPage() {
       }
       // The notice in the cart says what to do. A second, different advice would only confuse.
       setSubmitError(isServerUnreachable(err) ? null : msg);
-      showError(isServerUnreachable(err) ? 'The server did not answer. Your order may have been saved.' : msg);
+      if (isServerUnreachable(err)) {
+        showError('The server did not answer. Your order may have been saved.');
+      } else if (status === 401 && attempt?.mayExist) {
+        // The session is over, and the notice with it. This is the last chance to say it.
+        showError('You were signed out. Your last order may have been saved. Check Orders first.');
+      } else {
+        showError(msg);
+      }
     },
     onSettled: () => {
       submittingRef.current = false;
