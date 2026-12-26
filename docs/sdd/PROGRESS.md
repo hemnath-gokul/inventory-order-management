@@ -6,6 +6,7 @@
 **SEC-001, role rules for purchase amounts:** live since 2026-12-25, web app and server. See [SEC-001 live](#2026-12-25-sec-001-live).
 **BUG-008, profit without the collected tax:** live since 2026-12-25, web app and server. See [BUG-008 live](#2026-12-25-bug-008-live).
 **DEPS-003, Spring Boot 4.2.1:** live since 2026-12-26. See [Spring Boot 4.2.1 live](#2026-12-26-spring-boot-421-live) and the [specification](../../specs/deps-003-spring-boot-4/spec.md).
+**BUG-007, a repeated order gets a wrong refusal:** corrected and tested on 2026-12-26, in a draft pull request. Not merged, not live. See the [specification](../../specs/bug-007-order-replay/spec.md).
 **Feature 001:** specification approved, no feature code written. It starts at task T003, see [tasks.md](../../specs/001-refresh-tokens/tasks.md).
 **Baseline:** 424 backend tests and 275 frontend tests on `e69a2f0`. See [TESTING.md](TESTING.md).
 **Next:** see the order of work in the [roadmap](ROADMAP.md).
@@ -319,3 +320,13 @@ The deployment work is complete. These operational tasks are deferred. They need
 - **Sleep and wake-up:** both were asleep about 6 minutes after the last request. The first answer came after 16.7 s, and the session from before the sleep was still valid. One measurement.
 - **Not checked on the live site:** signing in as an employee or administrator, see the specification.
 - **Next:** the owner approves BUG-007, step 6 of the [roadmap](ROADMAP.md). It is specified and not started.
+
+## 2026-12-26: BUG-007 corrected
+
+- **Branch:** `fix/bug-007-order-replay` from `e69a2f0`, together with the documents of the Spring Boot release above. Draft pull request. Not merged, not live.
+- **Measured first:** with stock for one order, 40 of 40 simultaneous repeats were told "not enough stock" although the order was saved. After the correction, 40 of 40 get the saved order. Stock was taken once every time, before and after.
+- **Changed:** one class, `IdempotentOrderService`. After a business refusal it looks for the saved order once more, in a new transaction. No change of the database, settings, roles, the API description or the web app.
+- **Tests:** 453 backend tests, 29 of them new, and 276 frontend tests, 1 of them new. Each new test for the defect failed before the correction. Coverage gate met, 93.1% of the lines.
+- **Cost:** a new order needs the same 10 queries as before. Only a refused order with a key needs 3 more.
+- **Open:** question B1 in the [specification](../../specs/bug-007-order-replay/spec.md#question-for-the-owner), a warning in the web app.
+- **Next:** review of the draft pull request. Merge and release each need approval.

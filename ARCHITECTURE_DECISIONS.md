@@ -43,6 +43,11 @@ duplicate order and remove stock twice.
 - If not found, it creates the order in its own transaction. When two requests with the same key
   race, the second insert hits the unique constraint, its whole transaction rolls back (no stock
   moved), and the service reads and returns the winner's order.
+- The second request can also be refused before its insert: it waits for the product lock, and then
+  the winner has taken the stock. So after a business refusal (too little stock, inactive product and
+  similar) the service looks for the key once more, and returns the winner's order if there is one.
+  Otherwise the first refusal stands. This lookup needs a new transaction, because the refused one
+  still has its older picture of the data (added 2026-12-26, [BUG-007](specs/bug-007-order-replay/spec.md)).
 
 **Alternatives considered.**
 - *Separate `idempotency_keys` table* storing the full response: more general (works for any
