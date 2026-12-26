@@ -4,6 +4,9 @@ import com.inventory.dto.CreateOrderRequest;
 import com.inventory.dto.CreateOrderResult;
 import com.inventory.dto.OrderResponse;
 import com.inventory.exception.BadRequestException;
+import com.inventory.exception.ConflictException;
+import com.inventory.exception.InsufficientStockException;
+import com.inventory.exception.ResourceNotFoundException;
 import com.inventory.util.OrderRequestFingerprint;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -18,9 +21,10 @@ import java.util.regex.Pattern;
  * Makes POST /api/orders safe to retry. See ARCHITECTURE_DECISIONS.md, ADR-002.
  *
  * <p>This class is deliberately NOT @Transactional. Each call into {@link OrderService} runs in its
- * own transaction, so when the create transaction fails on the unique key (a concurrent duplicate),
- * it is rolled back completely (no stock is removed) and a fresh transaction can read the order that
- * the winning request committed.</p>
+ * own transaction, so when the create transaction is refused because of a concurrent duplicate, it is
+ * rolled back completely (no stock is removed) and a fresh transaction can read the order that the
+ * winning request committed. Inside the refused transaction that order would stay invisible, because
+ * MySQL keeps the picture of the data from its first read (REPEATABLE READ).</p>
  */
 @Slf4j
 @Service
@@ -58,12 +62,23 @@ public class IdempotentOrderService {
             if (!isIdempotencyKeyConflict(ex)) {
                 throw ex;
             }
-            OrderResponse winner = orderService.findOrderByIdempotencyKey(actingUserEmail, key, fingerprint)
-                    .orElseThrow(() -> ex);
-            log.info("Idempotent replay after concurrent insert: key={} orderNumber={} actor={}",
-                    key, winner.orderNumber(), actingUserEmail);
-            return new CreateOrderResult(winner, true);
+            return replayOrRethrow(actingUserEmail, key, fingerprint, ex);
+        } catch (InsufficientStockException | BadRequestException
+                 | ConflictException | ResourceNotFoundException ex) {
+            // BUG-007: the same race, but refused before the insert, for example because the other
+            // request took the stock while this one waited for the product lock.
+            return replayOrRethrow(actingUserEmail, key, fingerprint, ex);
         }
+    }
+
+    /** Returns the order that a concurrent request with the same key saved, or else the original refusal. */
+    private CreateOrderResult replayOrRethrow(
+            String actingUserEmail, String key, String fingerprint, RuntimeException refusal) {
+        OrderResponse winner = orderService.findOrderByIdempotencyKey(actingUserEmail, key, fingerprint)
+                .orElseThrow(() -> refusal);
+        log.info("Idempotent replay after concurrent request: key={} orderNumber={} actor={}",
+                key, winner.orderNumber(), actingUserEmail);
+        return new CreateOrderResult(winner, true);
     }
 
     private static String validateKey(String rawKey) {

@@ -1,12 +1,13 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, useLocation } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { categoriesApi } from '../api/categoriesApi';
 import { customersApi } from '../api/customersApi';
 import { ordersApi } from '../api/ordersApi';
 import { productsApi } from '../api/productsApi';
+import type { OrderResponse } from '../api/types';
 import { AuthContext, type AuthContextValue } from '../context/auth-context';
 import { ToastProvider } from '../context/ToastContext';
 import { NewOrderPage } from '../pages/NewOrderPage';
@@ -26,6 +27,10 @@ vi.mock('../api/customersApi', () => ({
 vi.mock('../api/ordersApi', () => ({
   ordersApi: { create: vi.fn() },
 }));
+
+function Address() {
+  return <span>Address: {useLocation().pathname}</span>;
+}
 
 function renderNewOrder() {
   const queryClient = new QueryClient({
@@ -49,6 +54,7 @@ function renderNewOrder() {
         <ToastProvider>
           <MemoryRouter>
             <NewOrderPage />
+            <Address />
           </MemoryRouter>
         </ToastProvider>
       </AuthContext.Provider>
@@ -241,5 +247,30 @@ describe('NewOrderPage', () => {
     await user.click(screen.getByRole('button', { name: 'Place Order' }));
     await waitFor(() => expect(ordersApi.create).toHaveBeenCalledTimes(3));
     expect(vi.mocked(ordersApi.create).mock.calls[2][1]).not.toBe(firstKey);
+  });
+
+  it('opens the saved order when the repeat after a lost answer succeeds, and starts the next order with a new key', async () => {
+    const user = userEvent.setup();
+    vi.mocked(ordersApi.create).mockReset();
+    // The first answer is lost. The API then returns the order that the first request saved (BUG-007).
+    vi.mocked(ordersApi.create).mockRejectedValueOnce({ isAxiosError: true, message: 'Network Error' });
+    vi.mocked(ordersApi.create).mockResolvedValue({ id: 41, orderNumber: 'ORD-20261226-0041' } as OrderResponse);
+
+    renderNewOrder();
+    await user.click(await screen.findByRole('button', { name: 'Add' }));
+    await user.click(screen.getByRole('button', { name: 'Place Order' }));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Place Order' })).toBeEnabled());
+    expect(screen.queryByText('Address: /orders/41')).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Place Order' }));
+    expect(await screen.findByText('Order ORD-20261226-0041 created')).toBeInTheDocument();
+    expect(await screen.findByText('Address: /orders/41')).toBeInTheDocument();
+
+    // The page stays open only in this test. The same cart sent again must be a new order.
+    await user.click(screen.getByRole('button', { name: 'Place Order' }));
+    await waitFor(() => expect(ordersApi.create).toHaveBeenCalledTimes(3));
+    const keys = vi.mocked(ordersApi.create).mock.calls.map((call) => call[1]);
+    expect(keys[1]).toBe(keys[0]);
+    expect(keys[2]).not.toBe(keys[0]);
   });
 });
