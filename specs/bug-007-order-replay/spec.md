@@ -1,6 +1,6 @@
 # Bug fix: a repeated order is told "not enough stock" although it was saved
 
-**ID:** BUG-007. **Created:** 2026-12-25, against `227df0e`. **Approved:** 2026-12-26, up to a draft pull request. **Status:** built and tested on a computer, not merged, not live. Work list: [tasks.md](tasks.md).
+**ID:** BUG-007. **Created:** 2026-12-25, against `227df0e`. **Approved:** 2026-12-26, up to a draft pull request. **Status:** built and tested on a computer, merged as `a5a250d` and live since 2026-12-26. Work list: [tasks.md](tasks.md).
 
 ## Problem
 
@@ -144,6 +144,22 @@ Measured on 2026-12-26 with Spring Boot 4.2.1 and MySQL 9.7.4, on an isolated co
 
 Both versions ran in turn on the same database, so going back needs no change of the data.
 
+### Live results
+
+Released on 2026-12-26 after a fresh backup, which was restored in isolation with 14 of 14 tables the same.
+
+| Check on the live server | Result |
+|---|---|
+| Requests during the release | 124 of 124 answered |
+| Start | No migration, no error. One known warning: Flyway is tested up to MySQL 9.4 |
+| Records and reports, as the demo user | 1,459 records and all profit figures the same as before |
+| Roles and error answers | 23 of 23 as expected |
+| Sleep and wake-up | Asleep about 6 minutes after the last request. First answer after 13.5 s, with the session from before. One measurement |
+
+**Checked only on an isolated copy:** the correction itself, because no orders are created on the live site. The three rows of requests at the same moment gave the same result again with the released version. An employee saw no purchase amount, an administrator saw all of them.
+
+**Not checked:** signing in on the live site as an employee or administrator.
+
 **Where the tests are**
 
 | Tests | Class |
@@ -173,4 +189,4 @@ The renewal in Feature 001 repeats an order once after an expired token. That fi
 
 | ID | Question | Suggestion |
 |---|---|---|
-| B1 | After a lost answer the person may change the cart instead of repeating. That is a new order, and the first one may exist too. Should the web app warn: "Your last order may have been saved. Check Orders first."? | Yes, as a small separate change in the web app |
+| B1 | After a lost answer the person may change the cart instead of repeating. That is a new order, and the first one may exist too. Should the web app warn: "Your last order may have been saved. Check Orders first."? | **Decided on 2026-12-26: yes.** Built separately as [BUG-010](../bug-010-cart-recovery-warning/spec.md) |
