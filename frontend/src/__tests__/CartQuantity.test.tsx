@@ -8,6 +8,7 @@ import { customersApi } from '../api/customersApi';
 import { ordersApi } from '../api/ordersApi';
 import { productsApi } from '../api/productsApi';
 import type { ProductResponse } from '../api/types';
+import { AuthContext, type AuthContextValue } from '../context/auth-context';
 import { ToastProvider } from '../context/ToastContext';
 import { NewOrderPage } from '../pages/NewOrderPage';
 
@@ -54,11 +55,13 @@ async function openWithDock() {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
     <QueryClientProvider client={queryClient}>
-      <ToastProvider>
-        <MemoryRouter>
-          <NewOrderPage />
-        </MemoryRouter>
-      </ToastProvider>
+      <AuthContext.Provider value={{ user: { id: 1 } } as AuthContextValue}>
+        <ToastProvider>
+          <MemoryRouter>
+            <NewOrderPage />
+          </MemoryRouter>
+        </ToastProvider>
+      </AuthContext.Provider>
     </QueryClientProvider>,
   );
   await user.click((await screen.findAllByRole('button', { name: 'Add' }))[0]);
@@ -67,6 +70,7 @@ async function openWithDock() {
 
 describe('cart quantity', () => {
   beforeEach(() => {
+    sessionStorage.clear();
     vi.mocked(categoriesApi.list).mockResolvedValue(pageOf([]));
     vi.mocked(customersApi.list).mockResolvedValue(pageOf([]));
     vi.mocked(productsApi.list).mockResolvedValue(pageOf([product(5, 'Dock', 20), product(6, 'Cable', 8)]));

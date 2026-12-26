@@ -5,6 +5,7 @@ import { onSessionEnd } from './api/axiosClient';
 import { AuthProvider } from './context/AuthContext';
 import { ToastProvider } from './context/ToastContext';
 import { AppRoutes } from './routes/AppRoutes';
+import { forgetOpenOrder } from './utils/openOrder';
 import { theme } from './utils/theme';
 
 const queryClient = new QueryClient({
@@ -17,7 +18,10 @@ const queryClient = new QueryClient({
 });
 
 // Removes the data of the last user, and stops its waiting repeats, before someone else signs in.
-onSessionEnd(() => queryClient.clear());
+onSessionEnd(() => {
+  queryClient.clear();
+  forgetOpenOrder();
+});
 
 export function App() {
   return (
