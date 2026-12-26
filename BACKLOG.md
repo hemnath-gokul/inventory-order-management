@@ -125,7 +125,7 @@ Fixed on 2026-12-25. The rules, the tests and the browser results are in the
 - [x] A double click sends one request.
 - [x] The new limit is shown for every product in the cart, not only for those on the shown page.
 
-### BUG-007: A repeated order can be told "not enough stock" although it was saved — In progress
+### BUG-007: A repeated order can be told "not enough stock" although it was saved — Done
 
 Found on 2026-12-25 while checking BUG-006. Older than it. Two requests with the same `Idempotency-Key` arrive at the same
 moment. The second one looks for a saved order before the first one is finished, waits for the stock, and is then refused with
@@ -134,18 +134,18 @@ moment. The second one looks for a saved order before the first one is finished,
 Stock is taken once, and one more repeat returns the saved order. The risk is a person who believes the message, changes the
 cart and orders again.
 
-Corrected, tested and merged on 2026-12-26 (`a5a250d`), not live. After a refusal the server looks for the saved order once more. The
+Corrected on 2026-12-26 (`a5a250d`), live since the same day. After a refusal the server looks for the saved order once more. The
 rules, the tests and the measurements are in the [specification](specs/bug-007-order-replay/spec.md).
 
 - [x] A repeat with the same key and the same body returns the saved order, also when it arrives while the first one is running.
 - [x] The same key with another body gets 422, also when the stock is too small.
 - [x] A real refusal stays the same, and the key can be used again.
 - [x] Merged.
-- [ ] Released on Railway. Needs approval.
+- [x] Released on Railway.
 
 **Known limit, accepted:** when a customer is switched off in the same moment, a repeat can still be refused although the order was
 saved. The check of the customer comes before the lock and does not wait for the first request. Stock stays correct, and the next
-repeat returns the order. Closing it needs a separate table for the keys, so a change of the database. Not planned.
+repeat returns the order. BUG-010 keeps the key after such a refusal, so the web app recovers from it. Closing it needs a separate table for the keys, so a change of the database. Not planned.
 
 **Question B1** (a warning in the web app) was answered with yes on 2026-12-26, see BUG-010.
 
@@ -181,7 +181,15 @@ Built and tested on 2026-12-26, not merged and not live. Only the web app change
 - [x] The same cart is sent again with its original key, also after a reload.
 - [x] A changed cart is sent only after a confirmation.
 - [x] Nothing is kept after a sign-out, and nothing is shown to another user.
+- [x] When the repeat finds out that the session has expired, the message says that the order may have been saved.
 - [ ] Merged. Needs approval, and publishes the web app at once.
+
+### OPS-001: Railway shows every line of the log as "info" — Not started
+
+Found on 2026-12-27. The server writes the level inside a group (`log.level`), and Railway does not read it there. So a search for warnings
+or errors by level finds nothing, also when there are some. Until this is changed, search for the text or read the whole log.
+
+AC: a warning and an error of the server are found with the level filter of Railway.
 
 ### DEPS-002: Update the Java libraries with known findings — Done
 

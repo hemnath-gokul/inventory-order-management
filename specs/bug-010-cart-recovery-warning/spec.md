@@ -23,7 +23,7 @@ Priya presses **Place Order**. The server saves the order, but the answer gets l
 | **CR-05** Recovery | After a reload, or after looking at Orders, the page shows the last order again with the warning and the original key. This also holds when the page was left before any answer came |
 | **CR-06** Way out | One button says that the order was saved, and empties the cart |
 | **CR-07** No false alarm | A clear refusal (4xx), or a request that was never sent, gives no warning. A refused repeat of an unanswered order keeps it, because the first request can still arrive |
-| **CR-08** One user only | What is kept belongs to one user. It is removed at sign-out, at a forced sign-in and when another user signs in, and never shown to anyone else. A late answer of an earlier session writes nothing |
+| **CR-08** One user only | What is kept belongs to one user. It is removed at sign-out, at a forced sign-in and when another user signs in, and never shown to anyone else. A late answer of an earlier session writes nothing. When a repeat finds out that the session has expired, the message says that the order may have been saved |
 | **CR-09** Nothing else | No change of the server, the database or the API. Nothing is sent by itself |
 
 ## Design
@@ -41,22 +41,24 @@ The sent order is kept in `sessionStorage` of the tab, like the session itself, 
 
 - After a sign-out nothing is kept, also not for the same person. The message at sign-out already says to check first. Keeping a cart across a forced sign-in stays a [separate task](../../BACKLOG.md#keep-the-cart-after-a-forced-login--not-started).
 - Only the last order is remembered. Who confirms a second order gets no more warnings about the first.
+- When a session ends while an ordinary page loads, the sign-in page does not mention the open order. Feature 001 gives a reason for every forced sign-in.
+- A customer who is switched off after the lost answer is no longer in the list, so after a reload the field is empty. The repeat still sends the original order.
 - Another tab knows nothing about it. Closing the tab removes it.
 
 ## Tests
 
-Written first, in `UnansweredOrder.test.tsx`, and in `SessionChange.test.tsx` with the whole application. 18 new tests. 14 failed on the old page. The other 4 say when there must be no warning, and passed before too.
+Written first, in `UnansweredOrder.test.tsx`, and in `SessionChange.test.tsx` with the whole application. 19 new tests. 15 failed before the change. The other 4 say when there must be no warning, and passed before too.
 
 One older test in `CartStockRefresh.test.tsx` changes the cart after a lost answer. It now also confirms the second order.
 
-| Check on 2026-12-26 | Result |
+| Check | Result |
 |---|---|
-| Tests of the web app | 294 passed, 276 before |
+| Tests of the web app | 295 passed, 276 before |
 | Lint, types, production build | Pass |
 
 ### Real browser
 
-Chromium with the real server of `a5a250d`, on an isolated copy. The server saved the order, then the answer was cut off. 16 of 16 checks passed.
+Chromium, Firefox and WebKit with the server of `a5a250d`, which is the released version, on an isolated copy. The server saved the order, then the answer was cut off.
 
 | Case | Result |
 |---|---|
@@ -69,8 +71,16 @@ Chromium with the real server of `a5a250d`, on an isolated copy. The server save
 | Second order confirmed with a double click | One more order with its own key |
 | Sign out, another user signs in | Empty cart, no warning, nothing kept in the tab |
 | Phone width, 375 px | No sideways scrolling |
+| Only the keyboard | Tab reaches both buttons and stays in the question, Escape cancels, and the focus returns to Place Order |
+| What is kept in the tab | Key, id of the user, request and form. No token, name or e-mail address of a person. Another tab sees nothing |
+| Customer switched off after the order was saved | The repeat returns the saved order |
+| Customer switched off, the order never arrived | Refused, nothing saved. Warning and key stay |
+| Session expired | Sign-in page with the message, nothing kept, nothing sent by itself |
+| Ordinary order | No warning, one order, nothing left in the tab |
 
-**Not checked:** Firefox and WebKit. The browsers on this computer do not fit the installed test library.
+**Result:** the same 34 checks in each browser. Chromium and Firefox passed all. WebKit passed 32. In the other two, which look for messages in the console, it reports "access control checks" for a request that was cut off because the page was left. A separate test shows that this happens only when a page is left while it still loads. In a first run Firefox reported a font download that was cut off in the same way.
+
+**Not checked:** a screen reader by hand, and a real phone.
 
 ## Rollback
 

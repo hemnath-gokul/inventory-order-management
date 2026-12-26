@@ -10,4 +10,4 @@
 - [x] T006 ADR-002, backlog, progress, roadmap
 - [x] T007 Draft pull request
 - [x] T008 Review and merge: `a5a250d`, 2026-12-26
-- [ ] T009 Release on Railway with a fresh backup. **Needs approval**
+- [x] T009 Release on Railway with a fresh backup: 2026-12-26, see the [live results](spec.md#live-results)
