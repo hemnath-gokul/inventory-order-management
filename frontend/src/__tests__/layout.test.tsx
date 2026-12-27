@@ -66,7 +66,7 @@ describe('navigation', () => {
 
   it('names what is open below an entry', () => {
     expect(currentView('/inventory')).toBe('Stock levels');
-    expect(currentView('/orders/17')).toBe('Details');
+    expect(currentView('/purchase-orders/3')).toBe('Details');
     expect(currentView('/orders')).toBeUndefined();
   });
 });
@@ -84,7 +84,7 @@ describe('AppLayout', () => {
   it.each([
     ['ROLE_ADMIN', true, true, false],
     ['ROLE_EMPLOYEE', true, false, false],
-    ['ROLE_DEMO', false, true, true],
+    ['ROLE_DEMO', true, true, true],
   ] as const)('shows %s only its own entries', (role, order, users, demo) => {
     renderAt('/', role);
     const menu = within(screen.getByRole('navigation', { name: 'Main' }));

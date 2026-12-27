@@ -12,7 +12,6 @@ const DashboardPage = lazy(() => import('../pages/DashboardPage').then((m) => ({
 const InventoryPage = lazy(() => import('../pages/InventoryPage').then((m) => ({ default: m.InventoryPage })));
 const MovementsPage = lazy(() => import('../pages/MovementsPage').then((m) => ({ default: m.MovementsPage })));
 const NewOrderPage = lazy(() => import('../pages/NewOrderPage').then((m) => ({ default: m.NewOrderPage })));
-const OrderDetailPage = lazy(() => import('../pages/OrderDetailPage').then((m) => ({ default: m.OrderDetailPage })));
 const OrdersPage = lazy(() => import('../pages/OrdersPage').then((m) => ({ default: m.OrdersPage })));
 const NewPurchaseOrderPage = lazy(() => import('../pages/NewPurchaseOrderPage').then((m) => ({ default: m.NewPurchaseOrderPage })));
 const ProductsPage = lazy(() => import('../pages/ProductsPage').then((m) => ({ default: m.ProductsPage })));
@@ -30,8 +29,10 @@ export function AppRoutes() {
       <Route element={<ProtectedRoute />}>
         <Route element={<AppLayout />}>
           <Route path="/" element={<DashboardPage />} />
-          <Route path="/orders" element={<OrdersPage />} />
-          <Route path="/orders/:id" element={<OrderDetailPage />} />
+          <Route path="/orders" element={<OrdersPage />}>
+            <Route path=":id" element={null} />
+          </Route>
+          <Route path="/orders/new" element={<NewOrderPage />} />
           <Route path="/inventory" element={<InventoryPage />} />
           <Route path="/inventory/movements" element={<MovementsPage />} />
           <Route path="/products" element={<ProductsPage />} />
@@ -42,9 +43,6 @@ export function AppRoutes() {
           <Route path="/suppliers" element={<SuppliersPage />} />
           <Route path="/customers" element={<CustomersPage />} />
           <Route path="/reports" element={<ReportsPage />} />
-          <Route element={<RoleRoute allowedRoles={['ROLE_ADMIN', 'ROLE_EMPLOYEE']} />}>
-            <Route path="/orders/new" element={<NewOrderPage />} />
-          </Route>
           <Route element={<RoleRoute allowedRoles={['ROLE_ADMIN', 'ROLE_DEMO']} />}>
             <Route path="/users" element={<UsersPage />} />
           </Route>

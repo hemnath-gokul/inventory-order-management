@@ -22,7 +22,7 @@ export interface NavEntry {
 
 export const NAVIGATION: NavEntry[] = [
   { group: '', label: 'Dashboard', to: '/', icon: DashboardOutlinedIcon },
-  { group: 'Sales', label: 'New order', to: '/orders/new', icon: ShoppingCartOutlinedIcon, roles: ['ROLE_ADMIN', 'ROLE_EMPLOYEE'] },
+  { group: 'Sales', label: 'New order', to: '/orders/new', icon: ShoppingCartOutlinedIcon },
   { group: 'Sales', label: 'Orders', to: '/orders', icon: ReceiptLongOutlinedIcon },
   { group: 'Sales', label: 'Customers', to: '/customers', icon: PersonOutlineIcon },
   { group: 'Inventory', label: 'Products and stock', to: '/products', icon: Inventory2OutlinedIcon },
@@ -55,6 +55,6 @@ export function currentView(pathname: string): string | undefined {
   const tab = STOCK_TABS.find((one) => one.to === pathname);
   if (tab) return tab.label;
   if (pathname === '/purchase-orders/new') return 'New purchase order';
-  if (/^\/(purchase-)?orders\/\d+$/.test(pathname)) return 'Details';
+  if (/^\/purchase-orders\/\d+$/.test(pathname)) return 'Details';
   return undefined;
 }

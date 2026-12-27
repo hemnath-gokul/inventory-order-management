@@ -142,7 +142,7 @@ describe('a browser with a cookie session', () => {
   async function openSignedIn(person: Person = 'anna') {
     await openPage();
     await signIn(person);
-    await screen.findByRole('button', { name: 'Add' });
+    await screen.findByRole('button', { name: /^Add / });
   }
 
   it('keeps no token in the storage, and a reload brings the person back', async () => {
@@ -153,7 +153,7 @@ describe('a browser with a cookie session', () => {
     expect(sessionStorage).toHaveLength(0);
 
     await openPage();
-    expect(await screen.findByRole('button', { name: 'Add' })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: /^Add / })).toBeInTheDocument();
     expect(calls('/api/auth/refresh')).toHaveLength(1);
     expect(calls('/api/auth/login')).toHaveLength(0);
   });
@@ -189,13 +189,13 @@ describe('a browser with a cookie session', () => {
 
   it('keeps the cart through a renewal and places one order', async () => {
     await openSignedIn();
-    await userEvent.click(screen.getByRole('button', { name: 'Add' }));
+    await userEvent.click(screen.getByRole('button', { name: /^Add / }));
     server.valid.clear();
     pass(QUARTER);
 
-    await userEvent.click(await screen.findByRole('button', { name: 'Place Order' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Place order' }));
 
-    await screen.findByText(/order ord-9 created/i);
+    await screen.findByText(/^ord-9, /i);
     expect(orders()).toHaveLength(1);
   });
 
@@ -226,7 +226,7 @@ describe('a browser with a cookie session', () => {
     expect(calls('/api/auth/refresh').map((c) => c.timeout)).toEqual([5_000, 0]);
     expect(orders()).toHaveLength(0);
     // No answer is no sign-out.
-    expect(screen.getByRole('button', { name: 'Add' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Add / })).toBeInTheDocument();
 
     send.mockImplementation(serve);
     await client.axiosClient.get('/api/products');
@@ -268,7 +268,7 @@ describe('a browser with a cookie session', () => {
     await waitFor(() => expect(localStorage).toHaveLength(0));
 
     await signIn('anna');
-    await screen.findByRole('button', { name: 'Add' });
+    await screen.findByRole('button', { name: /^Add / });
     sessionStorage.setItem('stockledger_open_order', '{}');
     otherTab(null);
     expect(await screen.findByLabelText(/email/i)).toBeInTheDocument();

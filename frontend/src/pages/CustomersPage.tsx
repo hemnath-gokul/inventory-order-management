@@ -6,7 +6,7 @@ import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
 import { useSearchParams } from 'react-router-dom';
 import { customersApi } from '../api/customersApi';
-import type { CustomerRequest, CustomerResponse } from '../api/types';
+import type { CustomerResponse } from '../api/types';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { CustomerFormDialog } from '../components/CustomerFormDialog';
 import { DataTable, type DataTableColumn } from '../components/DataTable';
@@ -44,20 +44,6 @@ export function CustomersPage() {
         search: debouncedSearch || undefined,
         active: activeFilter === 'all' ? undefined : activeFilter === 'true',
       }),
-  });
-
-  const saveMutation = useMutation({
-    mutationFn: (payload: CustomerRequest) =>
-      editingCustomer
-        ? customersApi.update(editingCustomer.id, payload)
-        : customersApi.create(payload),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['customers'] });
-      showSuccess(editingCustomer ? 'Customer updated' : 'Customer created');
-      setDialogOpen(false);
-      setEditingCustomer(null);
-    },
-    onError: (err) => showError(extractErrorMessage(err)),
   });
 
   const deleteMutation = useMutation({
@@ -239,16 +225,15 @@ export function CustomersPage() {
         emptyDescription="Add a customer or adjust your search filter."
       />
 
-      <CustomerFormDialog
-        open={dialogOpen}
-        customer={editingCustomer}
-        loading={saveMutation.isPending}
-        onClose={() => {
-          setDialogOpen(false);
-          setEditingCustomer(null);
-        }}
-        onSubmit={(payload) => saveMutation.mutate(payload)}
-      />
+      {dialogOpen ? (
+        <CustomerFormDialog
+          customer={editingCustomer ?? undefined}
+          onClose={() => {
+            setDialogOpen(false);
+            setEditingCustomer(null);
+          }}
+        />
+      ) : null}
 
       <ConfirmDialog
         open={Boolean(deletingCustomer)}

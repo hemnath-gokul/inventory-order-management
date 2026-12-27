@@ -17,4 +17,24 @@
     border: none !important;
     box-shadow: none !important;
   }
+
+  /* An invoice is printed alone, without the page behind it. */
+  body:has(> .paper) {
+    overflow: visible !important;
+  }
+
+  body:has(> .paper) > :not(.paper) {
+    display: none !important;
+  }
+
+  .paper tr {
+    break-inside: avoid;
+  }
+}
+
+/* Outside of printing, nobody should see it even for a moment. */
+@media screen {
+  .paper {
+    display: none !important;
+  }
 }

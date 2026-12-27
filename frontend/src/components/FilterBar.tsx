@@ -53,7 +53,7 @@ export function SearchField({ label, value, onChange }: SearchFieldProps) {
           ),
         },
       }}
-      sx={{ flex: '1 1 200px', maxWidth: { md: 330 } }}
+      sx={{ flex: { xs: '1 1 200px', md: '1 1 150px' }, maxWidth: { md: 330 } }}
     />
   );
 }
@@ -85,11 +85,11 @@ export function FilterBar({ search, active = 0, onClear, children }: FilterBarPr
       {!isPhone || open ? (
         <Box
           sx={{
-            display: { xs: 'grid', md: 'flex' },
-            flexWrap: 'wrap',
+            // On a wide window the filters stand in the same row as the search.
+            display: { xs: 'grid', md: 'contents' },
             gap: 1,
-            width: { xs: '100%', md: 'auto' },
-            '& > .MuiTextField-root, & > .MuiAutocomplete-root': { width: { xs: '100%', md: 178 }, minWidth: 0 },
+            width: '100%',
+            '& > .MuiTextField-root, & > .MuiAutocomplete-root': { width: { xs: '100%', md: 160 }, minWidth: 0 },
             // The first entry says what the field is for ("All categories"), so the label is only for screen readers.
             '& .MuiInputLabel-root': HIDDEN,
           }}
@@ -117,7 +117,7 @@ export function DateRange({ from, to, onChange }: DateRangeProps) {
       value={value}
       onChange={(event) => onChange(name, event.target.value)}
       slotProps={{ htmlInput: { 'aria-label': label, ...(name === 'from' ? { max: to || undefined } : { min: from || undefined }) } }}
-      sx={{ flex: { xs: 1, md: '0 0 148px' }, minWidth: 0 }}
+      sx={{ flex: { xs: 1, md: '0 0 142px' }, minWidth: 0 }}
     />
   );
   return (

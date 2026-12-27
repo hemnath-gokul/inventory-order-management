@@ -52,8 +52,8 @@ async function signIn(user: ReturnType<typeof userEvent.setup>, name: string) {
 }
 
 async function fillCart(user: ReturnType<typeof userEvent.setup>) {
-  await user.click(await screen.findByRole('button', { name: 'Add' }));
-  return screen.findByRole('button', { name: 'Place Order' });
+  await user.click(await screen.findByRole('button', { name: /^Add / }));
+  return screen.findByRole('button', { name: 'Place order' });
 }
 
 beforeAll(loadAllPages, 60_000);
@@ -83,7 +83,7 @@ describe('changing the user while the server is waking', () => {
     wakeServer();
     await waitFor(() => expect(orders()).toHaveLength(1));
     expect(orders()[0].headers['Idempotency-Key']).toBeTruthy();
-    await screen.findByText(/order ord-9 created/i);
+    await screen.findByText(/^ord-9, /i);
     expect(orders()).toHaveLength(1);
   });
 
@@ -108,7 +108,7 @@ describe('changing the user while the server is waking', () => {
     wakeServer();
 
     expect(await screen.findByRole('button', { name: 'Your account: Ben Employee' })).toBeInTheDocument();
-    expect(await screen.findByRole('button', { name: 'Place Order' })).toBeDisabled();
+    expect(await screen.findByText('The basket is empty')).toBeInTheDocument();
     expect(screen.queryByText('USB-C Dock')).not.toBeInTheDocument();
     await waitFor(() => expect(send.mock.calls.length).toBeGreaterThan(before + 2));
     expect(orders()).toHaveLength(0);
@@ -143,7 +143,7 @@ describe('changing the user while the server is waking', () => {
     await user.click(screen.getByRole('menuitem', { name: 'Sign out' }));
     expect(JSON.stringify({ ...sessionStorage, ...localStorage })).not.toContain('USB-C Dock');
     await signIn(user, 'ben');
-    expect(await screen.findByText('Cart is empty')).toBeInTheDocument();
+    expect(await screen.findByText('The basket is empty')).toBeInTheDocument();
     if (late) {
       loseAnswer();
       expect(await screen.findByText(/may or may not have been saved/)).toBeInTheDocument();

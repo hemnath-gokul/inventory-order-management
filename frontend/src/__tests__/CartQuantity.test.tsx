@@ -47,7 +47,7 @@ const product = (id: number, name: string, quantity: number): ProductResponse =>
 
 const refused = (message: string) => ({ isAxiosError: true, response: { status: 409, data: { message } } });
 const field = (name = 'Dock') => screen.getByRole<HTMLInputElement>('spinbutton', { name: `Quantity for ${name}` });
-const placeOrder = () => screen.getByRole('button', { name: 'Place Order' });
+const placeOrder = () => screen.getByRole('button', { name: 'Place order' });
 const sentItems = (call = 0) => vi.mocked(ordersApi.create).mock.calls[call][0].items;
 
 async function openWithDock() {
@@ -55,7 +55,7 @@ async function openWithDock() {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
     <QueryClientProvider client={queryClient}>
-      <AuthContext.Provider value={{ user: { id: 1 } } as AuthContextValue}>
+      <AuthContext.Provider value={{ user: { id: 1 }, hasRole: () => false } as unknown as AuthContextValue}>
         <ToastProvider>
           <MemoryRouter>
             <NewOrderPage />
@@ -64,7 +64,7 @@ async function openWithDock() {
       </AuthContext.Provider>
     </QueryClientProvider>,
   );
-  await user.click((await screen.findAllByRole('button', { name: 'Add' }))[0]);
+  await user.click(await screen.findByRole('button', { name: /^Add Dock/ }));
   return { user, queryClient };
 }
 
@@ -157,7 +157,7 @@ describe('cart quantity', () => {
 
   it('shows no total while a quantity is missing, and the right one afterwards', async () => {
     const { user } = await openWithDock();
-    const total = () => screen.getByText('Estimated Total').parentElement;
+    const total = () => screen.getByText('Total').parentElement;
     expect(total()).toHaveTextContent('₹55.00');
     await user.clear(field());
     expect(total()).toHaveTextContent('—');
@@ -167,7 +167,7 @@ describe('cart quantity', () => {
 
   it('keeps the discount without a false warning while a quantity is missing', async () => {
     const { user } = await openWithDock();
-    const discount = screen.getByLabelText('Discount (₹)');
+    const discount = screen.getByLabelText('Discount, ₹');
     fireEvent.input(discount, { target: { value: '40' } });
     await user.clear(field());
     expect(discount).toBeValid();
@@ -179,22 +179,24 @@ describe('cart quantity', () => {
 
   it('steps with the buttons, also from an empty or a wrong quantity', async () => {
     const { user } = await openWithDock();
-    const more = screen.getByRole('button', { name: 'Increase quantity for Dock' });
-    const less = screen.getByRole('button', { name: 'Decrease quantity for Dock' });
-    expect(less).toBeDisabled();
+    const more = screen.getByRole('button', { name: 'One more Dock' });
+    const less = () => screen.queryByRole('button', { name: 'One less Dock' });
+    // At one, the same place offers to remove the product.
+    expect(less()).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Remove Dock' })).toBeEnabled();
     await user.click(more);
     expect(field()).toHaveValue(2);
-    await user.click(less);
+    await user.click(less()!);
     expect(field()).toHaveValue(1);
 
     await user.clear(field());
-    expect(less).toBeDisabled();
+    expect(less()).not.toBeInTheDocument();
     await user.click(more);
     expect(field()).toHaveValue(1);
 
     fireEvent.input(field(), { target: { value: '50' } });
     expect(more).toBeDisabled();
-    await user.click(less);
+    await user.click(less()!);
     expect(field()).toHaveValue(20);
     expect(more).toBeDisabled();
 
@@ -211,14 +213,14 @@ describe('cart quantity', () => {
     expect(field()).toHaveValue(4);
 
     await user.tab();
-    expect(screen.getByRole('button', { name: 'Increase quantity for Dock' })).toHaveFocus();
+    expect(screen.getByRole('button', { name: 'One more Dock' })).toHaveFocus();
     await user.keyboard('{Enter}');
     expect(field()).toHaveValue(5);
   });
 
   it('keeps every other product as it is, and one wrong quantity blocks the whole order', async () => {
     const { user } = await openWithDock();
-    await user.click(screen.getByRole('button', { name: 'Add' }));
+    await user.click(screen.getByRole('button', { name: /^Add Cable/ }));
     fireEvent.input(field('Cable'), { target: { value: '6' } });
     await user.clear(field('Dock'));
     expect(field('Cable')).toHaveValue(6);
@@ -236,7 +238,7 @@ describe('cart quantity', () => {
 
   it('can be removed while it is empty, and then the rest can be ordered', async () => {
     const { user } = await openWithDock();
-    await user.click(screen.getByRole('button', { name: 'Add' }));
+    await user.click(screen.getByRole('button', { name: /^Add Cable/ }));
     await user.clear(field('Dock'));
     await user.click(screen.getByRole('button', { name: 'Remove Dock' }));
     await user.click(placeOrder());
@@ -264,7 +266,7 @@ describe('cart quantity', () => {
     await user.click(placeOrder());
     await waitFor(() => expect(placeOrder()).toBeEnabled());
     await act(() => queryClient.refetchQueries({ queryKey: ['pos-products'] }));
-    expect(await screen.findByText('5 in stock')).toBeInTheDocument();
+    expect(await screen.findByText('0 left')).toBeInTheDocument();
 
     expect(field()).toBeValid();
     await user.click(placeOrder());
@@ -301,8 +303,8 @@ describe('cart quantity', () => {
     const button = placeOrder();
     fireEvent.click(button);
     fireEvent.click(button);
-    await screen.findByRole('button', { name: 'Submitting Order…' });
+    await screen.findByRole('button', { name: 'Placing the order' });
     expect(ordersApi.create).toHaveBeenCalledTimes(1);
-    expect(screen.getByRole('button', { name: 'Submitting Order…' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Placing the order' })).toBeDisabled();
   });
 });

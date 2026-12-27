@@ -94,8 +94,8 @@ const forms = {
     valid: { 'Supplier Name': 'Initech' }, save: () => suppliersApi.create,
   },
   customer: {
-    element: <CustomersPage />, open: ['Create Customer'], submit: 'Create Customer',
-    valid: { 'Customer name': 'Asha' }, save: () => customersApi.create,
+    element: <CustomersPage />, open: ['Create Customer'], submit: 'Add customer',
+    valid: { Name: 'Asha' }, save: () => customersApi.create,
   },
   user: {
     element: <UsersPage />, open: ['Create User'], submit: 'Create User',
@@ -172,9 +172,9 @@ describe('form validation', () => {
     ['supplier', 'Supplier Name', 'Supplier name is required', ''],
     ['supplier', 'Email', 'Enter a valid email', 'sales@'],
     ['supplier', 'Phone', 'Max 30 characters', '1'.repeat(31)],
-    ['customer', 'Customer name', 'Customer name is required', ' '],
-    ['customer', 'Email', 'Enter a valid email address', 'asha.example.com'],
-    ['customer', 'Address', 'Max 255 characters', 'x'.repeat(256)],
+    ['customer', 'Name', 'Enter a name', ' '],
+    ['customer', 'Email (optional)', 'This is not a complete email address', 'asha.example.com'],
+    ['customer', 'Address (optional)', 'Max 255 characters', 'x'.repeat(256)],
     ['user', 'Full Name', 'Full name is required', ''],
     ['user', 'Email', 'Email is required', ''],
     ['user', 'Email', 'Enter a valid email', 'ravi@example'],
@@ -236,7 +236,7 @@ describe('form validation', () => {
       { sku: 'RICE-10', name: 'Rice 10kg', categoryId: 7, supplierId: null, unitPrice: 499.5, costPrice: null, reorderLevel: 2 }],
     ['category', { Name: ' Snacks ', [DESCRIPTION]: '' }, { name: 'Snacks' }],
     ['supplier', { Email: ' sales@initech.example ' }, { name: 'Initech', email: 'sales@initech.example' }],
-    ['customer', { Email: '', Phone: ' 98765 43210 ' }, { name: 'Asha', phone: '98765 43210' }],
+    ['customer', { 'Email (optional)': '', 'Phone (optional)': ' 98765 43210 ' }, { name: 'Asha', phone: '98765 43210' }],
     ['user', {}, { fullName: 'Ravi', email: 'ravi@example.com', password: 'Password1', role: 'EMPLOYEE' }],
   ])('%s: sends %j as numbers and trimmed text', async (name, fields, payload) => {
     await submit(name, fields);

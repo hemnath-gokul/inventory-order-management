@@ -14,3 +14,6 @@ export function useRefresh() {
 
 /** All answers that contain a stock number. */
 export const STOCK_KEYS = ['inventory', 'inventory-movements', 'products', 'pos-products', 'notifications', 'dashboard', 'reports', 'reorder-suggestions'];
+
+/** All answers that a new, completed or cancelled order changes. */
+export const ORDER_KEYS = ['order', 'orders', ...STOCK_KEYS];

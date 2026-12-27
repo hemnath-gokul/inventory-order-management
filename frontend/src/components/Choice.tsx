@@ -1,9 +1,11 @@
 import { ToggleButton, ToggleButtonGroup, type SxProps, type Theme } from '@mui/material';
+import { formatInteger } from '../utils/formatters';
 
 interface ChoiceProps<T extends string> {
   label: string;
   value: T;
-  options: readonly (readonly [T, string])[];
+  /** The value, its name, and how many there are. */
+  options: readonly (readonly [T, string, number?])[];
   onChange: (value: T) => void;
   sx?: SxProps<Theme>;
 }
@@ -21,9 +23,9 @@ export function Choice<T extends string>({ label, value, options, onChange, sx }
       }}
       sx={sx}
     >
-      {options.map(([id, name]) => (
-        <ToggleButton key={id} value={id}>
-          {name}
+      {options.map(([id, name, count]) => (
+        <ToggleButton key={id} value={id} sx={{ whiteSpace: 'pre', fontVariantNumeric: 'tabular-nums' }}>
+          {count === undefined ? name : `${name}  ${formatInteger(count)}`}
         </ToggleButton>
       ))}
     </ToggleButtonGroup>

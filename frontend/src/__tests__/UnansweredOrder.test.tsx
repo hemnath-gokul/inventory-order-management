@@ -28,7 +28,7 @@ const ARUN = 2;
 function open(userId = PRIYA) {
   return render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-      <AuthContext.Provider value={{ user: { id: userId } } as AuthContextValue}>
+      <AuthContext.Provider value={{ user: { id: userId }, hasRole: () => false } as unknown as AuthContextValue}>
         <ToastProvider>
           <MemoryRouter>
             <NewOrderPage />
@@ -39,22 +39,23 @@ function open(userId = PRIYA) {
   );
 }
 
-const placeOrder = () => screen.getByText('Place Order').closest('button')!;
+const placeOrder = () => screen.getByText('Place order').closest('button')!;
 const quantity = (name: string) => screen.getByLabelText<HTMLInputElement>(`Quantity for ${name}`);
 const type = (name: string, value: string) => fireEvent.input(quantity(name), { target: { value } });
+const note = () => screen.getByLabelText('Note for this order');
 const warning = () => screen.queryByText('Your last order may have been saved');
 const sent = () => vi.mocked(ordersApi.create).mock.calls.map(([payload, key]) => ({ payload, key }));
 const kept = () => JSON.stringify({ ...sessionStorage, ...localStorage });
 
 async function add(name: string) {
-  const card = (await screen.findByText(name, { selector: 'h6' })).closest<HTMLElement>('.MuiPaper-root')!;
-  fireEvent.click(within(card).getByText(/^Add/));
+  const tiles = await screen.findByRole('list', { name: 'Products to choose from' });
+  fireEvent.click(within(tiles).getByText(name).closest('button')!);
 }
 
 async function send(times: number) {
   fireEvent.click(placeOrder());
   await waitFor(() => expect(ordersApi.create).toHaveBeenCalledTimes(times));
-  await waitFor(() => expect(placeOrder()).toBeInTheDocument());
+  await waitFor(() => expect(screen.queryByText('Placing the order')).not.toBeInTheDocument());
 }
 
 /** 3 × Rice with a discount and a note was sent, and no answer came. */
@@ -62,8 +63,9 @@ async function loseAnAnswer() {
   open();
   await add('Rice');
   type('Rice', '3');
-  fireEvent.input(screen.getByLabelText('Discount (₹)'), { target: { value: '10' } });
-  fireEvent.change(screen.getByLabelText('Order notes (optional)'), { target: { value: 'Back door' } });
+  fireEvent.input(screen.getByLabelText('Discount, ₹'), { target: { value: '10' } });
+  fireEvent.click(screen.getByText('Add a note'));
+  fireEvent.change(note(), { target: { value: 'Back door' } });
   await send(1);
   expect(await screen.findByText('Your last order may have been saved')).toBeInTheDocument();
 }
@@ -83,10 +85,10 @@ describe('an order without an answer', () => {
   it('is sent again unchanged with its original key, and then forgotten', async () => {
     await loseAnAnswer();
     expect(screen.getByText(/saved only once/)).toBeInTheDocument();
-    expect(screen.getByText('Check Orders').closest('a')).toHaveAttribute('href', '/orders');
+    expect(screen.getByText('Check orders').closest('a')).toHaveAttribute('href', '/orders');
 
     await send(2);
-    expect(await screen.findByText('Order ORD-41 created')).toBeInTheDocument();
+    expect(await screen.findByText('Order placed')).toBeInTheDocument();
     expect(sent()[1]).toEqual(sent()[0]);
     expect(warning()).not.toBeInTheDocument();
     expect(kept()).not.toContain('Rice');
@@ -107,7 +109,7 @@ describe('an order without an answer', () => {
     const confirm = await screen.findByText('Place second order');
     fireEvent.click(confirm);
     fireEvent.click(confirm);
-    expect(await screen.findByText('Order ORD-41 created')).toBeInTheDocument();
+    expect(await screen.findByText('Order placed')).toBeInTheDocument();
     expect(ordersApi.create).toHaveBeenCalledTimes(2);
     expect(sent()[1].key).not.toBe(sent()[0].key);
     expect(sent()[1].payload.items).toEqual([{ productId: 5, quantity: 2 }]);
@@ -115,10 +117,11 @@ describe('an order without an answer', () => {
 
   it('comes back completely with one button', async () => {
     await loseAnAnswer();
-    fireEvent.click(screen.getByLabelText('Remove Rice'));
     await add('Sugar');
-    fireEvent.input(screen.getByLabelText('Discount (₹)'), { target: { value: '0' } });
-    fireEvent.change(screen.getByLabelText('Order notes (optional)'), { target: { value: '' } });
+    type('Rice', '1');
+    fireEvent.click(screen.getByLabelText('Remove Rice'));
+    fireEvent.input(screen.getByLabelText('Discount, ₹'), { target: { value: '0' } });
+    fireEvent.change(note(), { target: { value: '' } });
 
     fireEvent.click(screen.getByText('Back to the last order'));
     expect(quantity('Rice')).toHaveValue(3);
@@ -160,15 +163,16 @@ describe('an order without an answer', () => {
 
   it('leaves nothing after the user says that it was saved', async () => {
     await loseAnAnswer();
-    fireEvent.click(screen.getByText('It was saved, empty the cart'));
+    fireEvent.click(screen.getByText('It was saved, empty the basket'));
 
-    expect(screen.getByText('Cart is empty')).toBeInTheDocument();
+    expect(screen.getByText('The basket is empty')).toBeInTheDocument();
     expect(warning()).not.toBeInTheDocument();
-    expect(screen.getByLabelText('Order notes (optional)')).toHaveValue('');
     expect(kept()).not.toContain('Rice');
     await add('Rice');
+    expect(screen.getByText('Add a note')).toBeInTheDocument();
     await send(2);
     expect(sent()[1].key).not.toBe(sent()[0].key);
+    expect(sent()[1].payload.notes).toBeUndefined();
   });
 
   it.each([
@@ -187,7 +191,7 @@ describe('an order without an answer', () => {
     expect(kept()).not.toContain('Rice');
     type('Rice', '2');
     await send(2);
-    expect(await screen.findByText('Order ORD-41 created')).toBeInTheDocument();
+    expect(await screen.findByText('Order placed')).toBeInTheDocument();
   });
 
   it.each([500, 502])('is suspected after a server error %d', async (status) => {
@@ -223,7 +227,7 @@ describe('an order without an answer', () => {
     cleanup();
 
     open(ARUN);
-    expect(await screen.findByText('Cart is empty')).toBeInTheDocument();
+    expect(await screen.findByText('The basket is empty')).toBeInTheDocument();
     expect(warning()).not.toBeInTheDocument();
     expect(kept()).not.toContain('Rice');
   });
@@ -235,7 +239,7 @@ describe('an order without an answer', () => {
       cleanup();
       sessionStorage.setItem(name, damaged);
       open();
-      expect(await screen.findByText('Cart is empty')).toBeInTheDocument();
+      expect(await screen.findByText('The basket is empty')).toBeInTheDocument();
     }
   });
 

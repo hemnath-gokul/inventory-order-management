@@ -7,12 +7,12 @@ const REASON = 'The demo is read-only';
  * A button that changes data. In the demo it stays visible and says why it does nothing. That is only a help:
  * the server refuses every change of the demo, whatever the browser sends.
  */
-export function GuardedButton(props: ButtonProps) {
+export function GuardedButton({ reason = REASON, ...props }: ButtonProps & { reason?: string }) {
   const isDemo = useAuth().user?.role === 'ROLE_DEMO';
   if (!isDemo) return <Button {...props} />;
   const { variant, size, fullWidth, startIcon, sx, children } = props;
   return (
-    <Tooltip title={REASON} describeChild>
+    <Tooltip title={reason} describeChild>
       <Button
         variant={variant}
         size={size}
