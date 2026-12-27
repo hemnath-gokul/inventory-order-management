@@ -209,13 +209,17 @@ AC: a warning and an error of the server are found with the level filter of Rail
 
 Found on 2026-12-27. Two Vercel projects publish `main`. The server allows only the address of the first one (`CORS_ALLOWED_ORIGINS`), so the second one shows the sign-in page, but every request is refused. **Decision of the owner, 2026-12-28:** redirect the second address to the main website. The rule is in `frontend/vercel.json` of pull request 57. It is temporary (307), so it can be taken back, and only the main project needs the proxy secret. **Done when:** 57 is live, the second address and its `/orders` open the same page of the main website, and the main address does not redirect.
 
-### UI-002: The redesign needs the correction of the selection fields — Done in the draft pull request 72
+### UI-002: The redesign needs the correction of the selection fields — Done, live since 28 December 2026 (pull request 72)
 
 Pull requests 64 to 72 were built on the version of `SearchSelect` that puts the old name back over the typed text. The correction is in `main` since pull request 60 (commit `4424e25`). **Done when:** `main` is merged into the redesign, `useMemo` for the current value **and** the new properties are both there, the four tests "keeps what is typed while the list arrives" pass, and the search is tried in a browser with more than 100 customers. **Before step D.** Done on 2026-12-28: tried with 130 customers, suppliers and categories on seven lists and in the basket, in Chrome, Firefox and WebKit.
 
 ### UI-003: Some buttons have another name than their visible text — Not started
 
 Found with axe on 2026-12-28 (rule `label-content-name-mismatch`, WCAG 2.5.3): notifications, account, search and the products of New Order. Screen readers are fine. A person who controls the page by voice may have to say another name. The notifications button is the same in the design before. **Done when:** the name of each of these buttons contains its visible text, and the rule finds nothing.
+
+### UI-004: Nobody has tried a screen reader — Not started
+
+The [specification](specs/ui-001-console-redesign/spec.md) of the redesign asks for one screen reader by hand. axe found nothing else on 78 states, but a tool does not hear what a person hears. **Done when:** a person has signed in, found a product, filled the basket and read a report with VoiceOver on an iPhone or NVDA on Windows, and what they found is written here.
 
 ### DEPS-002: Update the Java libraries with known findings — Done
 

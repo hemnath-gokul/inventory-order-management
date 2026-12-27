@@ -463,8 +463,18 @@ The deployment work is complete. These operational tasks are deferred. They need
 
 - **Approved by the owner and merged:** pull requests [58](https://github.com/hemnath-gokul/inventory-order-management/pull/58) as `8d2a23f` and [59](https://github.com/hemnath-gokul/inventory-order-management/pull/59) as `f038de6`, each with green checks. Both Vercel projects published each merge. The server was not deployed.
 - **Nothing changes for a person.** On an isolated copy with the live server version, in Chrome, Firefox and WebKit: sign-in, reload, sign-out, roles, and an order whose answer was lost. It is saved once, also after a reload.
-- **Live, only with the demo:** sign-in, reload, search, sign-out and the closed pages. The page calls the server directly and asks for no session.
+- **Live, only with the demo:** sign-in, reload, search, sign-out, and New Order, which the demo cannot open. The page calls the server directly and asks for no session.
 - **First request after the server slept, through the website:** answered after 21 seconds, no error and no repeat needed.
 - **Redesign prepared:** `main` is merged into pull request [72](https://github.com/hemnath-gokul/inventory-order-management/pull/72). One conflict, the search correction of pull request 60 is kept. See the [test record](TESTING.md).
 - **Not checked on the live site:** a sign-in with a password after the merge, and creating an order.
 - **Next, each with its own approval:** the redesign, then the change of `VITE_API_BASE_URL` together with step 7.6.
+
+## 2026-12-28: the new design is live (Phase 8)
+
+- **Approved by the owner and merged:** pull request [72](https://github.com/hemnath-gokul/inventory-order-management/pull/72) as `aa06f5d`, one release with milestones 8.1 to 8.10. All checks green, the same files as tested, both Vercel projects published it.
+- **Only the web app.** The server, the database, the settings and the way to sign in did not change.
+- **Checked live** with the read-only demo on three screens, see the [test record](TESTING.md). Nothing was saved.
+- **Open, not blocking:** UI-003 (names of some buttons, for voice control) and UI-004 (a screen reader by hand).
+- **Not checked on the live site:** a sign-in with a password and creating an order. The isolated copy covers both.
+- **Way back:** the deployment before this one stays available on Vercel.
+- **Next, with its own approval:** step 7.6, the new sessions.
