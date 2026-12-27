@@ -30,6 +30,12 @@ Planning decisions and their status. When a decision is built, add it to [ARCHIT
 | D6 | CSRF token and strict origin check on browser sign-in, renewal and logout. A separate cookie-free route for API clients | Accepted 2026-12-24. Supersedes the draft that left sign-in out |
 | D7 | Cart saving is not part of 001. Never restore another user's cart | Accepted 2026-12-24, in the backlog |
 | D8 | Repeat only orders, with the original key, identical content, same user and same session | Accepted 2026-12-24 |
+| D9 | A lost renewal answer: the same new token again, 10 seconds, four conditions. No second chance once the session has ended. Strict rotation stays a setting. Checked in several browsers and on a real phone before it is switched on | Approved 2026-12-27 for the design |
+| D10 | Renew only when a person needs it, no timer | Approved 2026-12-27 |
+| D11 | Check the visitor's address on a preview, without purchases or disturbing tests | Done 2026-12-27. It led to D13 |
+| D12 | Idle limit of 24 hours, in addition to 7 days | Approved 2026-12-27 |
+| D13 | The server believes Vercel's address header only with a secret that Vercel adds. In every other case as today. The secret can be changed without a break | Approved 2026-12-27 for the design. Creating the secret and both variables needs its own approval |
+| V11 | Two new tables for sessions | Approved in principle 2026-12-27. The migration belongs to step 7.1 |
 
 The reasoning is in [research.md](../../specs/001-refresh-tokens/research.md).
 

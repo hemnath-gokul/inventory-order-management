@@ -169,12 +169,12 @@ when somebody turns the page.
 
 AC: every list that is shown in pages has a last, unique sort rule.
 
-### BUG-010: A changed cart after a lost answer becomes a second order without a warning — In progress
+### BUG-010: A changed cart after a lost answer becomes a second order without a warning — Done
 
 Question B1 of BUG-007. The server saved the order, the answer got lost, and the person changes the cart or reloads the page. The
 next Place Order was a second order, and nobody said so.
 
-Built and tested on 2026-12-26, not merged and not live. Only the web app changes. The rules, the limits and the tests are in the
+Live since 2026-12-27. Only the web app changed. The rules, the limits and the tests are in the
 [specification](specs/bug-010-cart-recovery-warning/spec.md).
 
 - [x] The page says that the last order may have been saved, and links to Orders.
@@ -182,7 +182,17 @@ Built and tested on 2026-12-26, not merged and not live. Only the web app change
 - [x] A changed cart is sent only after a confirmation.
 - [x] Nothing is kept after a sign-out, and nothing is shown to another user.
 - [x] When the repeat finds out that the session has expired, the message says that the order may have been saved.
-- [ ] Merged. Needs approval, and publishes the web app at once.
+- [x] Merged and published.
+
+### DATA-001: MySQL 9.6 and later do not check the creator of an order without a key — Specified, not started
+
+Found on 2026-12-27 while testing the tables of Feature 001. The live database could save an order without a key for an unknown user.
+MySQL 8.0 refuses it. **No wrong data today**, and the application cannot cause it, because it takes the user from the sign-in.
+
+An additional index, as first proposed here, does **not** help. The cause, the versions, the tested correction and the alternatives are in
+the [specification](specs/data-001-order-creator-key/spec.md). It changes the database, so it needs its own approval. It is not part of Phase 7.
+
+AC: the wrong rows of the specification are refused on MySQL 8.0 and 9.7, repeated orders work as before, and nothing else changes.
 
 ### OPS-001: Railway shows every line of the log as "info" — Not started
 
