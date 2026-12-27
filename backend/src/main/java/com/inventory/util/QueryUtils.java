@@ -52,4 +52,16 @@ public final class QueryUtils {
 
         return PageRequest.of(page, size, sort);
     }
+
+    /** Without this, rows with an equal value may change places between two pages, and one would be missed. */
+    public static Pageable withIdLast(Pageable pageable) {
+        Sort sort = pageable.getSort();
+        if (sort.getOrderFor("id") != null) {
+            return pageable;
+        }
+        // The same direction, so that one index can give both.
+        Sort.Direction direction = sort.stream().reduce((first, last) -> last)
+                .map(Sort.Order::getDirection).orElse(Sort.Direction.ASC);
+        return PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(), sort.and(Sort.by(direction, "id")));
+    }
 }

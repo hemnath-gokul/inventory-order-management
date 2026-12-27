@@ -4,17 +4,18 @@ import { Alert, Box, Button, IconButton, MenuItem, Paper, Stack, TextField, Tool
 import AddIcon from '@mui/icons-material/Add';
 import VisibilityOutlinedIcon from '@mui/icons-material/VisibilityOutlined';
 import { Link as RouterLink, useNavigate } from 'react-router-dom';
-import { customersApi } from '../api/customersApi';
 import { ordersApi } from '../api/ordersApi';
 import type { OrderStatus, OrderSummaryResponse } from '../api/types';
 import { DataTable, type DataTableColumn } from '../components/DataTable';
 import { OrderStatusChip } from '../components/OrderStatusChip';
 import { PageHeader } from '../components/PageHeader';
+import { SearchSelect } from '../components/SearchSelect';
 import { usePermissions } from '../hooks/usePermissions';
 import { useDebounce } from '../hooks/useDebounce';
 import { extractErrorMessage } from '../utils/errorUtils';
 import { formatCurrency, formatDateTime, toEndOfDayIso, toStartOfDayIso } from '../utils/formatters';
 import { MONO_FONT_FAMILY } from '../utils/theme';
+import { allCustomers } from '../utils/selectSources';
 
 export function OrdersPage() {
   const { canViewAdminData: seesAllOrders, canWrite } = usePermissions();
@@ -30,11 +31,6 @@ export function OrdersPage() {
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
   const debouncedSearch = useDebounce(searchInput, 350);
-
-  const customersQuery = useQuery({
-    queryKey: ['customers', 'lookup'],
-    queryFn: () => customersApi.list({ page: 0, size: 100, sort: 'name,asc' }),
-  });
 
   const ordersQuery = useQuery({
     queryKey: [
@@ -196,24 +192,18 @@ export function OrdersPage() {
             <MenuItem value="COMPLETED">Completed</MenuItem>
             <MenuItem value="CANCELLED">Cancelled</MenuItem>
           </TextField>
-          <TextField
-            select
+          <SearchSelect
+            source={allCustomers}
             size="small"
             label="Customer"
+            emptyLabel="All Customers"
             value={customerFilter}
-            onChange={(e) => {
-              setCustomerFilter(e.target.value);
+            onChange={(id) => {
+              setCustomerFilter(id);
               setPage(0);
             }}
-            sx={{ minWidth: { xs: '100%', md: 200 } }}
-          >
-            <MenuItem value="">All Customers</MenuItem>
-            {(customersQuery.data?.content ?? []).map((c) => (
-              <MenuItem key={c.id} value={String(c.id)}>
-                {c.name}
-              </MenuItem>
-            ))}
-          </TextField>
+            sx={{ minWidth: { xs: '100%', md: 200 }, width: 'auto' }}
+          />
           <TextField
             size="small"
             type="date"

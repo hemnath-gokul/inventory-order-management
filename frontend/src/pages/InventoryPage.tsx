@@ -36,7 +36,6 @@ import TuneOutlinedIcon from '@mui/icons-material/TuneOutlined';
 import { Controller, useForm } from 'react-hook-form';
 import { Link as RouterLink } from 'react-router-dom';
 import { z } from 'zod';
-import { categoriesApi } from '../api/categoriesApi';
 import { inventoryApi } from '../api/inventoryApi';
 import type { InventoryItemResponse, MovementType, StockStatus } from '../api/types';
 import { DataTable, type DataTableColumn } from '../components/DataTable';
@@ -44,6 +43,7 @@ import { EmptyState } from '../components/EmptyState';
 import { ErrorState } from '../components/ErrorState';
 import { LoadingState } from '../components/LoadingState';
 import { PageHeader } from '../components/PageHeader';
+import { SearchSelect } from '../components/SearchSelect';
 import { usePermissions } from '../hooks/usePermissions';
 import { useDebounce } from '../hooks/useDebounce';
 import { useToast } from '../hooks/useToast';
@@ -51,6 +51,7 @@ import { extractErrorMessage } from '../utils/errorUtils';
 import { formatDateTime, toEndOfDayIso, toStartOfDayIso } from '../utils/formatters';
 import { emptyAsMissing, MAX_QUANTITY, TOO_MANY } from '../utils/numberFields';
 import { MONO_FONT_FAMILY } from '../utils/theme';
+import { activeCategories } from '../utils/selectSources';
 
 const receiveSchema = z.object({
   quantity: z.coerce.number().max(MAX_QUANTITY, TOO_MANY).int('Enter a whole number')
@@ -133,11 +134,6 @@ export function InventoryPage() {
   const [movementTypeFilter, setMovementTypeFilter] = useState<string>('');
   const [historyFrom, setHistoryFrom] = useState('');
   const [historyTo, setHistoryTo] = useState('');
-
-  const categoriesQuery = useQuery({
-    queryKey: ['categories', 'lookup'],
-    queryFn: () => categoriesApi.list({ page: 0, size: 100, sort: 'name,asc', active: true }),
-  });
 
   const inventoryQuery = useQuery({
     queryKey: ['inventory', page, rowsPerPage, sortField, sortDirection, debouncedSearch, categoryFilter, statusFilter],
@@ -380,24 +376,18 @@ export function InventoryPage() {
             }}
             sx={{ minWidth: { xs: '100%', md: 240 } }}
           />
-          <TextField
-            select
+          <SearchSelect
+            source={activeCategories}
             size="small"
             label="Category"
+            emptyLabel="All Categories"
             value={categoryFilter}
-            onChange={(e) => {
-              setCategoryFilter(e.target.value);
+            onChange={(id) => {
+              setCategoryFilter(id);
               setPage(0);
             }}
-            sx={{ minWidth: { xs: '100%', md: 180 } }}
-          >
-            <MenuItem value="">All Categories</MenuItem>
-            {(categoriesQuery.data?.content ?? []).map((c) => (
-              <MenuItem key={c.id} value={String(c.id)}>
-                {c.name}
-              </MenuItem>
-            ))}
-          </TextField>
+            sx={{ minWidth: { xs: '100%', md: 180 }, width: 'auto' }}
+          />
           <TextField
             select
             size="small"

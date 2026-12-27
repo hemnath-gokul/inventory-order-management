@@ -1,6 +1,6 @@
 # DATA-001: the creator of an order is not always checked by the database
 
-**Created:** 2026-12-27. **Status:** analysed, correction tested in isolation, **nothing changed**. It is a defect of its own and not part of Phase 7.
+**Created:** 2026-12-27. **Status:** corrected by V12 in a draft pull request, **not applied to the live database**. It is a defect of its own and not part of Phase 7.
 
 ## Problem
 
