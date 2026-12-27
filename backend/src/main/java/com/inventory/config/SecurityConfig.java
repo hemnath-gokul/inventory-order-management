@@ -20,6 +20,8 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.security.web.authentication.session.NullAuthenticatedSessionStrategy;
+import org.springframework.security.web.csrf.CsrfFilter;
 import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter;
 import org.springframework.security.web.util.matcher.RequestMatcher;
 
@@ -40,11 +42,25 @@ public class SecurityConfig {
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
     private final RestAuthenticationEntryPoint authenticationEntryPoint;
     private final RestAccessDeniedHandler accessDeniedHandler;
+    private final SessionProperties sessionProperties;
+    private final CorsProperties corsProperties;
 
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+        if (sessionProperties.isEnabled()) {
+            // Only the routes that use the session cookie. A bearer token is never sent by another website.
+            http.csrf(csrf -> csrf
+                            .csrfTokenRepository(SessionCookies.csrfRepository())
+                            // SessionController changes the token at sign-in and sign-out. The default would
+                            // remove the cookie at every request with a bearer token.
+                            .sessionAuthenticationStrategy(new NullAuthenticatedSessionStrategy())
+                            .requireCsrfProtectionMatcher(CookieRoutes::needsProtection))
+                    .addFilterBefore(new CookieRoutes(corsProperties.getAllowedOrigins(), accessDeniedHandler),
+                            CsrfFilter.class);
+        } else {
+            http.csrf(AbstractHttpConfigurer::disable);
+        }
         http
-                .csrf(AbstractHttpConfigurer::disable)
                 .cors(Customizer.withDefaults())
                 .headers(headers -> headers
                         .contentTypeOptions(Customizer.withDefaults())
@@ -64,6 +80,9 @@ public class SecurityConfig {
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/auth/login").permitAll()
                         .requestMatchers("/api/auth/demo").permitAll()
+                        // Before the write rule: a person with an expired token must be able to renew and sign out.
+                        .requestMatchers("/api/auth/csrf", "/api/auth/session", "/api/auth/refresh",
+                                "/api/auth/logout").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/health").permitAll()
                         .requestMatchers("/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**").permitAll()
                         .requestMatchers("/actuator/health", "/actuator/health/**", "/actuator/info").permitAll()

@@ -34,6 +34,9 @@ class UserServiceTest {
     private RoleRepository roleRepository;
 
     @Mock
+    private AuthSessionService authSessionService;
+
+    @Mock
     private PasswordEncoder passwordEncoder;
 
     @InjectMocks
@@ -61,7 +64,7 @@ class UserServiceTest {
                 .isInstanceOf(BadRequestException.class)
                 .hasMessageContaining("last remaining active admin");
 
-        verify(userRepository, never()).save(soleAdmin);
+        verify(userRepository, never()).saveAndFlush(soleAdmin);
     }
 
     @Test
@@ -86,7 +89,7 @@ class UserServiceTest {
                 .isInstanceOf(BadRequestException.class)
                 .hasMessageContaining("last remaining active admin");
 
-        verify(userRepository, never()).save(soleAdmin);
+        verify(userRepository, never()).saveAndFlush(soleAdmin);
     }
 
     @Test
@@ -134,7 +137,7 @@ class UserServiceTest {
 
         assertThatThrownBy(() -> userService.updateUserStatus(9L, new UpdateUserStatusRequest(false), "admin@x.com"))
                 .isInstanceOf(BadRequestException.class);
-        verify(userRepository, never()).save(demo);
+        verify(userRepository, never()).saveAndFlush(demo);
     }
 
     @Test

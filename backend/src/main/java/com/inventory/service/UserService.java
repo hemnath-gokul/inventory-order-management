@@ -35,6 +35,7 @@ public class UserService {
     private final UserRepository userRepository;
     private final RoleRepository roleRepository;
     private final PasswordEncoder passwordEncoder;
+    private final AuthSessionService authSessionService;
 
     @Transactional
     public UserResponse createUser(CreateUserRequest request) {
@@ -83,7 +84,7 @@ public class UserService {
         user.setFullName(request.fullName().trim());
         user.setEnabled(request.enabled());
 
-        return toUserResponse(userRepository.save(user));
+        return saveAndEndSessionsIfDisabled(user);
     }
 
     @Transactional
@@ -93,7 +94,17 @@ public class UserService {
         validateAdminTransition(user, user.getRole().getName(), request.enabled(), actingAdminEmail);
 
         user.setEnabled(request.enabled());
-        return toUserResponse(userRepository.save(user));
+        return saveAndEndSessionsIfDisabled(user);
+    }
+
+    /** The sessions stay ended when the account is enabled again. */
+    private UserResponse saveAndEndSessionsIfDisabled(User user) {
+        // Written first, so a sign-in at the same moment sees the change (AuthSessionService.endAllOf).
+        User saved = userRepository.saveAndFlush(user);
+        if (!Boolean.TRUE.equals(saved.getEnabled())) {
+            authSessionService.endAllOf(saved.getId(), SessionEndReason.ACCOUNT_DISABLED);
+        }
+        return toUserResponse(saved);
     }
 
     @Transactional
@@ -101,7 +112,8 @@ public class UserService {
         User user = findUserById(id);
         ensureNotDemoAccount(user);
         user.setPasswordHash(passwordEncoder.encode(request.newPassword()));
-        userRepository.save(user);
+        userRepository.saveAndFlush(user);
+        authSessionService.endAllOf(user.getId(), SessionEndReason.ADMIN_RESET);
     }
 
     /** The demo account is configured through DEMO_* environment variables, not through the Users screen. */

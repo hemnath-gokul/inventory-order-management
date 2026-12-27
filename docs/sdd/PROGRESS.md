@@ -377,3 +377,9 @@ The deployment work is complete. These operational tasks are deferred. They need
 - **Difference from the plan:** the session service uses SQL directly, like the login limit, not Hibernate entities. Every decision must be made on rows read after the lock.
 - **Found while testing:** a password change read the open sessions from an old snapshot and could miss one that opened a moment before. It now reads them with a lock, and a test proves it.
 - **Tests:** 492 server tests, 39 of them new, on MySQL 8.0. The session tests also on 9.7.4 (`-Dtest.mysql.image=mysql:9`). Three safeguards were removed on purpose, and the tests failed each time.
+
+## 2026-12-27: Phase 7, step 7.2
+
+- **Built, switch off:** `/csrf`, `/session`, `/refresh` and `/logout`, the session check at every request, ending all sessions after a password change, a reset or a disabled account, and the visitor's address (D13). Switched off, the new routes answer 404 and everything else is as before.
+- **Found while testing:** the CSRF rule first compared the text of the address, so an encoded letter (`/%72efresh`) would have passed. It now matches like the controller, and a test proves it.
+- **Tests:** in `BrowserSessionIntegrationTest`, `ClientAddressTest` and the existing security tests. Six safeguards were removed on purpose, and the tests noticed each one.

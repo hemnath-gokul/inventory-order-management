@@ -17,6 +17,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
+import java.time.Clock;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -50,7 +51,8 @@ class AuthServiceDemoLoginTest {
         demoProperties = new DemoAccountProperties();
         demoProperties.setEmail(DEMO_EMAIL);
         authService = new AuthService(authenticationManager, userRepository, passwordEncoder, jwtService,
-                loginRateLimiter, demoProperties, new SessionProperties(), authSessionService);
+                loginRateLimiter, demoProperties, new SessionProperties(), authSessionService,
+                Clock.systemUTC());
     }
 
     @Test

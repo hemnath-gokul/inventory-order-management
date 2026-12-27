@@ -221,7 +221,9 @@ class AmountVisibilityIntegrationTest extends AbstractMySqlIntegrationTest {
                         .forEach(expression -> request.param(expression.getName(), expression.getValue()));
                 MockHttpServletResponse response = call(request, employee);
 
-                assertThat(response.getStatus()).as(pattern).isIn(200, 403);
+                // The CSRF token does not exist while browser sessions are switched off.
+                assertThat(response.getStatus()).as(pattern).isIn("/api/auth/csrf".equals(pattern)
+                        ? List.of(404) : List.of(200, 403));
                 if (response.getStatus() == 200) {
                     answered.add(pattern);
                     String body = response.getContentAsString();

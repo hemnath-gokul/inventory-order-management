@@ -8,6 +8,9 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.support.GeneratedKeyHolder;
 import org.springframework.jdbc.support.KeyHolder;
 import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.security.core.userdetails.User;
+import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionDefinition;
@@ -160,6 +163,21 @@ public class AuthSessionService {
                 "SELECT id FROM auth_sessions WHERE user_id = ? AND revoked_at_epoch IS NULL ORDER BY id FOR UPDATE",
                 Long.class, userId);
         open.forEach(id -> end(id, reason));
+    }
+
+    /**
+     * The user of an open session with the current role, read in one query at every request.
+     *
+     * @throws UsernameNotFoundException when the session ended or does not exist
+     */
+    public UserDetails findUserOfOpenSession(long sessionId) {
+        return jdbc.query("SELECT u.email, u.enabled, r.name FROM auth_sessions s "
+                        + "JOIN users u ON u.id = s.user_id JOIN roles r ON r.id = u.role_id "
+                        + "WHERE s.id = ? AND s.revoked_at_epoch IS NULL AND s.expires_at_epoch > ?",
+                (rs, i) -> User.withUsername(rs.getString(1)).password("").disabled(!rs.getBoolean(2))
+                        .authorities(rs.getString(3)).build(),
+                sessionId, now()).stream().findFirst()
+                .orElseThrow(() -> new UsernameNotFoundException("The session has ended"));
     }
 
     /** Deletes sessions that ended more than a day ago, together with their tokens. */
