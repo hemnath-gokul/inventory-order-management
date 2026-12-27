@@ -26,11 +26,11 @@ import { useSearchParams } from 'react-router-dom';
 import { z } from 'zod';
 import { categoriesApi } from '../api/categoriesApi';
 import { productsApi } from '../api/productsApi';
-import { suppliersApi } from '../api/suppliersApi';
 import type { ProductResponse } from '../api/types';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { DataTable, type DataTableColumn } from '../components/DataTable';
 import { PageHeader } from '../components/PageHeader';
+import { SearchSelect } from '../components/SearchSelect';
 import { useAuth } from '../hooks/useAuth';
 import { useDebounce } from '../hooks/useDebounce';
 import { useToast } from '../hooks/useToast';
@@ -40,6 +40,7 @@ import {
   emptyAsMissing, MAX_AMOUNT, MAX_QUANTITY, numberFormResolver, TOO_EXPENSIVE, TOO_MANY,
 } from '../utils/numberFields';
 import { MONO_FONT_FAMILY } from '../utils/theme';
+import { activeCategories, activeSuppliers } from '../utils/selectSources';
 
 const SKU_REGEX = /^[A-Za-z0-9][A-Za-z0-9_-]{1,63}$/;
 
@@ -135,13 +136,9 @@ export function ProductsPage() {
   });
 
   const categoriesQuery = useQuery({
-    queryKey: ['categories', 'dropdown'],
-    queryFn: () => categoriesApi.list({ page: 0, size: 100, sort: 'name,asc', active: true }),
-  });
-
-  const suppliersQuery = useQuery({
-    queryKey: ['suppliers', 'dropdown'],
-    queryFn: () => suppliersApi.list({ page: 0, size: 100, sort: 'name,asc', active: true }),
+    // A new product starts with the first category.
+    queryKey: ['categories', 'first'],
+    queryFn: () => categoriesApi.list({ page: 0, size: 1, sort: 'name,asc', active: true }),
   });
 
   const form = useForm<ProductFormInput, unknown, ProductFormValues>({
@@ -370,42 +367,30 @@ export function ProductsPage() {
             }}
             sx={{ minWidth: { xs: '100%', md: 240 } }}
           />
-          <TextField
-            select
+          <SearchSelect
+            source={activeCategories}
             size="small"
             label="Category"
+            emptyLabel="All Categories"
             value={categoryFilter}
-            onChange={(e) => {
-              setCategoryFilter(e.target.value);
+            onChange={(id) => {
+              setCategoryFilter(id);
               setPage(0);
             }}
-            sx={{ minWidth: { xs: '100%', md: 180 } }}
-          >
-            <MenuItem value="">All Categories</MenuItem>
-            {(categoriesQuery.data?.content ?? []).map((c) => (
-              <MenuItem key={c.id} value={String(c.id)}>
-                {c.name}
-              </MenuItem>
-            ))}
-          </TextField>
-          <TextField
-            select
+            sx={{ minWidth: { xs: '100%', md: 180 }, width: 'auto' }}
+          />
+          <SearchSelect
+            source={activeSuppliers}
             size="small"
             label="Supplier"
+            emptyLabel="All Suppliers"
             value={supplierFilter}
-            onChange={(e) => {
-              setSupplierFilter(e.target.value);
+            onChange={(id) => {
+              setSupplierFilter(id);
               setPage(0);
             }}
-            sx={{ minWidth: { xs: '100%', md: 180 } }}
-          >
-            <MenuItem value="">All Suppliers</MenuItem>
-            {(suppliersQuery.data?.content ?? []).map((s) => (
-              <MenuItem key={s.id} value={String(s.id)}>
-                {s.name}
-              </MenuItem>
-            ))}
-          </TextField>
+            sx={{ minWidth: { xs: '100%', md: 180 }, width: 'auto' }}
+          />
           <TextField
             select
             size="small"
@@ -486,41 +471,35 @@ export function ProductsPage() {
                   name="categoryId"
                   control={form.control}
                   render={({ field }) => (
-                    <TextField
-                      select
+                    <SearchSelect
+                      source={activeCategories}
                       label="Category"
-                      fullWidth
                       value={field.value ? String(field.value) : ''}
-                      onChange={(e) => field.onChange(Number(e.target.value))}
+                      valueLabel={
+                        editingProduct?.categoryId === field.value
+                          ? editingProduct?.categoryName
+                          : categoriesQuery.data?.content.find((c) => c.id === field.value)?.name
+                      }
+                      onChange={(id) => field.onChange(Number(id))}
                       error={Boolean(form.formState.errors.categoryId)}
                       helperText={form.formState.errors.categoryId?.message}
-                    >
-                      {(categoriesQuery.data?.content ?? []).map((c) => (
-                        <MenuItem key={c.id} value={String(c.id)}>
-                          {c.name}
-                        </MenuItem>
-                      ))}
-                    </TextField>
+                    />
                   )}
                 />
                 <Controller
                   name="supplierId"
                   control={form.control}
                   render={({ field }) => (
-                    <TextField
-                      select
+                    <SearchSelect
+                      source={activeSuppliers}
                       label="Supplier (Optional)"
-                      fullWidth
+                      emptyLabel="None"
                       value={field.value === undefined || field.value === null ? '' : String(field.value)}
-                      onChange={(e) => field.onChange(e.target.value)}
-                    >
-                      <MenuItem value="">None</MenuItem>
-                      {(suppliersQuery.data?.content ?? []).map((s) => (
-                        <MenuItem key={s.id} value={String(s.id)}>
-                          {s.name}
-                        </MenuItem>
-                      ))}
-                    </TextField>
+                      valueLabel={
+                        editingProduct?.supplierId === field.value ? (editingProduct?.supplierName ?? undefined) : undefined
+                      }
+                      onChange={(id) => field.onChange(id)}
+                    />
                   )}
                 />
               </Stack>
