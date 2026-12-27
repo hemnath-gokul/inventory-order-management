@@ -31,3 +31,8 @@ export function extractErrorMessage(error: unknown, fallback = 'Something went w
   }
   return fallback;
 }
+
+/** Someone else changed the same thing first, or the server refused because of the current state. */
+export function isConflict(error: unknown): boolean {
+  return axios.isAxiosError(error) && error.response?.status === 409;
+}

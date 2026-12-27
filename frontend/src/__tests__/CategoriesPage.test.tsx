@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { categoriesApi } from '../api/categoriesApi';
 import type { RoleName } from '../api/types';
@@ -42,7 +43,9 @@ function renderCategoriesForRole(role: RoleName) {
     <QueryClientProvider client={queryClient}>
       <AuthContext.Provider value={authValue}>
         <ToastProvider>
-          <CategoriesPage />
+          <MemoryRouter>
+            <CategoriesPage />
+          </MemoryRouter>
         </ToastProvider>
       </AuthContext.Provider>
     </QueryClientProvider>,
@@ -73,17 +76,17 @@ describe('CategoriesPage role-gated controls', () => {
     renderCategoriesForRole('ROLE_EMPLOYEE');
 
     expect(await screen.findByText('Electronics')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Create Category' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Add category' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Edit Electronics' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Delete Electronics' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Remove Electronics' })).not.toBeInTheDocument();
   });
 
   it('renders create, edit, and delete controls for ROLE_ADMIN', async () => {
     renderCategoriesForRole('ROLE_ADMIN');
 
     expect(await screen.findByText('Electronics')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Create Category' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Add category' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Edit Electronics' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Delete Electronics' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Remove Electronics' })).toBeInTheDocument();
   });
 });

@@ -40,9 +40,17 @@ const product: ProductResponse = {
   lowStock: false, active: true, version: 4, createdAt: '', updatedAt: '',
 };
 
-const TARGET = 'New target quantity';
-const DELTA = 'Stock delta (e.g. -2 or 5)';
-const REASON = 'Reason (required)';
+const ARRIVED = 'How many arrived';
+const TARGET = 'Number on the shelf';
+const DELTA = 'Change, for example -2 or 5';
+const REASON = 'Reason';
+const CODE = 'Product code (SKU)';
+const PRICE = 'Selling price, ₹';
+const COST = 'Cost price, ₹ (optional)';
+const FIRST = 'First stock (optional)';
+const REORDER = 'Reorder level';
+const DESCRIPTION = 'Description (optional)';
+const CHANGE_WORDS = 'Some came or went';
 
 type Fields = Record<string, string>;
 
@@ -50,6 +58,10 @@ interface FormUnderTest {
   element: ReactElement;
   /** Buttons to press before the form is ready. */
   open: string[];
+  /** An option to choose first. */
+  choose?: string;
+  /** A category to choose first. */
+  category?: string;
   submit: string;
   valid: Fields;
   save: () => unknown;
@@ -57,24 +69,24 @@ interface FormUnderTest {
 
 const forms = {
   receive: {
-    element: <InventoryPage />, open: ['Receive'], submit: 'Confirm Receipt',
-    valid: { 'Quantity to receive': '5' }, save: () => inventoryApi.receive,
+    element: <InventoryPage />, open: ['Receive Rice 5kg'], submit: 'Receive stock',
+    valid: { [ARRIVED]: '5' }, save: () => inventoryApi.receive,
   },
   adjustTarget: {
-    element: <InventoryPage />, open: ['Adjust'], submit: 'Apply Adjustment',
+    element: <InventoryPage />, open: ['Adjust Rice 5kg'], submit: 'Adjust stock',
     valid: { [TARGET]: '9', [REASON]: 'Count' }, save: () => inventoryApi.adjust,
   },
   adjustDelta: {
-    element: <InventoryPage />, open: ['Adjust', 'Signed Delta (+/-)'], submit: 'Apply Adjustment',
+    element: <InventoryPage />, open: ['Adjust Rice 5kg'], choose: CHANGE_WORDS, submit: 'Adjust stock',
     valid: { [DELTA]: '-2', [REASON]: 'Damaged' }, save: () => inventoryApi.adjust,
   },
   product: {
-    element: <ProductsPage />, open: ['Create Product'], submit: 'Create Product',
-    valid: { SKU: 'RICE-10', Name: 'Rice 10kg', 'Unit Price': '499.50', 'Cost Price': '410.25', 'Initial Quantity': '4', 'Reorder Level': '2' },
+    element: <ProductsPage />, open: ['Add product'], category: 'Grocery', submit: 'Add product',
+    valid: { [CODE]: 'RICE-10', Name: 'Rice 10kg', [PRICE]: '499.50', [COST]: '410.25', [FIRST]: '4', [REORDER]: '2' },
     save: () => productsApi.create,
   },
   category: {
-    element: <CategoriesPage />, open: ['Create Category'], submit: 'Create Category',
+    element: <CategoriesPage />, open: ['Add category'], submit: 'Add category',
     valid: { Name: 'Snacks' }, save: () => categoriesApi.create,
   },
   supplier: {
@@ -99,11 +111,14 @@ async function fill(name: FormName, fields: Fields) {
   renderPage(form.element, { role: 'ROLE_ADMIN', path: '/', initialEntry: '/' });
   for (const button of form.open) {
     const [first] = await screen.findAllByRole('button', { name: button });
-    // A page button is ready once the list has loaded.
-    if (button === 'Create Product') await waitFor(() => expect(productsApi.list).toHaveBeenCalled());
     fireEvent.click(first);
   }
   const dialog = await screen.findByRole('dialog');
+  if (form.choose) fireEvent.click(within(dialog).getByLabelText(form.choose));
+  if (form.category) {
+    fireEvent.mouseDown(within(dialog).getByLabelText('Category'));
+    fireEvent.click(await screen.findByRole('option', { name: form.category }));
+  }
   for (const [label, value] of Object.entries({ ...form.valid, ...fields })) {
     fireEvent.change(within(dialog).getByLabelText(label), { target: { value } });
   }
@@ -128,32 +143,32 @@ describe('form validation', () => {
   });
 
   it.each<[FormName, string, string, string]>([
-    ['receive', 'Quantity to receive', 'Quantity must be at least 1', ''],
-    ['receive', 'Quantity to receive', 'Quantity must be at least 1', '0'],
-    ['receive', 'Quantity to receive', 'Quantity must be at least 1', '-3'],
-    ['receive', 'Reason / reference note (optional)', 'Max 255 characters', 'x'.repeat(256)],
-    ['adjustTarget', TARGET, 'Must be >= 0', '-1'],
-    ['adjustTarget', TARGET, 'Enter target stock quantity', ''],
-    ['adjustTarget', REASON, 'Reason is required for adjustments', ''],
-    ['adjustTarget', REASON, 'Reason is required for adjustments', '   '],
-    ['adjustDelta', DELTA, 'Enter a non-zero signed delta (e.g. -2 or +5)', '0'],
-    ['adjustDelta', DELTA, 'Enter a non-zero signed delta (e.g. -2 or +5)', ''],
-    ['product', 'SKU', 'SKU must be 2–64 chars (letters, digits, hyphens, underscores)', ''],
-    ['product', 'SKU', 'SKU must be 2–64 chars (letters, digits, hyphens, underscores)', 'RICE 10'],
-    ['product', 'Name', 'Product name is required', '  '],
+    ['receive', ARRIVED, 'Enter how many arrived', ''],
+    ['receive', ARRIVED, 'Enter 1 or more', '0'],
+    ['receive', ARRIVED, 'Enter 1 or more', '-3'],
+    ['receive', 'Reason (optional)', 'Max 255 characters', 'x'.repeat(256)],
+    ['adjustTarget', TARGET, 'Enter 0 or more', '-1'],
+    ['adjustTarget', TARGET, 'Enter the number on the shelf', ''],
+    ['adjustTarget', REASON, 'Enter a reason', ''],
+    ['adjustTarget', REASON, 'Enter a reason', '   '],
+    ['adjustDelta', DELTA, 'Enter a change that is not 0, for example -2 or 5', '0'],
+    ['adjustDelta', DELTA, 'Enter a change that is not 0, for example -2 or 5', ''],
+    ['product', CODE, 'Use 2 to 64 letters, numbers, - or _', ''],
+    ['product', CODE, 'Use 2 to 64 letters, numbers, - or _', 'RICE 10'],
+    ['product', 'Name', 'Enter a name', '  '],
     ['product', 'Name', 'Max 150 characters', 'x'.repeat(151)],
-    ['product', 'Unit Price', 'Unit price must be >= 0', '-0.01'],
-    ['product', 'Unit Price', 'Enter a price', ''],
-    ['product', 'Unit Price', 'Max 2 decimals', '1.005'],
-    ['product', 'Cost Price', 'Max 2 decimals', '0.001'],
-    ['product', 'Reorder Level', 'Enter a reorder level', ''],
-    ['product', 'Cost Price', 'Cost price must be >= 0', '-1'],
-    ['product', 'Initial Quantity', 'Quantity must be >= 0', '-1'],
-    ['product', 'Reorder Level', 'Reorder level must be >= 0', '-1'],
-    ['product', 'Description', 'Max 1000 characters', 'x'.repeat(1001)],
-    ['category', 'Name', 'Category name is required', ' '],
+    ['product', PRICE, 'Enter 0 or more', '-0.01'],
+    ['product', PRICE, 'Enter a price', ''],
+    ['product', PRICE, 'Max 2 decimals', '1.005'],
+    ['product', COST, 'Max 2 decimals', '0.001'],
+    ['product', REORDER, 'Enter a reorder level', ''],
+    ['product', COST, 'Enter 0 or more', '-1'],
+    ['product', FIRST, 'Enter 0 or more', '-1'],
+    ['product', REORDER, 'Enter 0 or more', '-1'],
+    ['product', DESCRIPTION, 'Max 1000 characters', 'x'.repeat(1001)],
+    ['category', 'Name', 'Enter a name', ' '],
     ['category', 'Name', 'Max 100 characters', 'x'.repeat(101)],
-    ['category', 'Description', 'Max 255 characters', 'x'.repeat(256)],
+    ['category', DESCRIPTION, 'Max 255 characters', 'x'.repeat(256)],
     ['supplier', 'Supplier Name', 'Supplier name is required', ''],
     ['supplier', 'Email', 'Enter a valid email', 'sales@'],
     ['supplier', 'Phone', 'Max 30 characters', '1'.repeat(31)],
@@ -175,14 +190,14 @@ describe('form validation', () => {
 
   // The largest values the database can hold. One more is refused here instead of by the server.
   it.each<[FormName, string, string, string, string]>([
-    ['receive', 'Quantity to receive', '2147483647', '2147483648', 'Must not be more than 2147483647'],
+    ['receive', ARRIVED, '2147483647', '2147483648', 'Must not be more than 2147483647'],
     ['adjustTarget', TARGET, '2147483647', '2147483648', 'Must not be more than 2147483647'],
     ['adjustDelta', DELTA, '2147483647', '2147483648', 'Must not be more than 2147483647'],
     ['adjustDelta', DELTA, '-2147483647', '-2147483648', 'Must not be less than -2147483647'],
-    ['product', 'Initial Quantity', '2147483647', '2147483648', 'Must not be more than 2147483647'],
-    ['product', 'Reorder Level', '2147483647', '99999999999999999999', 'Must not be more than 2147483647'],
-    ['product', 'Unit Price', '9999999999.99', '10000000000', 'Must not be more than 9999999999.99'],
-    ['product', 'Cost Price', '9999999999.99', '10000000000.00', 'Must not be more than 9999999999.99'],
+    ['product', FIRST, '2147483647', '2147483648', 'Must not be more than 2147483647'],
+    ['product', REORDER, '2147483647', '99999999999999999999', 'Must not be more than 2147483647'],
+    ['product', PRICE, '9999999999.99', '10000000000', 'Must not be more than 9999999999.99'],
+    ['product', COST, '9999999999.99', '10000000000.00', 'Must not be more than 9999999999.99'],
   ])('%s: accepts %s up to %s and refuses %s', async (name, label, largest, tooMuch, message) => {
     const dialog = await submit(name, { [label]: tooMuch });
     expect(await within(dialog).findByText(message)).toBeInTheDocument();
@@ -196,11 +211,11 @@ describe('form validation', () => {
   });
 
   it.each<[FormName, string]>([
-    ['receive', 'Quantity to receive'],
+    ['receive', ARRIVED],
     ['adjustTarget', TARGET],
     ['adjustDelta', DELTA],
-    ['product', 'Initial Quantity'],
-    ['product', 'Reorder Level'],
+    ['product', FIRST],
+    ['product', REORDER],
   ])('%s: refuses the decimal 1.5 for %s', async (name, label) => {
     const dialog = await submit(name, { [label]: '1.5' });
 
@@ -210,16 +225,16 @@ describe('form validation', () => {
   });
 
   it.each<[FormName, Fields, unknown]>([
-    ['receive', { 'Quantity to receive': '1', 'Reason / reference note (optional)': '  PO-104 ' },
+    ['receive', { [ARRIVED]: '1', 'Reason (optional)': '  PO-104 ' },
       { productId: 10, quantity: 1, reason: 'PO-104' }],
     ['adjustTarget', { [TARGET]: '0' }, { productId: 10, newQuantity: 0, reason: 'Count', expectedVersion: 3 }],
     ['adjustDelta', {}, { productId: 10, delta: -2, reason: 'Damaged', expectedVersion: 3 }],
     ['product', {}, { sku: 'RICE-10', name: 'Rice 10kg', categoryId: 7, supplierId: null, unitPrice: 499.5, costPrice: 410.25, quantity: 4, reorderLevel: 2 }],
-    ['product', { 'Unit Price': '0', 'Cost Price': '0', 'Initial Quantity': '0', 'Reorder Level': '0' },
+    ['product', { [PRICE]: '0', [COST]: '0', [FIRST]: '0', [REORDER]: '0' },
       { sku: 'RICE-10', name: 'Rice 10kg', categoryId: 7, supplierId: null, unitPrice: 0, costPrice: 0, quantity: 0, reorderLevel: 0 }],
-    ['product', { 'Cost Price': '', 'Initial Quantity': '' },
+    ['product', { [COST]: '', [FIRST]: '' },
       { sku: 'RICE-10', name: 'Rice 10kg', categoryId: 7, supplierId: null, unitPrice: 499.5, costPrice: null, reorderLevel: 2 }],
-    ['category', { Name: ' Snacks ', Description: '' }, { name: 'Snacks' }],
+    ['category', { Name: ' Snacks ', [DESCRIPTION]: '' }, { name: 'Snacks' }],
     ['supplier', { Email: ' sales@initech.example ' }, { name: 'Initech', email: 'sales@initech.example' }],
     ['customer', { Email: '', Phone: ' 98765 43210 ' }, { name: 'Asha', phone: '98765 43210' }],
     ['user', {}, { fullName: 'Ravi', email: 'ravi@example.com', password: 'Password1', role: 'EMPLOYEE' }],
@@ -233,16 +248,16 @@ describe('form validation', () => {
 
   it('works with the keyboard, and the message goes away once the value is corrected', async () => {
     const user = userEvent.setup();
-    const dialog = await fill('receive', { 'Quantity to receive': '0' });
-    const quantity = within(dialog).getByLabelText('Quantity to receive');
+    const dialog = await fill('receive', { [ARRIVED]: '0' });
+    const quantity = within(dialog).getByLabelText(ARRIVED);
 
     await user.type(quantity, '{Enter}');
-    expect(await within(dialog).findByText('Quantity must be at least 1')).toBeInTheDocument();
+    expect(await within(dialog).findByText('Enter 1 or more')).toBeInTheDocument();
     expect(quantity).toHaveFocus();
 
     await user.clear(quantity);
     await user.type(quantity, '6');
-    await waitFor(() => expect(within(dialog).queryByText('Quantity must be at least 1')).not.toBeInTheDocument());
+    await waitFor(() => expect(within(dialog).queryByText('Enter 1 or more')).not.toBeInTheDocument());
 
     await user.type(quantity, '{Enter}');
     await waitFor(() =>
@@ -250,11 +265,11 @@ describe('form validation', () => {
   });
 
   // Browsers give '' for text they cannot read, such as "415e", although it is still visible in the field.
-  it.each(['Cost Price', 'Initial Quantity'])('product: refuses text the browser cannot read in %s', async (label) => {
+  it.each([COST, FIRST])('product: refuses text the browser cannot read in %s', async (label) => {
     const dialog = await fill('product', { [label]: '' });
     Object.defineProperty(within(dialog).getByLabelText(label), 'validity', { value: { badInput: true } });
 
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Create Product' }));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Add product' }));
 
     expect(await within(dialog).findByText('Enter a number, or leave this empty')).toBeInTheDocument();
     expect(productsApi.create).not.toHaveBeenCalled();
@@ -262,10 +277,10 @@ describe('form validation', () => {
 
   it('adjust: a wrong value in the hidden field does not block the visible one', async () => {
     const dialog = await fill('adjustTarget', { [TARGET]: '1.5' });
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Signed Delta (+/-)' }));
+    fireEvent.click(within(dialog).getByLabelText(CHANGE_WORDS));
     fireEvent.change(within(dialog).getByLabelText(DELTA), { target: { value: '-2' } });
 
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Apply Adjustment' }));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Adjust stock' }));
 
     await waitFor(() => expect(inventoryApi.adjust).toHaveBeenCalledWith(
       { productId: 10, newQuantity: undefined, delta: -2, reason: 'Count', expectedVersion: 3 }));
@@ -287,7 +302,7 @@ describe('form validation', () => {
     const change = (dialog: HTMLElement, label: string, value: string) =>
       fireEvent.change(within(dialog).getByLabelText(label), { target: { value } });
     const save = (dialog: HTMLElement) =>
-      fireEvent.click(within(dialog).getByRole('button', { name: 'Save Changes' }));
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Save product' }));
 
     it('keeps every number, and an unknown cost stays unknown, when only the name changes', async () => {
       const dialog = await openEdit();
@@ -299,14 +314,14 @@ describe('form validation', () => {
 
     it('removes a saved cost when the field is cleared', async () => {
       const dialog = await openEdit({ costPrice: 180.1 });
-      expect(within(dialog).getByLabelText('Cost Price')).toHaveValue(180.1);
-      change(dialog, 'Cost Price', '');
+      expect(within(dialog).getByLabelText(COST)).toHaveValue(180.1);
+      change(dialog, COST, '');
       save(dialog);
 
       await waitFor(() => expect(productsApi.update).toHaveBeenCalledWith(20, saved));
     });
 
-    it.each([['Unit Price', 'Enter a price'], ['Reorder Level', 'Enter a reorder level']])(
+    it.each([[PRICE, 'Enter a price'], [REORDER, 'Enter a reorder level']])(
       'refuses to save after %s was cleared, and keeps the other values', async (label, message) => {
         const dialog = await openEdit();
         change(dialog, 'Name', 'Basmati 5kg');
@@ -323,7 +338,7 @@ describe('form validation', () => {
       let refuse: (reason: Error) => void = () => undefined;
       vi.mocked(productsApi.update).mockReturnValueOnce(new Promise((_resolve, reject) => { refuse = reject; }));
       const dialog = await openEdit();
-      change(dialog, 'Unit Price', '260.10');
+      change(dialog, PRICE, '260.10');
       save(dialog);
 
       const saving = await within(dialog).findByRole('button', { name: 'Saving…' });
@@ -332,18 +347,19 @@ describe('form validation', () => {
       refuse(new Error('Someone else changed this product'));
 
       expect(await screen.findByText('Someone else changed this product')).toBeInTheDocument();
-      expect(within(dialog).getByLabelText('Unit Price')).toHaveValue(260.1);
+      expect(within(dialog).getByLabelText(PRICE)).toHaveValue(260.1);
       expect(productsApi.update).toHaveBeenCalledTimes(1);
     });
 
     it('shows the saved values again after a cancelled edit', async () => {
       const dialog = await openEdit();
-      change(dialog, 'Unit Price', '');
+      change(dialog, PRICE, '');
       fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+      fireEvent.click(await screen.findByRole('button', { name: 'Close without saving' }));
       await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
 
       fireEvent.click(screen.getByRole('button', { name: 'Edit Rice 5kg' }));
-      expect(within(await screen.findByRole('dialog')).getByLabelText('Unit Price')).toHaveValue(249.05);
+      expect(within(await screen.findByRole('dialog')).getByLabelText(PRICE)).toHaveValue(249.05);
       expect(productsApi.update).not.toHaveBeenCalled();
     });
   });

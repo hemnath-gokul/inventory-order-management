@@ -157,9 +157,27 @@ export const theme = createTheme({
           backgroundColor: t.vars.palette.background.paper,
           [t.breakpoints.down('md')]: { fontSize: 16 },
         }),
-        notchedOutline: ({ theme: t }) => ({ borderColor: t.vars.palette.surface.control }),
+        // The label stands above the field, so the edge needs no gap for it.
+        notchedOutline: ({ theme: t }) => ({ borderColor: t.vars.palette.surface.control, top: 0, '& legend': { display: 'none' } }),
       },
     },
+    MuiInputLabel: {
+      defaultProps: { shrink: true },
+      styleOverrides: {
+        root: ({ theme: t }) => ({
+          position: 'static',
+          transform: 'none',
+          maxWidth: 'none',
+          marginBottom: 5,
+          whiteSpace: 'normal',
+          fontSize: '0.875rem',
+          fontWeight: 550,
+          lineHeight: 1.45,
+          color: t.vars.palette.text.primary,
+        }),
+      },
+    },
+    MuiFormHelperText: { styleOverrides: { root: { marginLeft: 0, marginRight: 0, fontSize: '0.8125rem' } } },
     MuiFormLabel: { styleOverrides: { root: ({ theme: t }) => ({ '&.Mui-focused': { color: t.vars.palette.accent.ink } }) } },
     MuiAutocomplete: { styleOverrides: { paper: ({ theme: t }) => ({ boxShadow: t.vars.palette.shadow.menu }) } },
     MuiMenu: { styleOverrides: { paper: ({ theme: t }) => ({ boxShadow: t.vars.palette.shadow.menu }) } },

@@ -1,5 +1,8 @@
 import { useCallback, useMemo } from 'react';
+import type { UseQueryResult } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router-dom';
+import type { PageResponse } from '../api/types';
+import { extractErrorMessage } from '../utils/errorUtils';
 
 const SIZES = [10, 20, 50, 100];
 
@@ -55,10 +58,41 @@ export function useListParams<F extends string>(filterNames: readonly F[], defau
     sort: `${sortField},${sortDirection}`,
     activeFilters: filterNames.filter((name) => filters[name]).length,
     setFilter: (name: F, value: string) => change({ [name]: value }),
+    /** Several at once. Two calls after each other would lose the first one. */
+    setFilters: (values: Partial<Record<F, string>>) => change(values as Record<string, string>),
     clearFilters: () => change(Object.fromEntries(filterNames.map((name) => [name, null]))),
     setPage: (page: number) => change({ page: page > 0 ? String(page + 1) : null }, true),
     setSize: (rows: number) => change({ size: rows === 20 ? null : String(rows) }),
     toggleSort: (name: string) =>
       change({ sort: `${name},${sortField === name && sortDirection === 'asc' ? 'desc' : 'asc'}` }),
+  };
+}
+
+interface ListState {
+  page: number;
+  size: number;
+  sortField: string;
+  sortDirection: 'asc' | 'desc';
+  setPage: (page: number) => void;
+  setSize: (rows: number) => void;
+  toggleSort: (name: string) => void;
+}
+
+/** What a DataTable needs to know from the address and from the answer of the server. */
+export function tableProps<T>(list: ListState, query: UseQueryResult<PageResponse<T>>) {
+  return {
+    rows: query.data?.content ?? [],
+    totalElements: query.data?.totalElements ?? 0,
+    page: list.page,
+    rowsPerPage: list.size,
+    sortField: list.sortField,
+    sortDirection: list.sortDirection,
+    // While the next page loads, the last one stays visible.
+    loading: query.isLoading || query.isPlaceholderData,
+    error: query.error ? extractErrorMessage(query.error) : null,
+    onRetry: () => void query.refetch(),
+    onPageChange: list.setPage,
+    onRowsPerPageChange: list.setSize,
+    onSortChange: list.toggleSort,
   };
 }

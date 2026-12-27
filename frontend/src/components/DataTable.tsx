@@ -179,7 +179,7 @@ function PhoneRows<T>({ label = 'Data table', columns, rows, rowKey, sortField, 
             select
             size="small"
             fullWidth
-            label="Sort by"
+            slotProps={{ select: { SelectDisplayProps: { 'aria-label': 'Sort by' } } }}
             value={sortable.some((column) => column.sortField === sortField) ? sortField : ''}
             onChange={(event) => onSortChange(event.target.value)}
           >

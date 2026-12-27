@@ -4,6 +4,8 @@ import SearchIcon from '@mui/icons-material/Search';
 import TuneIcon from '@mui/icons-material/Tune';
 import { useWindowSize } from '../hooks/useWindowSize';
 
+const HIDDEN = { position: 'absolute', width: '1px', height: '1px', overflow: 'hidden', clipPath: 'inset(50%)', whiteSpace: 'nowrap' } as const;
+
 interface SearchFieldProps {
   label: string;
   value: string;
@@ -87,13 +89,43 @@ export function FilterBar({ search, active = 0, onClear, children }: FilterBarPr
             flexWrap: 'wrap',
             gap: 1,
             width: { xs: '100%', md: 'auto' },
-            '& > .MuiTextField-root, & > .MuiAutocomplete-root': { width: { xs: '100%', md: 168 }, minWidth: 0 },
+            '& > .MuiTextField-root, & > .MuiAutocomplete-root': { width: { xs: '100%', md: 178 }, minWidth: 0 },
+            // The first entry says what the field is for ("All categories"), so the label is only for screen readers.
+            '& .MuiInputLabel-root': HIDDEN,
           }}
         >
           {children}
           {canClear ? <Button onClick={onClear}>Clear filters</Button> : null}
         </Box>
       ) : null}
+    </Box>
+  );
+}
+
+interface DateRangeProps {
+  from: string;
+  to: string;
+  onChange: (name: 'from' | 'to', value: string) => void;
+}
+
+/** Two days, both included. */
+export function DateRange({ from, to, onChange }: DateRangeProps) {
+  const field = (name: 'from' | 'to', value: string, label: string) => (
+    <TextField
+      size="small"
+      type="date"
+      value={value}
+      onChange={(event) => onChange(name, event.target.value)}
+      slotProps={{ htmlInput: { 'aria-label': label, ...(name === 'from' ? { max: to || undefined } : { min: from || undefined }) } }}
+      sx={{ flex: { xs: 1, md: '0 0 148px' }, minWidth: 0 }}
+    />
+  );
+  return (
+    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, color: 'text.secondary' }}>
+      <span aria-hidden="true">From</span>
+      {field('from', from, 'From')}
+      <span aria-hidden="true">to</span>
+      {field('to', to, 'To')}
     </Box>
   );
 }

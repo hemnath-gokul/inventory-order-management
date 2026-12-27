@@ -1,588 +1,165 @@
-import { useEffect, useState } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import {
-  Box,
-  Button,
-  Chip,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogTitle,
-  FormControlLabel,
-  IconButton,
-  MenuItem,
-  Paper,
-  Stack,
-  Switch,
-  TextField,
-  Tooltip,
-  Typography,
-} from '@mui/material';
+import { useState } from 'react';
+import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query';
+import { MenuItem, Stack, TextField } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
-import { Controller, useForm } from 'react-hook-form';
-import { useSearchParams } from 'react-router-dom';
-import { z } from 'zod';
-import { categoriesApi } from '../api/categoriesApi';
+import LocalShippingOutlinedIcon from '@mui/icons-material/LocalShippingOutlined';
 import { productsApi } from '../api/productsApi';
 import type { ProductResponse } from '../api/types';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { DataTable, type DataTableColumn } from '../components/DataTable';
-import { PageHeader } from '../components/PageHeader';
+import { FilterBar } from '../components/FilterBar';
+import { GuardedButton, GuardedIconButton } from '../components/GuardedButton';
+import { NameCell } from '../components/NameCell';
+import { ProductFormDialog } from '../components/ProductFormDialog';
+import { ProductPanel } from '../components/ProductPanel';
 import { SearchSelect } from '../components/SearchSelect';
-import { useAuth } from '../hooks/useAuth';
-import { useDebounce } from '../hooks/useDebounce';
+import { Count, Soft } from '../components/Soft';
+import { StatusLabel } from '../components/StatusLabel';
+import { ReceiveDialog } from '../components/StockDialogs';
+import { StockHeader } from '../components/StockHeader';
+import { tableProps, useListParams } from '../hooks/useListParams';
+import { useOpenId } from '../hooks/useOpenId';
+import { usePermissions } from '../hooks/usePermissions';
+import { STOCK_KEYS, useRefresh } from '../hooks/useRefresh';
 import { useToast } from '../hooks/useToast';
+import { emptyList } from '../utils/emptyList';
 import { extractErrorMessage } from '../utils/errorUtils';
 import { formatCurrency } from '../utils/formatters';
-import {
-  emptyAsMissing, MAX_AMOUNT, MAX_QUANTITY, numberFormResolver, TOO_EXPENSIVE, TOO_MANY,
-} from '../utils/numberFields';
-import { MONO_FONT_FAMILY } from '../utils/theme';
 import { activeCategories, activeSuppliers } from '../utils/selectSources';
+import { stockStatus } from '../utils/stock';
 
-const SKU_REGEX = /^[A-Za-z0-9][A-Za-z0-9_-]{1,63}$/;
-
-const OPTIONAL_NUMBER = 'Enter a number, or leave this empty';
-
-const productFormSchema = z.object({
-  sku: z
-    .string()
-    .trim()
-    .regex(SKU_REGEX, 'SKU must be 2–64 chars (letters, digits, hyphens, underscores)'),
-  name: z.string().trim().min(1, 'Product name is required').max(150, 'Max 150 characters'),
-  description: z.string().trim().max(1000, 'Max 1000 characters').optional().or(z.literal('')),
-  categoryId: z.coerce.number().int().positive('Select a category'),
-  supplierId: z.union([z.coerce.number().int().positive(), z.literal('')]).optional(),
-  unitPrice: emptyAsMissing(
-    z.coerce.number('Enter a price').min(0, 'Unit price must be >= 0').max(MAX_AMOUNT, TOO_EXPENSIVE)
-      .multipleOf(0.01, 'Max 2 decimals'),
-  ),
-  // Empty means that the cost is not known. That is not the same as a cost of 0.
-  costPrice: emptyAsMissing(
-    z.coerce.number(OPTIONAL_NUMBER).min(0, 'Cost price must be >= 0').max(MAX_AMOUNT, TOO_EXPENSIVE)
-      .multipleOf(0.01, 'Max 2 decimals').optional(),
-  ),
-  quantity: emptyAsMissing(
-    z.coerce.number(OPTIONAL_NUMBER).max(MAX_QUANTITY, TOO_MANY).int('Enter a whole number')
-      .min(0, 'Quantity must be >= 0').optional(),
-  ),
-  reorderLevel: emptyAsMissing(
-    z.coerce.number('Enter a reorder level').max(MAX_QUANTITY, TOO_MANY).int('Enter a whole number')
-      .min(0, 'Reorder level must be >= 0'),
-  ),
-});
-
-// A number field holds text while it is being edited. The schema turns it into a number.
-type ProductFormInput = z.input<typeof productFormSchema>;
-type ProductFormValues = z.output<typeof productFormSchema>;
+const FILTERS = ['search', 'category', 'supplier', 'stock', 'active'] as const;
 
 export function ProductsPage() {
-  const { hasRole } = useAuth();
-  const isAdmin = hasRole(['ROLE_ADMIN']);
-  const queryClient = useQueryClient();
+  const { canViewAdminData } = usePermissions();
+  const refresh = useRefresh();
   const { showSuccess, showError } = useToast();
-  const [searchParams] = useSearchParams();
-  const initialQuerySearch = searchParams.get('search') ?? '';
+  const list = useListParams(FILTERS, { sortField: 'name', sortDirection: 'asc' });
+  const { search, category, supplier, stock, active } = list.filters;
+  const [openId, open, closePanel] = useOpenId('product');
+  const [form, setForm] = useState<'add' | 'receive' | ProductResponse | null>(null);
+  const [removing, setRemoving] = useState<ProductResponse | null>(null);
 
-  const [page, setPage] = useState(0);
-  const [rowsPerPage, setRowsPerPage] = useState(20);
-  const [sortField, setSortField] = useState('name');
-  const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc');
-  const [searchInput, setSearchInput] = useState(initialQuerySearch);
-  const [categoryFilter, setCategoryFilter] = useState<string>('');
-  const [supplierFilter, setSupplierFilter] = useState<string>('');
-  const [activeFilter, setActiveFilter] = useState<'all' | 'true' | 'false'>('all');
-  const [lowStockOnly, setLowStockOnly] = useState(false);
-  const debouncedSearch = useDebounce(searchInput, 350);
-
-  useEffect(() => {
-    const paramSearch = searchParams.get('search');
-    if (paramSearch !== null) {
-      setSearchInput(paramSearch);
-      setPage(0);
-    }
-  }, [searchParams]);
-
-  const [dialogOpen, setDialogOpen] = useState(false);
-  const [editingProduct, setEditingProduct] = useState<ProductResponse | null>(null);
-  const [deletingProduct, setDeletingProduct] = useState<ProductResponse | null>(null);
-
-  const { data, isLoading, error, refetch } = useQuery({
-    queryKey: [
-      'products',
-      page,
-      rowsPerPage,
-      sortField,
-      sortDirection,
-      debouncedSearch,
-      categoryFilter,
-      supplierFilter,
-      activeFilter,
-      lowStockOnly,
-    ],
+  const query = useQuery({
+    queryKey: ['products', list.page, list.size, list.sort, search, category, supplier, stock, active],
     queryFn: () =>
       productsApi.list({
-        page,
-        size: rowsPerPage,
-        sort: `${sortField},${sortDirection}`,
-        search: debouncedSearch || undefined,
-        categoryId: categoryFilter ? Number(categoryFilter) : undefined,
-        supplierId: supplierFilter ? Number(supplierFilter) : undefined,
-        active: activeFilter === 'all' ? undefined : activeFilter === 'true',
-        lowStockOnly,
+        page: list.page,
+        size: list.size,
+        sort: list.sort,
+        search: search || undefined,
+        categoryId: category ? Number(category) : undefined,
+        supplierId: supplier ? Number(supplier) : undefined,
+        active: active ? active === 'yes' : undefined,
+        lowStockOnly: stock === 'low' || undefined,
       }),
+    placeholderData: keepPreviousData,
   });
 
-  const categoriesQuery = useQuery({
-    // A new product starts with the first category.
-    queryKey: ['categories', 'first'],
-    queryFn: () => categoriesApi.list({ page: 0, size: 1, sort: 'name,asc', active: true }),
-  });
-
-  const form = useForm<ProductFormInput, unknown, ProductFormValues>({
-    resolver: numberFormResolver(productFormSchema),
-    defaultValues: {
-      sku: '',
-      name: '',
-      description: '',
-      categoryId: 0,
-      supplierId: '',
-      unitPrice: 0,
-      costPrice: '',
-      quantity: 0,
-      reorderLevel: 10,
-    },
-  });
-
-  const saveMutation = useMutation({
-    mutationFn: (values: ProductFormValues) => {
-      const supplierId = values.supplierId === '' || values.supplierId === undefined
-        ? null
-        : Number(values.supplierId);
-      const costPrice = values.costPrice ?? null;
-
-      if (editingProduct) {
-        return productsApi.update(editingProduct.id, {
-          sku: values.sku,
-          name: values.name,
-          description: values.description || undefined,
-          categoryId: values.categoryId,
-          supplierId,
-          unitPrice: values.unitPrice,
-          costPrice,
-          reorderLevel: values.reorderLevel,
-          expectedVersion: editingProduct.version,
-        });
-      }
-
-      return productsApi.create({
-        sku: values.sku,
-        name: values.name,
-        description: values.description || undefined,
-        categoryId: values.categoryId,
-        supplierId,
-        unitPrice: values.unitPrice,
-        costPrice,
-        quantity: values.quantity,
-        reorderLevel: values.reorderLevel,
-      });
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['products'] });
-      showSuccess(editingProduct ? 'Product updated' : 'Product created');
-      setDialogOpen(false);
-      setEditingProduct(null);
-    },
-    onError: (err) => showError(extractErrorMessage(err)),
-  });
-
-  const deleteMutation = useMutation({
+  const remove = useMutation({
     mutationFn: productsApi.remove,
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['products'] });
-      showSuccess('Product deactivated');
-      setDeletingProduct(null);
+      refresh(...STOCK_KEYS);
+      showSuccess('Product removed');
     },
-    onError: (err) => {
-      showError(extractErrorMessage(err));
-      setDeletingProduct(null);
-    },
+    onError: (error) => showError(extractErrorMessage(error)),
+    onSettled: () => setRemoving(null),
   });
 
-  const handleSort = (field: string) => {
-    if (sortField === field) {
-      setSortDirection((prev) => (prev === 'asc' ? 'desc' : 'asc'));
-    } else {
-      setSortField(field);
-      setSortDirection('asc');
-    }
-    setPage(0);
-  };
-
-  const openCreate = () => {
-    const firstCategoryId = categoriesQuery.data?.content[0]?.id ?? 0;
-    setEditingProduct(null);
-    form.reset({
-      sku: '',
-      name: '',
-      description: '',
-      categoryId: firstCategoryId,
-      supplierId: '',
-      unitPrice: 0,
-      costPrice: '',
-      quantity: 0,
-      reorderLevel: 10,
-    });
-    setDialogOpen(true);
-  };
-
-  const openEdit = (product: ProductResponse) => {
-    setEditingProduct(product);
-    form.reset({
-      sku: product.sku,
-      name: product.name,
-      description: product.description ?? '',
-      categoryId: product.categoryId,
-      supplierId: product.supplierId ?? '',
-      unitPrice: product.unitPrice,
-      costPrice: product.costPrice ?? '',
-      quantity: product.quantity,
-      reorderLevel: product.reorderLevel,
-    });
-    setDialogOpen(true);
-  };
-
   const columns: DataTableColumn<ProductResponse>[] = [
-    {
-      id: 'sku',
-      label: 'SKU',
-      sortField: 'sku',
-      render: (p) => (
-        <Typography variant="body2" sx={{ fontFamily: MONO_FONT_FAMILY, fontWeight: 500 }}>
-          {p.sku}
-        </Typography>
-      ),
-    },
-    { id: 'name', label: 'Name', sortField: 'name', render: (p) => p.name },
-    { id: 'categoryName', label: 'Category', render: (p) => p.categoryName },
-    { id: 'supplierName', label: 'Supplier', render: (p) => p.supplierName || '—' },
-    {
-      id: 'unitPrice',
-      label: 'Unit Price',
-      sortField: 'unitPrice',
-      numeric: true,
-      render: (p) => formatCurrency(p.unitPrice),
-    },
-    {
-      id: 'quantity',
-      label: 'Stock',
-      sortField: 'quantity',
-      numeric: true,
-      render: (p) => (
-        <Stack direction="row" spacing={1} justifyContent="flex-end" alignItems="center">
-          <span>{p.quantity}</span>
-          {p.quantity <= 0 ? (
-            <Chip size="small" label="Out" color="error" variant="outlined" />
-          ) : p.lowStock ? (
-            <Chip size="small" label="Low" color="warning" variant="outlined" />
-          ) : null}
-        </Stack>
-      ),
-    },
-    {
-      id: 'active',
-      label: 'Status',
-      sortField: 'active',
-      render: (p) => (
-        <Chip
-          size="small"
-          label={p.active ? 'Active' : 'Inactive'}
-          color={p.active ? 'success' : 'default'}
-          variant="outlined"
-        />
-      ),
-    },
-    ...(isAdmin
-      ? [
-          {
-            id: 'actions',
-            label: 'Actions',
-            align: 'right' as const,
-            render: (p: ProductResponse) => (
-              <Stack direction="row" spacing={0.5} justifyContent="flex-end">
-                <Tooltip title="Edit product">
-                  <IconButton size="small" aria-label={`Edit ${p.name}`} onClick={() => openEdit(p)}>
-                    <EditOutlinedIcon fontSize="small" />
-                  </IconButton>
-                </Tooltip>
-                <Tooltip title="Delete product">
-                  <IconButton
-                    size="small"
-                    color="error"
-                    aria-label={`Delete ${p.name}`}
-                    onClick={() => setDeletingProduct(p)}
-                  >
-                    <DeleteOutlineIcon fontSize="small" />
-                  </IconButton>
-                </Tooltip>
-              </Stack>
-            ),
-          },
-        ]
+    { id: 'name', label: 'Product', sortField: 'name', phone: 'name', render: (p) => <NameCell name={p.name} note={p.sku} onOpen={() => open(p.id)} /> },
+    { id: 'category', label: 'Category', phone: 'hidden', render: (p) => p.categoryName },
+    { id: 'supplier', label: 'Supplier', phone: 'hidden', wideOnly: true, render: (p) => p.supplierName || <Soft>None</Soft> },
+    { id: 'price', label: 'Price', sortField: 'unitPrice', numeric: true, phone: 'number', render: (p) => formatCurrency(p.unitPrice) },
+    ...(canViewAdminData
+      ? [{ id: 'cost', label: 'Cost', numeric: true, phone: 'hidden', wideOnly: true, render: (p) => <Soft>{formatCurrency(p.costPrice)}</Soft> } satisfies DataTableColumn<ProductResponse>]
+      : []),
+    { id: 'quantity', label: 'In stock', sortField: 'quantity', numeric: true, phone: 'note', render: (p) => <Count value={p.quantity} word="in stock" /> },
+    { id: 'status', label: 'Status', phone: 'state', render: (p) => <StatusLabel status={p.active ? stockStatus(p.quantity, p.reorderLevel) : 'INACTIVE'} /> },
+    ...(canViewAdminData
+      ? [{
+          id: 'actions',
+          label: 'Actions',
+          align: 'right',
+          phone: 'hidden',
+          render: (p) => (
+            <Stack direction="row" justifyContent="flex-end">
+              <GuardedIconButton size="small" label={`Edit ${p.name}`} onClick={() => setForm(p)}>
+                <EditOutlinedIcon fontSize="small" />
+              </GuardedIconButton>
+              <GuardedIconButton size="small" label={`Remove ${p.name}`} onClick={() => setRemoving(p)} disabled={!p.active}>
+                <DeleteOutlineIcon fontSize="small" />
+              </GuardedIconButton>
+            </Stack>
+          ),
+        } satisfies DataTableColumn<ProductResponse>]
       : []),
   ];
 
+  const addButton = canViewAdminData ? (
+    <GuardedButton variant="contained" startIcon={<AddIcon />} onClick={() => setForm('add')}>Add product</GuardedButton>
+  ) : null;
+
   return (
-    <Box>
-      <PageHeader
-        title="Products"
-        subtitle="Search catalog SKUs, filter by category or supplier, and monitor stock thresholds."
+    <>
+      <StockHeader
+        tab="Products"
+        subtitle="What you sell, with price and supplier."
         actions={
-          isAdmin ? (
-            <Button variant="contained" startIcon={<AddIcon />} onClick={openCreate}>
-              Create Product
-            </Button>
-          ) : null
+          <>
+            <GuardedButton variant="outlined" startIcon={<LocalShippingOutlinedIcon />} onClick={() => setForm('receive')}>Receive stock</GuardedButton>
+            {addButton}
+          </>
         }
       />
-
-      <Paper sx={{ p: 2, mb: 2 }}>
-        <Stack
-          direction={{ xs: 'column', md: 'row' }}
-          spacing={2}
-          useFlexGap
-          alignItems={{ md: 'center' }}
-          flexWrap="wrap"
-        >
-          <TextField
-            size="small"
-            label="Search products"
-            placeholder="Search by name or SKU…"
-            value={searchInput}
-            onChange={(e) => {
-              setSearchInput(e.target.value);
-              setPage(0);
-            }}
-            sx={{ minWidth: { xs: '100%', md: 240 } }}
-          />
-          <SearchSelect
-            source={activeCategories}
-            size="small"
-            label="Category"
-            emptyLabel="All Categories"
-            value={categoryFilter}
-            onChange={(id) => {
-              setCategoryFilter(id);
-              setPage(0);
-            }}
-            sx={{ minWidth: { xs: '100%', md: 180 }, width: 'auto' }}
-          />
-          <SearchSelect
-            source={activeSuppliers}
-            size="small"
-            label="Supplier"
-            emptyLabel="All Suppliers"
-            value={supplierFilter}
-            onChange={(id) => {
-              setSupplierFilter(id);
-              setPage(0);
-            }}
-            sx={{ minWidth: { xs: '100%', md: 180 }, width: 'auto' }}
-          />
-          <TextField
-            select
-            size="small"
-            label="Status"
-            value={activeFilter}
-            onChange={(e) => {
-              setActiveFilter(e.target.value as 'all' | 'true' | 'false');
-              setPage(0);
-            }}
-            sx={{ minWidth: { xs: '100%', md: 130 } }}
-          >
-            <MenuItem value="all">All</MenuItem>
-            <MenuItem value="true">Active</MenuItem>
-            <MenuItem value="false">Inactive</MenuItem>
-          </TextField>
-          <FormControlLabel
-            control={
-              <Switch
-                checked={lowStockOnly}
-                onChange={(e) => {
-                  setLowStockOnly(e.target.checked);
-                  setPage(0);
-                }}
-              />
-            }
-            label="Low stock only"
-          />
-        </Stack>
-      </Paper>
+      <FilterBar
+        search={{ label: 'Name or product code', value: search, onChange: (value) => list.setFilter('search', value) }}
+        active={list.activeFilters - (search ? 1 : 0)}
+        onClear={list.clearFilters}
+      >
+        <SearchSelect source={activeCategories} size="small" label="Category" emptyLabel="All categories" value={category} onChange={(id) => list.setFilter('category', id)} />
+        <SearchSelect source={activeSuppliers} size="small" label="Supplier" emptyLabel="All suppliers" value={supplier} onChange={(id) => list.setFilter('supplier', id)} />
+        <TextField select size="small" label="Stock" value={stock === 'low' ? 'low' : ''} onChange={(event) => list.setFilter('stock', event.target.value)} slotProps={{ select: { displayEmpty: true } }}>
+          <MenuItem value="">Any stock level</MenuItem>
+          <MenuItem value="low">Needs stock</MenuItem>
+        </TextField>
+        <TextField select size="small" label="Active or inactive" value={active} onChange={(event) => list.setFilter('active', event.target.value)} slotProps={{ select: { displayEmpty: true } }}>
+          <MenuItem value="">Active and inactive</MenuItem>
+          <MenuItem value="yes">Active</MenuItem>
+          <MenuItem value="no">Inactive</MenuItem>
+        </TextField>
+      </FilterBar>
 
       <DataTable
+        label="Products"
         columns={columns}
-        rows={data?.content ?? []}
         rowKey={(p) => p.id}
-        totalElements={data?.totalElements ?? 0}
-        page={page}
-        rowsPerPage={rowsPerPage}
-        sortField={sortField}
-        sortDirection={sortDirection}
-        loading={isLoading}
-        error={error ? extractErrorMessage(error) : null}
-        onRetry={() => refetch()}
-        onPageChange={setPage}
-        onRowsPerPageChange={(size) => {
-          setRowsPerPage(size);
-          setPage(0);
-        }}
-        onSortChange={handleSort}
+        onRowClick={(p) => open(p.id)}
+        {...tableProps(list, query)}
+        {...emptyList('product', list, search, {
+          title: 'No products yet',
+          description: 'Add the first product, then receive stock for it.',
+          action: addButton,
+        })}
       />
 
-      <Dialog open={dialogOpen} onClose={() => setDialogOpen(false)} maxWidth="sm" fullWidth>
-        <DialogTitle>{editingProduct ? 'Edit Product' : 'Create Product'}</DialogTitle>
-        <Box component="form" onSubmit={form.handleSubmit((v) => saveMutation.mutate(v))} noValidate>
-          <DialogContent>
-            <Stack spacing={2} sx={{ mt: 0.5 }}>
-              <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
-                <TextField
-                  label="SKU"
-                  fullWidth
-                  autoComplete="off"
-                  spellCheck={false}
-                  error={Boolean(form.formState.errors.sku)}
-                  helperText={form.formState.errors.sku?.message}
-                  {...form.register('sku')}
-                />
-                <TextField
-                  label="Name"
-                  fullWidth
-                  autoComplete="off"
-                  error={Boolean(form.formState.errors.name)}
-                  helperText={form.formState.errors.name?.message}
-                  {...form.register('name')}
-                />
-              </Stack>
-
-              <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
-                <Controller
-                  name="categoryId"
-                  control={form.control}
-                  render={({ field }) => (
-                    <SearchSelect
-                      source={activeCategories}
-                      label="Category"
-                      value={field.value ? String(field.value) : ''}
-                      valueLabel={
-                        editingProduct?.categoryId === field.value
-                          ? editingProduct?.categoryName
-                          : categoriesQuery.data?.content.find((c) => c.id === field.value)?.name
-                      }
-                      onChange={(id) => field.onChange(Number(id))}
-                      error={Boolean(form.formState.errors.categoryId)}
-                      helperText={form.formState.errors.categoryId?.message}
-                    />
-                  )}
-                />
-                <Controller
-                  name="supplierId"
-                  control={form.control}
-                  render={({ field }) => (
-                    <SearchSelect
-                      source={activeSuppliers}
-                      label="Supplier (Optional)"
-                      emptyLabel="None"
-                      value={field.value === undefined || field.value === null ? '' : String(field.value)}
-                      valueLabel={
-                        editingProduct?.supplierId === field.value ? (editingProduct?.supplierName ?? undefined) : undefined
-                      }
-                      onChange={(id) => field.onChange(id)}
-                    />
-                  )}
-                />
-              </Stack>
-
-              <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
-                <TextField
-                  label="Unit Price"
-                  type="number"
-                  inputProps={{ step: '0.01', min: 0 }}
-                  fullWidth
-                  error={Boolean(form.formState.errors.unitPrice)}
-                  helperText={form.formState.errors.unitPrice?.message}
-                  {...form.register('unitPrice')}
-                />
-                <TextField
-                  label="Cost Price"
-                  type="number"
-                  inputProps={{ step: '0.01', min: 0 }}
-                  fullWidth
-                  error={Boolean(form.formState.errors.costPrice)}
-                  helperText={form.formState.errors.costPrice?.message}
-                  {...form.register('costPrice')}
-                />
-              </Stack>
-
-              <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
-                {!editingProduct ? (
-                  <TextField
-                    label="Initial Quantity"
-                    type="number"
-                    inputProps={{ min: 0 }}
-                    fullWidth
-                    error={Boolean(form.formState.errors.quantity)}
-                    helperText={form.formState.errors.quantity?.message}
-                    {...form.register('quantity')}
-                  />
-                ) : null}
-                <TextField
-                  label="Reorder Level"
-                  type="number"
-                  inputProps={{ min: 0 }}
-                  fullWidth
-                  error={Boolean(form.formState.errors.reorderLevel)}
-                  helperText={
-                    form.formState.errors.reorderLevel?.message ??
-                    (editingProduct ? 'Stock quantity is managed via Inventory adjustments.' : undefined)
-                  }
-                  {...form.register('reorderLevel')}
-                />
-              </Stack>
-
-              <TextField
-                label="Description"
-                fullWidth
-                multiline
-                rows={2}
-                autoComplete="off"
-                error={Boolean(form.formState.errors.description)}
-                helperText={form.formState.errors.description?.message}
-                {...form.register('description')}
-              />
-            </Stack>
-          </DialogContent>
-          <DialogActions sx={{ px: 3, pb: 2 }}>
-            <Button onClick={() => setDialogOpen(false)} color="inherit">
-              Cancel
-            </Button>
-            <Button type="submit" variant="contained" disabled={saveMutation.isPending}>
-              {saveMutation.isPending ? 'Saving…' : editingProduct ? 'Save Changes' : 'Create Product'}
-            </Button>
-          </DialogActions>
-        </Box>
-      </Dialog>
-
+      <ProductPanel productId={openId} onClose={closePanel} />
+      {form === 'receive' ? (
+        <ReceiveDialog onClose={() => setForm(null)} />
+      ) : form ? (
+        <ProductFormDialog product={form === 'add' ? undefined : form} onClose={() => setForm(null)} />
+      ) : null}
       <ConfirmDialog
-        open={Boolean(deletingProduct)}
-        title="Delete product?"
-        message={`Deactivate product "${deletingProduct?.name}" (${deletingProduct?.sku})?`}
-        confirmLabel="Delete Product"
-        loading={deleteMutation.isPending}
-        onConfirm={() => deletingProduct && deleteMutation.mutate(deletingProduct.id)}
-        onCancel={() => setDeletingProduct(null)}
+        open={Boolean(removing)}
+        title={`Remove ${removing?.name}?`}
+        message="It disappears from New order and becomes inactive. Old orders keep it."
+        confirmLabel="Remove product"
+        loading={remove.isPending}
+        onConfirm={() => removing && remove.mutate(removing.id)}
+        onCancel={() => setRemoving(null)}
       />
-    </Box>
+    </>
   );
 }

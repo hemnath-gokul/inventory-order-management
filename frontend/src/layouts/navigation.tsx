@@ -33,11 +33,12 @@ export const NAVIGATION: NavEntry[] = [
   { group: 'Administration', label: 'Users', to: '/users', icon: GroupOutlinedIcon, roles: ['ROLE_ADMIN', 'ROLE_DEMO'] },
 ];
 
-/** One entry with three pages. */
+/** One entry with four pages. */
 export const STOCK_TABS = [
   { label: 'Products', to: '/products' },
   { label: 'Stock levels', to: '/inventory' },
   { label: 'Categories', to: '/categories' },
+  { label: 'Movements', to: '/inventory/movements' },
 ];
 
 /** The entry of the menu that belongs to an address. */

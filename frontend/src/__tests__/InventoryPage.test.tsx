@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { categoriesApi } from '../api/categoriesApi';
@@ -106,25 +106,28 @@ describe('InventoryPage', () => {
     renderInventoryForRole('ROLE_EMPLOYEE');
 
     expect(await screen.findByText('27-inch 4K Monitor')).toBeInTheDocument();
-    expect(screen.getByText('In stock')).toBeInTheDocument();
-    expect(screen.getByText('Low')).toBeInTheDocument();
-    expect(screen.getAllByRole('button', { name: 'Receive' })).toHaveLength(2);
-    expect(screen.queryByRole('button', { name: 'Adjust' })).not.toBeInTheDocument();
+    expect(screen.getByText('In stock', { selector: 'span' })).toBeInTheDocument();
+    expect(screen.getByText('Low', { selector: 'span' })).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: /^Receive (27|HDMI)/ })).toHaveLength(2);
+    expect(screen.queryByRole('button', { name: /^Adjust/ })).not.toBeInTheDocument();
   });
 
   it('renders Adjust action for ROLE_ADMIN', async () => {
     renderInventoryForRole('ROLE_ADMIN');
 
     expect(await screen.findByText('27-inch 4K Monitor')).toBeInTheDocument();
-    expect(screen.getAllByRole('button', { name: 'Adjust' })).toHaveLength(2);
+    expect(screen.getAllByRole('button', { name: /^Adjust/ })).toHaveLength(2);
   });
 
-  it('shows the demo account stock levels and history but no Receive or Adjust buttons', async () => {
+  it('shows the demo account stock levels and history, with Receive and Adjust switched off', async () => {
     renderInventoryForRole('ROLE_DEMO');
 
     expect(await screen.findByText('27-inch 4K Monitor')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Receive' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Adjust' })).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'View movements for 27-inch 4K Monitor' })).toBeInTheDocument();
+    for (const button of screen.getAllByRole('button', { name: /^(Receive|Adjust)/ })) {
+      expect(button).toHaveAttribute('aria-disabled', 'true');
+      fireEvent.click(button);
+    }
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Movements of 27-inch 4K Monitor' })).toHaveAttribute('href', '/inventory/movements?product=10');
   });
 });

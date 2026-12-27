@@ -1,8 +1,9 @@
-import { useState, type ReactNode } from 'react';
+import { lazy, Suspense, useState, type ReactNode } from 'react';
 import { useQueries, useQuery, type UseQueryResult } from '@tanstack/react-query';
 import { Box, Button, ButtonBase, Link, Skeleton, Table, TableBody, TableCell, TableHead, TableRow, Typography } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
+import LocalShippingOutlinedIcon from '@mui/icons-material/LocalShippingOutlined';
 import TableChartOutlinedIcon from '@mui/icons-material/TableChartOutlined';
 import WarningAmberIcon from '@mui/icons-material/WarningAmber';
 import { Link as RouterLink, useNavigate } from 'react-router-dom';
@@ -19,6 +20,7 @@ import { Panel } from '../components/Panel';
 import { SalesChart } from '../components/SalesChart';
 import { SampleDataBanner } from '../components/SampleDataBanner';
 import { StatusLabel } from '../components/StatusLabel';
+import type { ReceivedProduct } from '../components/StockDialogs';
 import { StockLevel } from '../components/StockLevel';
 import { usePermissions } from '../hooks/usePermissions';
 import { useWindowSize } from '../hooks/useWindowSize';
@@ -39,10 +41,14 @@ const monthName = new Intl.DateTimeFormat('en-GB', { month: 'long', timeZone: 'U
 const asDay = (date: string) => new Date(`${date}T00:00:00Z`);
 const needStock = (count: number) => `${formatInteger(count)} ${count === 1 ? 'product needs' : 'products need'} stock`;
 
+// Loaded when it is needed, so that the first page stays small.
+const ReceiveDialog = lazy(() => import('../components/StockDialogs').then((m) => ({ default: m.ReceiveDialog })));
+
 export function DashboardPage() {
   const { isAdmin, canViewAdminData, canWrite } = usePermissions();
   const { isPhone } = useWindowSize();
   const [range, setRange] = useState<SalesRange>('7');
+  const [receiving, setReceiving] = useState<ReceivedProduct | 'any' | null>(null);
   const today = daysAgoDateParam(0);
   const sales = salesRequests(range, today);
   const from = range === '12' ? sales.parts[0].from : addDays(today, 1 - Number(range));
@@ -115,6 +121,15 @@ export function DashboardPage() {
           </Box>
           {canViewAdminData && !isPhone ? rangeChoice('Period for the charts below', true) : null}
           {canWrite && !isPhone ? (
+            <Button
+              startIcon={<LocalShippingOutlinedIcon />}
+              onClick={() => setReceiving('any')}
+              sx={{ color: 'band.ink', border: '1px solid', borderColor: 'band.soft', px: 2, '&:hover': { borderColor: 'band.ink' } }}
+            >
+              Receive stock
+            </Button>
+          ) : null}
+          {canWrite && !isPhone ? (
             <Button component={RouterLink} to="/orders/new" startIcon={<AddIcon />} sx={{ bgcolor: 'common.white', color: 'band.bg', px: 2, '&:hover': { bgcolor: 'grey.200' } }}>
               New order
             </Button>
@@ -185,7 +200,7 @@ export function DashboardPage() {
                       {content.map((item) => (
                         <TableRow key={item.productId}>
                           <TableCell>
-                            <Link component={RouterLink} to={`/products?search=${encodeURIComponent(item.sku)}`} color="inherit" underline="hover" sx={{ fontWeight: 550 }}>
+                            <Link component={RouterLink} to={`/products?product=${item.productId}`} color="inherit" underline="hover" sx={{ fontWeight: 550 }}>
                               {item.name}
                             </Link>
                           </TableCell>
@@ -197,14 +212,15 @@ export function DashboardPage() {
                             <Box component="span" sx={{ color: 'text.secondary', display: { xs: 'none', md: 'inline' } }}> / {formatInteger(item.reorderLevel)}</Box>
                           </TableCell>
                           <TableCell align="right" sx={{ pl: 0 }}>
-                            <Button
-                              size="small"
-                              component={RouterLink}
-                              to={canViewAdminData ? `/reorder-suggestions?product=${item.productId}` : `/inventory?search=${encodeURIComponent(item.sku)}`}
-                              aria-label={`${canViewAdminData ? 'Reorder' : 'Receive'} ${item.name}`}
-                            >
-                              {canViewAdminData ? 'Reorder' : 'Receive'}
-                            </Button>
+                            {canViewAdminData ? (
+                              <Button size="small" component={RouterLink} to={`/reorder-suggestions?product=${item.productId}`} aria-label={`Reorder ${item.name}`}>
+                                Reorder
+                              </Button>
+                            ) : (
+                              <Button size="small" onClick={() => setReceiving({ ...item, id: item.productId })} aria-label={`Receive ${item.name}`}>
+                                Receive
+                              </Button>
+                            )}
                           </TableCell>
                         </TableRow>
                       ))}
@@ -261,6 +277,11 @@ export function DashboardPage() {
           ) : null}
         </Box>
       )}
+      {receiving ? (
+        <Suspense fallback={null}>
+          <ReceiveDialog product={receiving === 'any' ? undefined : receiving} onClose={() => setReceiving(null)} />
+        </Suspense>
+      ) : null}
     </Box>
   );
 }
