@@ -136,7 +136,9 @@ describe('AppLayout', () => {
     const button = dialog.getByRole('button', { name: 'Change password' });
     expect(button.getAttribute('aria-disabled') === 'true').toBe(shared);
     await userEvent.click(button);
-    expect(Boolean(screen.queryByRole('dialog', { name: 'Change your password' }))).toBe(!shared);
+    // The next window is loaded when it opens, so it may take a moment. For the shared account the first one stays.
+    expect(await screen.findByRole('dialog', { name: shared ? 'Profile and password' : 'Change your password' })).toBeInTheDocument();
+    expect(screen.queryAllByRole('dialog', { name: 'Change your password' })).toHaveLength(shared ? 0 : 1);
   });
 });
 
