@@ -184,7 +184,7 @@ Live since 2026-12-27. Only the web app changed. The rules, the limits and the t
 - [x] When the repeat finds out that the session has expired, the message says that the order may have been saved.
 - [x] Merged and published.
 
-### DATA-001: MySQL 9.6 and later do not check the creator of an order without a key — Built in pull request 62, not released
+### DATA-001: MySQL 9.6 and later do not check the creator of an order without a key — Done, live since 27 December 2026 (pull request 62)
 
 Found on 2026-12-27 while testing the tables of Feature 001. The live database could save an order without a key for an unknown user.
 MySQL 8.0 refuses it. **No wrong data today**, and the application cannot cause it, because it takes the user from the sign-in.

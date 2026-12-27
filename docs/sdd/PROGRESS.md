@@ -411,3 +411,12 @@ The deployment work is complete. These operational tasks are deferred. They need
 - **For the backlog:** the sample data writes today's stock movements in an order that does not follow the time, so the stock account of a sample product can look wrong. Real movements are not affected.
 - **Everything together:** all branches merged on one computer without conflict, 545 server tests on both MySQL versions, 434 web tests, sessions in four browsers, and the way back to the live version.
 - **Checks and what is missing:** [TESTING.md](TESTING.md#phase-8-redesign).
+
+## 2026-12-27: server release with V11 and V12
+
+- **Approved by the owner, merged in this order:** [55](https://github.com/hemnath-gokul/inventory-order-management/pull/55), [56](https://github.com/hemnath-gokul/inventory-order-management/pull/56), [61](https://github.com/hemnath-gokul/inventory-order-management/pull/61), [63](https://github.com/hemnath-gokul/inventory-order-management/pull/63), [62](https://github.com/hemnath-gokul/inventory-order-management/pull/62). `main` is `8d4c6e4`, the same files as the tested combination. CI passed on this commit.
+- **Before the merge:** a new backup, restored and compared, 14 of 14 tables with the same rows and checksums. On a restored copy: both migrations, 1,459 records the same, no order with an unknown creator, roles, one order for six equal requests, and the way back to the version before.
+- **Live, sessions switched off:** both migrations applied in 0.23 s. All 87 requests during the change answered. 1,459 records, all profit figures and all error answers are the same as before. Of the 14 old tables, 12 have the same checksums. The migration list has two more entries, and `users` differs, because the demo account gets a new random password at every start. The two new tables are empty.
+- **Sleep:** asleep about 7 minutes after the last request, first answer after 14.7 s, the session from before the sleep still valid. Memory at most 454 MB.
+- **Not checked on the live site:** a sign-in as employee or administrator, and creating an order. Both were checked on the restored copy, because the live data must not be changed.
+- **Next:** pull request 60, and the secret on a Vercel preview (T040). Each step needs its own approval.

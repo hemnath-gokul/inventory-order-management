@@ -75,9 +75,9 @@ The live demo is meant to cost nothing. After the first setup, follow the [Railw
 
 ## 4. Switching on browser sessions
 
-Not live yet. The order matters, and each step needs a decision of its own. Details: [vercel-proxy.md](../specs/001-refresh-tokens/contracts/vercel-proxy.md).
+Step 1 and the server release of step 2 were done on 27 December 2026. The secret and the later steps are open. The order matters, and each step needs a decision of its own. Details: [vercel-proxy.md](../specs/001-refresh-tokens/contracts/vercel-proxy.md).
 
-1. Back up the database and test the restore. The next server release adds two tables (V11).
+1. Back up the database and test the restore. The server release added two tables (V11).
 2. Release the server with `AUTH_SESSIONS_ENABLED=false`. Set the same `PROXY_SHARED_SECRET` (at least 32 random characters) on Railway and Vercel.
 3. Publish `frontend/vercel.json`, then set `VITE_API_BASE_URL` to an **empty value** on Vercel and redeploy.
 4. Check that two visitors appear with two addresses in the server log.
