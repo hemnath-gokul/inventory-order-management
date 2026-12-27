@@ -136,6 +136,19 @@ class BrowserSessionIntegrationTest extends AbstractSessionTest {
         assertThat(browser.send("/api/auth/session", credentials(PASSWORD)).getStatus()).isEqualTo(200);
     }
 
+    /** Spring Security clears the CSRF cookie at every request with a bearer token, unless it is told not to. */
+    @Test
+    void ordinaryRequestsLeaveTheCookiesAlone() throws Exception {
+        Browser browser = new Browser();
+        browser.signIn();
+
+        MockHttpServletResponse answer = perform(browser.withCookies(get("/api/auth/me"))
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + browser.accessToken));
+
+        assertThat(answer.getStatus()).isEqualTo(200);
+        assertThat(answer.getHeaders(HttpHeaders.SET_COOKIE)).isEmpty();
+    }
+
     @Test
     void passwordChangeEndsEveryDevice_andResetAndDisableToo() throws Exception {
         Browser one = new Browser();

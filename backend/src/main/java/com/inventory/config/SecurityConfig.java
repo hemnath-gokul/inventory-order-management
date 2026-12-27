@@ -20,6 +20,7 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.security.web.authentication.session.NullAuthenticatedSessionStrategy;
 import org.springframework.security.web.csrf.CsrfFilter;
 import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter;
 import org.springframework.security.web.util.matcher.RequestMatcher;
@@ -50,6 +51,9 @@ public class SecurityConfig {
             // Only the routes that use the session cookie. A bearer token is never sent by another website.
             http.csrf(csrf -> csrf
                             .csrfTokenRepository(SessionCookies.csrfRepository())
+                            // SessionController changes the token at sign-in and sign-out. The default would
+                            // remove the cookie at every request with a bearer token.
+                            .sessionAuthenticationStrategy(new NullAuthenticatedSessionStrategy())
                             .requireCsrfProtectionMatcher(CookieRoutes::needsProtection))
                     .addFilterBefore(new CookieRoutes(corsProperties.getAllowedOrigins(), accessDeniedHandler),
                             CsrfFilter.class);
