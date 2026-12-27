@@ -72,7 +72,7 @@ describe('LoginPage', () => {
     await user.dblClick(await screen.findByRole('button', { name: /try the demo/i }));
 
     expect(loginAsDemo).toHaveBeenCalledTimes(1);
-    expect(screen.getByRole('button', { name: 'Sign In' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Sign in' })).toBeDisabled();
   });
 
   it('shows validation errors when submitting empty fields', async () => {
@@ -80,7 +80,7 @@ describe('LoginPage', () => {
     const authValue = createAuthValue();
     renderLoginPage(authValue);
 
-    await user.click(screen.getByRole('button', { name: 'Sign In' }));
+    await user.click(screen.getByRole('button', { name: 'Sign in' }));
 
     expect(await screen.findByText('Email is required')).toBeInTheDocument();
     expect(screen.getByText('Password is required')).toBeInTheDocument();
@@ -94,7 +94,7 @@ describe('LoginPage', () => {
 
     await user.type(screen.getByLabelText('Email'), 'not-an-email');
     await user.type(screen.getByLabelText('Password'), 'Admin1234');
-    await user.click(screen.getByRole('button', { name: 'Sign In' }));
+    await user.click(screen.getByRole('button', { name: 'Sign in' }));
 
     expect(await screen.findByText('Enter a valid email address')).toBeInTheDocument();
     expect(authValue.login).not.toHaveBeenCalled();
@@ -107,7 +107,7 @@ describe('LoginPage', () => {
 
     await user.type(screen.getByLabelText('Email'), 'admin@inventory.local');
     await user.type(screen.getByLabelText('Password'), 'Admin1234');
-    await user.click(screen.getByRole('button', { name: 'Sign In' }));
+    await user.click(screen.getByRole('button', { name: 'Sign in' }));
 
     await waitFor(() => {
       expect(login).toHaveBeenCalledWith({
@@ -128,7 +128,7 @@ describe('LoginPage', () => {
 
     await user.type(screen.getByLabelText('Email'), 'admin@inventory.local');
     await user.type(screen.getByLabelText('Password'), 'wrongpass');
-    await user.click(screen.getByRole('button', { name: 'Sign In' }));
+    await user.click(screen.getByRole('button', { name: 'Sign in' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Invalid email or password');
   });
