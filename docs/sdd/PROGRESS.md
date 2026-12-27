@@ -434,4 +434,6 @@ The deployment work is complete. These operational tasks are deferred. They need
 - **Tested with a throwaway value:** Vercel adds the protected variable to forwarded requests, a value from outside is replaced, and a wrong or missing secret is never accepted. It is in no public file, answer or log. [Results](../../specs/001-refresh-tokens/contracts/vercel-proxy.md#result-of-t040-27-december-2026).
 - **The live server was not contacted**, and nothing was merged. The temporary branch is deleted.
 - **New in the backlog:** OPS-002, nobody can sign in at the second Vercel address. UI-002, the redesign needs the correction of the selection fields.
-- **Next, each with its own approval:** decide OPS-002, then the secret on both servers, then pull requests 57 to 59.
+- **Clean-up checked on 2026-12-28:** no test variable and no test branch is left.
+- **OPS-002 decided:** the second address redirects to the main website. The rule is in the draft pull request 57.
+- **Next, each with its own approval:** the secret on both servers, then pull requests 57 to 59.
