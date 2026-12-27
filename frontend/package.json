@@ -13,6 +13,7 @@
   "dependencies": {
     "@emotion/react": "^11.14.0",
     "@emotion/styled": "^11.14.0",
+    "@fontsource-variable/geist": "5.3.1",
     "@hookform/resolvers": "^7.0.22",
     "@mui/icons-material": "^6.4.0",
     "@mui/material": "^6.4.0",
@@ -22,7 +23,6 @@
     "react-dom": "^18.3.1",
     "react-hook-form": "^7.54.0",
     "react-router-dom": "^7.18.8",
-    "recharts": "^3.11.3",
     "zod": "^4.6.7"
   },
   "devDependencies": {

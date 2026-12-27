@@ -9,7 +9,8 @@ export interface AuthContextValue {
   login: (credentials: LoginRequest) => Promise<void>;
   /** Signs in as the read-only demo account (no password needed). */
   loginAsDemo: () => Promise<void>;
-  logout: () => void;
+  /** The notice tells on the sign-in page why it was needed. */
+  logout: (notice?: string) => void;
   /** Why the last session ended. Shown on the sign-in page. */
   notice?: string | null;
   hasRole: (roles: RoleName[]) => boolean;

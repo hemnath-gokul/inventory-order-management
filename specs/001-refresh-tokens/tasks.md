@@ -47,7 +47,7 @@ Paths: `BE` is `backend/src/main/java/com/inventory`, `BT` is `backend/src/test/
 - [x] T034 [US4] Bearer-only tests in BT/ApiClientAuthIntegrationTest.java: /login sets no cookie, ignores one that is sent, needs no CSRF token, shares the login limit with /session, and its token stops after an admin reset (FR-008, FR-011, D5)
 
 - [x] T038 [US2] Failing tests first, then the visitor's address in BE/config: `x-vercel-forwarded-for` only with the correct `PROXY_SHARED_SECRET` or, during a change, `PROXY_SHARED_SECRET_PREVIOUS`, else as today. All cases of the table in architecture.md, section 16. Used by the login limit and the log. Never log the secret (FR-016, D13). Released **before** T027
-- [ ] T040 [US2] Test the real Vercel variable on a preview that is never merged, with a throwaway value: it arrives as header, a value from outside is replaced, and it is not in the built files. **Before T027.** Creating the variable needs its own approval (FR-016, D13)
+- [x] T040 [US2] Test the real Vercel variable on a preview that is never merged, with a throwaway value: it arrives as header, a value from outside is replaced, and it is not in the built files. **Before T027.** Creating the variable needs its own approval (FR-016, D13). Done 2026-12-27, results in [vercel-proxy.md](contracts/vercel-proxy.md#result-of-t040-27-december-2026)
 
 ## Phase 5: Browser (pack T06)
 
@@ -57,7 +57,7 @@ Paths: `BE` is `backend/src/main/java/com/inventory`, `BT` is `backend/src/test/
 - [x] T024 [US1] Cross-tab coordination, sign-out broadcast and same-person check (FR-006, FR-012)
 - [x] T025 [US1] One shared renewal in FE/api/axiosClient.ts. Renew before sending when less than 30 seconds are left, and never by a timer (D10). Wait 5 seconds for a renewal and repeat it once. Do not cut off the repeat, the server may be waking up. A renewal is not a new session, so running requests and the kept order stay. Repeat reads, and orders only under the four D8 conditions (FR-003, FR-006)
 - [x] T026 [US2] Offline messages and pending logout (FR-009)
-- [ ] T027 [US1] Same-origin routing in frontend/vite.config.ts and frontend/vercel.json (D1). **Before T021, after T040, and after T038 is live**, as its own pull request. Vercel adds the secret header
+- [x] T027 [US1] Same-origin routing in frontend/vite.config.ts and frontend/vercel.json (D1). **Before T021, after T040, and after T038 is live**, as its own pull request. Vercel adds the secret header
 
 ## Phase 6: Checkout proof (pack T07)
 
@@ -69,7 +69,7 @@ Paths: `BE` is `backend/src/main/java/com/inventory`, `BT` is `backend/src/test/
 - [x] T030 Run all of quickstart.md and record AC01 to AC16 in docs/sdd/TESTING.md
 - [x] T031 Rehearse both ways back on a restored backup: switch off, and the older version with a new JWT_SECRET
 - [x] T032 Update README, docs/deployment.md (with the change of the secret and the way back) and the Postman collection, and add the ADR to ARCHITECTURE_DECISIONS.md
-- [ ] T039 Lost answer, reload during a renewal, two tabs and sign-out in Chromium, Firefox, WebKit **and on a real phone**, against an isolated copy with HTTPS. How the phone reaches the copy without a purchase is decided in 7.5. **Before T037** (D9)
+- [ ] T039 Lost answer, reload during a renewal, two tabs and sign-out in Chromium, Firefox, WebKit **and on a real phone**, against an isolated copy with HTTPS. How the phone reaches the copy without a purchase is decided in 7.5. **Before T037** (D9). Chrome, Edge, Firefox and WebKit are done, see [TESTING.md](../../docs/sdd/TESTING.md#the-whole-stack-together). The phone is open
 - [ ] T037 Switch on, only after T039: backup, Railway variables, sign-in by the owner as employee and administrator, comparison. Needs its own approval
 
 ## Dependencies

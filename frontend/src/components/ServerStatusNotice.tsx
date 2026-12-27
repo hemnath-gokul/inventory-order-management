@@ -14,7 +14,7 @@ function WakingNotice() {
   return (
     <Paper sx={{ mb: 2.5, p: 2, borderColor: 'primary.light' }}>
       <Box role="status">
-        <Typography variant="subtitle2" fontWeight={700}>
+        <Typography component="p" variant="subtitle2" fontWeight={700}>
           Waking up the demo server
         </Typography>
         <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>

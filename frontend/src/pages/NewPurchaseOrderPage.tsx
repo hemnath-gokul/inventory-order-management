@@ -1,31 +1,23 @@
 import { useMemo, useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
-import {
-  Alert,
-  Box,
-  Button,
-  FormControlLabel,
-  Grid2,
-  IconButton,
-  Paper,
-  Stack,
-  Switch,
-  TextField,
-  Tooltip,
-  Typography,
-} from '@mui/material';
+import { useMutation } from '@tanstack/react-query';
+import { Alert, Box, Button, Checkbox, FormControlLabel, IconButton, Paper, TextField, Tooltip, Typography } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
-import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
 import { Controller, useFieldArray, useForm, useWatch } from 'react-hook-form';
 import { Link as RouterLink, useLocation, useNavigate } from 'react-router-dom';
 import { z } from 'zod';
 import { purchaseOrdersApi } from '../api/purchaseOrdersApi';
 import type { CreatePurchaseOrderRequest } from '../api/types';
+import { ConfirmDialog } from '../components/ConfirmDialog';
+import { FieldRow } from '../components/FormDialog';
+import { Optional } from '../components/Optional';
 import { PageHeader } from '../components/PageHeader';
 import { SearchSelect } from '../components/SearchSelect';
+import { useLeaveQuestion } from '../hooks/useLeaveQuestion';
+import { useRefresh } from '../hooks/useRefresh';
 import { useToast } from '../hooks/useToast';
+import { useWindowSize } from '../hooks/useWindowSize';
 import { extractErrorMessage } from '../utils/errorUtils';
 import { formatCurrency } from '../utils/formatters';
 import { MAX_AMOUNT, MAX_QUANTITY, TOO_EXPENSIVE, TOO_MANY } from '../utils/numberFields';
@@ -38,27 +30,29 @@ export interface NewPurchaseOrderPrefill {
 }
 
 const lineSchema = z.object({
-  productId: z.string().min(1, 'Select a product'),
+  productId: z.string().min(1, 'Choose a product'),
   quantityOrdered: z
     .string()
     .trim()
-    .min(1, 'Required')
-    .refine((v) => Number.isInteger(Number(v)) && Number(v) >= 1, 'Whole number ≥ 1')
+    .min(1, 'Enter a quantity')
+    .refine((v) => Number(v) >= 1, 'Enter 1 or more')
+    .refine((v) => Number.isInteger(Number(v)), 'Enter a whole number')
     .refine((v) => Number(v) <= MAX_QUANTITY, TOO_MANY),
   unitCost: z
     .string()
     .trim()
-    .min(1, 'Required')
-    .refine((v) => /^\d+(\.\d{1,2})?$/.test(v), 'Amount ≥ 0, max 2 decimals')
+    .min(1, 'Enter a cost')
+    .refine((v) => /^\d+(\.\d+)?$/.test(v), 'Enter 0 or more')
+    .refine((v) => !/\.\d{3,}$/.test(v), 'Max 2 decimals')
     .refine((v) => Number(v) <= MAX_AMOUNT, TOO_EXPENSIVE),
 });
 
 const purchaseOrderSchema = z
   .object({
-    supplierId: z.string().min(1, 'Select a supplier'),
+    supplierId: z.string().min(1, 'Choose a supplier'),
     expectedDate: z.string().optional(),
     notes: z.string().trim().max(500, 'Max 500 characters').optional(),
-    items: z.array(lineSchema).min(1, 'Add at least one line item'),
+    items: z.array(lineSchema).min(1, 'Add at least one product'),
   })
   .superRefine((values, ctx) => {
     const seen = new Set<string>();
@@ -70,7 +64,7 @@ const purchaseOrderSchema = z
         ctx.addIssue({
           code: 'custom',
           path: ['items', index, 'productId'],
-          message: 'Product already added on another line',
+          message: 'This product is already in the list',
         });
       }
       seen.add(item.productId);
@@ -79,17 +73,18 @@ const purchaseOrderSchema = z
 
 type PurchaseOrderFormValues = z.infer<typeof purchaseOrderSchema>;
 
-const EMPTY_LINE = { productId: '', quantityOrdered: '1', unitCost: '' };
+const EMPTY_LINE = { productId: '', quantityOrdered: '', unitCost: '' };
+
+/** Product, quantity, unit cost, amount and the button to remove the line. */
+const COLUMNS = 'minmax(0, 1fr) 110px 130px 110px 40px';
 
 export function NewPurchaseOrderPage() {
   const navigate = useNavigate();
   const location = useLocation();
-  const queryClient = useQueryClient();
-  const { showSuccess, showError } = useToast();
+  const refresh = useRefresh();
+  const { showSuccess } = useToast();
   const prefill = (location.state as { prefill?: NewPurchaseOrderPrefill } | null)?.prefill;
-
   const [supplierProductsOnly, setSupplierProductsOnly] = useState(true);
-  const [submitError, setSubmitError] = useState<string | null>(null);
 
   const form = useForm<PurchaseOrderFormValues>({
     resolver: zodResolver(purchaseOrderSchema),
@@ -97,251 +92,208 @@ export function NewPurchaseOrderPage() {
       supplierId: prefill ? String(prefill.supplierId) : '',
       expectedDate: '',
       notes: '',
-      items:
-        prefill && prefill.items.length > 0
-          ? prefill.items.map((i) => ({
-              productId: String(i.productId),
-              quantityOrdered: String(i.quantityOrdered),
-              unitCost: i.unitCost !== null ? i.unitCost.toFixed(2) : '',
-            }))
-          : [EMPTY_LINE],
+      items: prefill?.items.length
+        ? prefill.items.map((item) => ({
+            productId: String(item.productId),
+            quantityOrdered: String(item.quantityOrdered),
+            unitCost: item.unitCost === null ? '' : item.unitCost.toFixed(2),
+          }))
+        : [EMPTY_LINE],
     },
   });
+  const { errors, isDirty } = form.formState;
   const { fields, append, remove } = useFieldArray({ control: form.control, name: 'items' });
   const supplierId = useWatch({ control: form.control, name: 'supplierId' });
-  const watchedItems = useWatch({ control: form.control, name: 'items' });
+  const lines = useWatch({ control: form.control, name: 'items' });
+  const leaving = useLeaveQuestion(isDirty);
+  // Only there: on a wide window the names stand above the columns.
+  const { isPhone } = useWindowSize();
 
   const filterBySupplier = supplierProductsOnly && Boolean(supplierId);
-  const productSource = useMemo(
-    () => activeProducts(filterBySupplier ? Number(supplierId) : undefined),
-    [filterBySupplier, supplierId],
-  );
+  const productSource = useMemo(() => activeProducts(filterBySupplier ? Number(supplierId) : undefined), [filterBySupplier, supplierId]);
   const prefillLabels = new Map((prefill?.items ?? []).map((item) => [String(item.productId), productLabel(item)]));
 
-  const estimatedTotal = (watchedItems ?? []).reduce((sum, line) => {
-    const qty = Number(line?.quantityOrdered);
-    const cost = Number(line?.unitCost);
-    return Number.isFinite(qty) && Number.isFinite(cost) ? sum + qty * cost : sum;
-  }, 0);
+  // Nothing or something wrong counts as 0 here. The messages say what is missing.
+  const amountOf = (line?: { quantityOrdered?: string; unitCost?: string }) => Number(line?.quantityOrdered) * Number(line?.unitCost) || 0;
+  const total = lines.reduce((sum, line) => sum + amountOf(line), 0);
 
-  const createMutation = useMutation({
+  const save = useMutation({
     mutationFn: (payload: CreatePurchaseOrderRequest) => purchaseOrdersApi.create(payload),
     onSuccess: (created) => {
-      queryClient.invalidateQueries({ queryKey: ['purchase-orders'] });
-      showSuccess(`Draft purchase order ${created.poNumber} created`);
+      refresh('purchase-orders');
+      showSuccess(`Draft saved as ${created.poNumber}.`);
+      leaving.allow();
       navigate(`/purchase-orders/${created.id}`);
-    },
-    onError: (err) => {
-      const message = extractErrorMessage(err);
-      setSubmitError(message);
-      showError(message);
     },
   });
 
-  const handleValidSubmit = (values: PurchaseOrderFormValues) => {
-    setSubmitError(null);
-    createMutation.mutate({
+  const submit = (values: PurchaseOrderFormValues) =>
+    save.mutate({
       supplierId: Number(values.supplierId),
       expectedDate: values.expectedDate || null,
-      notes: values.notes?.trim() || undefined,
+      notes: values.notes || undefined,
       items: values.items.map((item) => ({
         productId: Number(item.productId),
         quantityOrdered: Number(item.quantityOrdered),
         unitCost: Number(item.unitCost),
       })),
     });
-  };
-
-  const itemsRootError = form.formState.errors.items?.root?.message ?? form.formState.errors.items?.message;
 
   return (
-    <Box>
-      <PageHeader
-        title="New Purchase Order"
-        subtitle="Create a draft order for a supplier. You can mark it as ordered once it has been placed."
-        actions={
-          <Button component={RouterLink} to="/purchase-orders" variant="outlined" startIcon={<ArrowBackIcon />}>
-            Back
-          </Button>
-        }
-      />
-
-      <Box component="form" noValidate onSubmit={form.handleSubmit(handleValidSubmit)}>
-        {submitError ? (
-          <Alert severity="error" sx={{ mb: 2 }}>
-            {submitError}
-          </Alert>
-        ) : null}
-
-        <Paper sx={{ p: { xs: 2, sm: 3 }, mb: 2 }}>
-          <Grid2 container spacing={2}>
-            <Grid2 size={{ xs: 12, md: 5 }}>
-              <Controller
-                control={form.control}
-                name="supplierId"
-                render={({ field, fieldState }) => (
-                  <SearchSelect
-                    source={activeSuppliers}
-                    label="Supplier"
-                    required
-                    value={field.value}
-                    onChange={(id) => field.onChange(id)}
-                    error={Boolean(fieldState.error)}
-                    helperText={fieldState.error?.message}
-                  />
-                )}
-              />
-            </Grid2>
-            <Grid2 size={{ xs: 12, md: 3 }}>
-              <TextField
-                fullWidth
-                type="date"
-                label="Expected delivery"
-                InputLabelProps={{ shrink: true }}
-                {...form.register('expectedDate')}
-              />
-            </Grid2>
-            <Grid2 size={{ xs: 12, md: 4 }}>
-              <TextField
-                fullWidth
-                label="Notes"
-                {...form.register('notes')}
-                error={Boolean(form.formState.errors.notes)}
-                helperText={form.formState.errors.notes?.message}
-              />
-            </Grid2>
-          </Grid2>
-        </Paper>
-
-        <Paper sx={{ p: { xs: 2, sm: 3 }, mb: 2 }}>
-          <Stack
-            direction={{ xs: 'column', sm: 'row' }}
-            justifyContent="space-between"
-            alignItems={{ sm: 'center' }}
-            spacing={1}
-            sx={{ mb: 2 }}
-          >
-            <Typography variant="subtitle1" fontWeight={600}>
-              Line items
-            </Typography>
-            <FormControlLabel
-              control={
-                <Switch
-                  checked={supplierProductsOnly}
-                  onChange={(e) => setSupplierProductsOnly(e.target.checked)}
-                  disabled={!supplierId}
+    <>
+      <PageHeader title="New purchase order" subtitle="It starts as a draft. Mark it as ordered when the supplier has it." />
+      <Paper component="form" noValidate onSubmit={form.handleSubmit(submit)} sx={{ maxWidth: 940 }}>
+        <Box sx={{ display: 'grid', gap: 2.5, p: { xs: 2, md: 3 }, '& > *': { minWidth: 0 } }}>
+          {save.error ? <Alert severity="error">{extractErrorMessage(save.error)}</Alert> : null}
+          <FieldRow>
+            <Controller
+              control={form.control}
+              name="supplierId"
+              render={({ field, fieldState }) => (
+                <SearchSelect
+                  source={activeSuppliers}
+                  size="small"
+                  label="Supplier"
+                  placeholder="Type a supplier"
+                  value={field.value}
+                  onChange={(id) => field.onChange(id)}
+                  error={Boolean(fieldState.error)}
+                  helperText={fieldState.error?.message}
                 />
-              }
-              label="Only this supplier's products"
+              )}
             />
-          </Stack>
+            <TextField size="small" type="date" label={<Optional>Expected delivery</Optional>} {...form.register('expectedDate')} />
+          </FieldRow>
 
-          {itemsRootError ? (
-            <Alert severity="error" sx={{ mb: 2 }}>
-              {itemsRootError}
-            </Alert>
-          ) : null}
-
-          <Stack spacing={2}>
-            {fields.map((field, index) => {
-              const lineErrors = form.formState.errors.items?.[index];
-              const line = watchedItems?.[index];
-              const lineTotal = Number(line?.quantityOrdered) * Number(line?.unitCost);
-              return (
-                <Grid2 container spacing={1.5} key={field.id} alignItems="flex-start">
-                  <Grid2 size={{ xs: 12, md: 5 }}>
+          <section aria-labelledby="purchase-products">
+            <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 1, mb: 1 }}>
+              <Typography id="purchase-products" variant="subtitle1" component="h2">Products</Typography>
+              <FormControlLabel
+                control={<Checkbox size="small" checked={supplierProductsOnly} onChange={(event) => setSupplierProductsOnly(event.target.checked)} />}
+                label="Only products of this supplier"
+                disabled={!supplierId}
+                sx={{ mr: 0 }}
+              />
+            </Box>
+            <Box
+              aria-hidden="true"
+              sx={{ display: { xs: 'none', md: 'grid' }, gridTemplateColumns: COLUMNS, gap: 1.25, mb: 0.75, fontSize: '0.8125rem', color: 'text.secondary' }}
+            >
+              <span>Product</span>
+              <span>Quantity</span>
+              <span>Unit cost, ₹</span>
+              <Box component="span" sx={{ textAlign: 'right' }}>Cost</Box>
+            </Box>
+            <Box sx={{ display: 'grid', gap: { xs: 2, md: 1.25 } }}>
+              {fields.map((field, index) => {
+                const wrong = errors.items?.[index];
+                const number = index + 1;
+                return (
+                  <Box
+                    key={field.id}
+                    role="group"
+                    aria-label={`Product ${number}`}
+                    sx={{
+                      display: 'grid',
+                      gridTemplateColumns: { xs: '1fr 1fr 40px', md: COLUMNS },
+                      gap: 1.25,
+                      alignItems: { xs: 'end', md: 'start' },
+                      '& > *': { minWidth: 0 },
+                      '& > .MuiAutocomplete-root': { gridColumn: { xs: '1 / -1', md: 'auto' } },
+                      pb: { xs: 2, md: 0 },
+                      borderBottom: { xs: '1px solid', md: 0 },
+                      borderColor: { xs: 'divider', md: 'transparent' },
+                    }}
+                  >
                     <Controller
                       control={form.control}
                       name={`items.${index}.productId`}
-                      render={({ field: productField }) => (
+                      render={({ field: product }) => (
                         <SearchSelect
                           source={productSource}
-                          label={`Product ${index + 1}`}
-                          value={productField.value}
-                          valueLabel={prefillLabels.get(productField.value)}
-                          onChange={(id, product) => {
-                            productField.onChange(id);
-                            const currentCost = form.getValues(`items.${index}.unitCost`);
-                            if (product && product.costPrice !== null && !currentCost) {
-                              form.setValue(`items.${index}.unitCost`, product.costPrice.toFixed(2));
+                          size="small"
+                          label=""
+                          ariaLabel={`Product ${number}`}
+                          placeholder="Type a product"
+                          value={product.value}
+                          valueLabel={prefillLabels.get(product.value)}
+                          onChange={(id, item) => {
+                            product.onChange(id);
+                            // The known cost is a start. What was typed already stays.
+                            if (item && item.costPrice !== null && !form.getValues(`items.${index}.unitCost`)) {
+                              form.setValue(`items.${index}.unitCost`, item.costPrice.toFixed(2));
                             }
                           }}
-                          error={Boolean(lineErrors?.productId)}
-                          helperText={lineErrors?.productId?.message}
+                          error={Boolean(wrong?.productId)}
+                          helperText={wrong?.productId?.message}
                         />
                       )}
                     />
-                  </Grid2>
-                  <Grid2 size={{ xs: 6, md: 2 }}>
                     <TextField
-                      fullWidth
+                      size="small"
                       type="number"
-                      label="Quantity"
-                      inputProps={{ min: 1, step: 1, 'aria-label': `Quantity for line ${index + 1}` }}
+                      label={isPhone ? 'Quantity' : undefined}
+                      slotProps={{ htmlInput: { min: 1, 'aria-label': `Quantity, product ${number}` } }}
+                      error={Boolean(wrong?.quantityOrdered)}
+                      helperText={wrong?.quantityOrdered?.message}
                       {...form.register(`items.${index}.quantityOrdered`)}
-                      error={Boolean(lineErrors?.quantityOrdered)}
-                      helperText={lineErrors?.quantityOrdered?.message}
                     />
-                  </Grid2>
-                  <Grid2 size={{ xs: 6, md: 2 }}>
                     <TextField
-                      fullWidth
+                      size="small"
                       type="number"
-                      label="Unit cost"
-                      inputProps={{ min: 0, step: '0.01', 'aria-label': `Unit cost for line ${index + 1}` }}
+                      label={isPhone ? 'Unit cost, ₹' : undefined}
+                      slotProps={{ htmlInput: { min: 0, step: '0.01', 'aria-label': `Unit cost, product ${number}` } }}
+                      error={Boolean(wrong?.unitCost)}
+                      helperText={wrong?.unitCost?.message}
                       {...form.register(`items.${index}.unitCost`)}
-                      error={Boolean(lineErrors?.unitCost)}
-                      helperText={lineErrors?.unitCost?.message}
                     />
-                  </Grid2>
-                  <Grid2 size={{ xs: 10, md: 2 }} sx={{ display: 'flex', alignItems: 'center', minHeight: 56 }}>
-                    <Typography variant="body2" fontWeight={600} sx={{ fontVariantNumeric: 'tabular-nums' }}>
-                      {Number.isFinite(lineTotal) ? formatCurrency(lineTotal) : '—'}
-                    </Typography>
-                  </Grid2>
-                  <Grid2 size={{ xs: 2, md: 1 }} sx={{ display: 'flex', alignItems: 'center', minHeight: 56 }}>
-                    <Tooltip title="Remove line">
+                    <Box sx={{ display: { xs: 'none', md: 'block' }, textAlign: 'right', lineHeight: '40px', fontVariantNumeric: 'tabular-nums' }}>
+                      {formatCurrency(amountOf(lines[index]))}
+                    </Box>
+                    <Tooltip title={fields.length === 1 ? '' : 'Remove'}>
                       <span>
-                        <IconButton
-                          aria-label={`Remove line ${index + 1}`}
-                          onClick={() => remove(index)}
-                          disabled={fields.length === 1}
-                        >
+                        <IconButton aria-label={`Remove product ${number}`} onClick={() => remove(index)} disabled={fields.length === 1}>
                           <DeleteOutlineIcon fontSize="small" />
                         </IconButton>
                       </span>
                     </Tooltip>
-                  </Grid2>
-                </Grid2>
-              );
-            })}
-          </Stack>
-
-          <Stack
-            direction={{ xs: 'column', sm: 'row' }}
-            justifyContent="space-between"
-            alignItems={{ sm: 'center' }}
-            spacing={2}
-            sx={{ mt: 2 }}
-          >
-            <Button startIcon={<AddIcon />} onClick={() => append({ ...EMPTY_LINE })}>
-              Add line
+                  </Box>
+                );
+              })}
+            </Box>
+            <Button variant="outlined" startIcon={<AddIcon />} onClick={() => append({ ...EMPTY_LINE }, { shouldFocus: false })} sx={{ mt: 1.5 }}>
+              Add a product
             </Button>
-            <Typography variant="subtitle1" fontWeight={700} sx={{ fontVariantNumeric: 'tabular-nums' }}>
-              Estimated total: {formatCurrency(estimatedTotal)}
-            </Typography>
-          </Stack>
-        </Paper>
+          </section>
 
-        <Stack direction="row" justifyContent="flex-end" spacing={1}>
-          <Button component={RouterLink} to="/purchase-orders" color="inherit">
-            Cancel
-          </Button>
-          <Button type="submit" variant="contained" disabled={createMutation.isPending}>
-            {createMutation.isPending ? 'Creating…' : 'Create Draft'}
-          </Button>
-        </Stack>
-      </Box>
-    </Box>
+          <TextField
+            label={<Optional>Note</Optional>}
+            multiline
+            minRows={2}
+            error={Boolean(errors.notes)}
+            helperText={errors.notes?.message}
+            {...form.register('notes')}
+          />
+        </Box>
+        <Box
+          sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'flex-end', gap: 1.25, px: { xs: 2, md: 3 }, py: 1.75, borderTop: '1px solid', borderColor: 'divider' }}
+        >
+          <Box aria-live="polite" sx={{ mr: 'auto', fontSize: '1.125rem', fontVariantNumeric: 'tabular-nums' }}>
+            Total <strong>{formatCurrency(total)}</strong>
+          </Box>
+          <Button component={RouterLink} to="/purchase-orders" variant="outlined">Cancel</Button>
+          <Button type="submit" variant="contained" disabled={save.isPending}>{save.isPending ? 'Saving…' : 'Save as draft'}</Button>
+        </Box>
+      </Paper>
+      <ConfirmDialog
+        open={leaving.isAsking}
+        title="Leave without saving?"
+        message="This purchase order is not saved yet. What you entered is lost."
+        confirmLabel="Leave"
+        cancelLabel="Stay here"
+        onConfirm={leaving.leave}
+        onCancel={leaving.stay}
+      />
+    </>
   );
 }

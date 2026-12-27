@@ -1,12 +1,11 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { reportsApi } from '../api/reportsApi';
-import type { RoleName } from '../api/types';
-import { AuthContext, type AuthContextValue } from '../context/auth-context';
-import { ToastProvider } from '../context/ToastContext';
+import type { DashboardSummaryResponse, RoleName } from '../api/types';
 import { ReportsPage } from '../pages/ReportsPage';
+import { renderPage } from '../test/purchaseOrderTestUtils';
+import { daysAgoDateParam } from '../utils/formatters';
 
 vi.mock('../api/reportsApi', () => ({
   reportsApi: {
@@ -21,44 +20,19 @@ vi.mock('../api/reportsApi', () => ({
   },
 }));
 
-function renderReportsForRole(role: RoleName) {
-  const queryClient = new QueryClient({
-    defaultOptions: { queries: { retry: false } },
-  });
+const renderReportsForRole = (role: RoleName, search = '') =>
+  renderPage(<ReportsPage />, { role, path: '/reports', initialEntry: `/reports${search}` });
 
-  const authValue: AuthContextValue = {
-    user: {
-      id: 1,
-      fullName: role === 'ROLE_ADMIN' ? 'Admin User' : 'Employee User',
-      email: 'user@inventory.local',
-      role,
-    },
-    token: 'mock-jwt',
-    isAuthenticated: true,
-    isLoading: false,
-    login: vi.fn().mockResolvedValue(undefined),
-    loginAsDemo: vi.fn().mockResolvedValue(undefined),
-    logout: vi.fn(),
-    hasRole: (roles) => roles.includes(role),
-  };
-
-  return render(
-    <QueryClientProvider client={queryClient}>
-      <AuthContext.Provider value={authValue}>
-        <ToastProvider>
-          <ReportsPage />
-        </ToastProvider>
-      </AuthContext.Provider>
-    </QueryClientProvider>,
-  );
-}
+/** Two days with sales in the default period, which are the last 30 days. */
+const day = (back: number) => daysAgoDateParam(back);
 
 describe('ReportsPage', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.mocked(reportsApi.getDashboardSummary).mockResolvedValue({ totalInventoryValue: 4321 } as DashboardSummaryResponse);
     vi.mocked(reportsApi.getSalesReport).mockResolvedValue([
-      { period: '2026-12-10', orderCount: 3, revenue: 300, averageOrderValue: 100, cost: 180, profit: 120 },
-      { period: '2026-12-11', orderCount: 2, revenue: 250, averageOrderValue: 125, cost: 150, profit: 100 },
+      { period: day(3), orderCount: 3, revenue: 300, averageOrderValue: 100, cost: 180, profit: 120 },
+      { period: day(2), orderCount: 2, revenue: 250, averageOrderValue: 125, cost: 150, profit: 100 },
     ]);
     vi.mocked(reportsApi.getTopProducts).mockResolvedValue([
       {
@@ -122,36 +96,43 @@ describe('ReportsPage', () => {
     });
   });
 
-  it('shows only the Low Stock report to ROLE_EMPLOYEE and never requests financial data', async () => {
-    renderReportsForRole('ROLE_EMPLOYEE');
+  const figure = (name: string) => screen.getByText(name, { selector: 'dt' }).nextElementSibling;
 
-    expect(await screen.findByText('HDMI Cable')).toBeInTheDocument();
-    expect(screen.getByText('Out')).toBeInTheDocument();
+  it('shows employees only the low stock, and never requests financial data', async () => {
+    renderReportsForRole('ROLE_EMPLOYEE', '?report=stock-value');
 
-    const tabs = screen.getAllByRole('tab');
-    expect(tabs).toHaveLength(1);
-    expect(tabs[0]).toHaveTextContent('Low Stock');
-
+    expect(await screen.findByRole('link', { name: 'HDMI Cable' })).toBeInTheDocument();
+    expect(screen.getByText('Out of stock')).toBeInTheDocument();
+    expect(screen.queryByRole('navigation', { name: 'Reports' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Export CSV' })).not.toBeInTheDocument();
-    expect(reportsApi.getSalesReport).not.toHaveBeenCalled();
-    expect(reportsApi.getTopProducts).not.toHaveBeenCalled();
-    expect(reportsApi.getInventoryValuation).not.toHaveBeenCalled();
+    expect(document.body).not.toHaveTextContent('₹');
+    for (const financial of [reportsApi.getSalesReport, reportsApi.getTopProducts, reportsApi.getSalesByCategory, reportsApi.getInventoryValuation, reportsApi.getDashboardSummary]) {
+      expect(financial).not.toHaveBeenCalled();
+    }
   });
 
-  it('opens on the Sales Report for ROLE_ADMIN with period rows and summed totals', async () => {
+  it('opens with the sales of the last 30 days, with every day and the totals', async () => {
+    vi.mocked(reportsApi.getSalesReport).mockResolvedValue([
+      { period: day(32), orderCount: 1, revenue: 500, averageOrderValue: 500, cost: 1, profit: 499 },
+      ...(await reportsApi.getSalesReport({})),
+    ]);
+    vi.mocked(reportsApi.getSalesReport).mockClear();
     renderReportsForRole('ROLE_ADMIN');
 
-    const table = await screen.findByRole('table', { name: 'Sales report table' });
-    expect(within(table).getByText('2026-12-10')).toBeInTheDocument();
-    expect(within(table).getByText('2026-12-11')).toBeInTheDocument();
-
-    expect(screen.getByText('Orders: 5')).toBeInTheDocument();
-    expect(screen.getByText('Revenue: ₹550.00')).toBeInTheDocument();
-    expect(screen.getByText('Cost: ₹330.00')).toBeInTheDocument();
-    expect(screen.getByText('Profit: ₹220.00')).toBeInTheDocument();
-
-    expect(screen.getAllByRole('tab')).toHaveLength(4);
-    expect(reportsApi.getSalesReport).toHaveBeenCalledWith(expect.objectContaining({ groupBy: 'DAY' }));
+    const table = await screen.findByRole('table', { name: 'Sales for each period' });
+    expect(within(table).getAllByRole('row')).toHaveLength(31);
+    expect(within(table).getByText('₹300.00')).toBeInTheDocument();
+    // The day before the period is only for the comparison.
+    expect(within(table).queryByText('₹500.00')).not.toBeInTheDocument();
+    expect(figure('Orders')).toHaveTextContent('5');
+    expect(figure('Sales')).toHaveTextContent('₹550.00');
+    expect(figure('Average order')).toHaveTextContent('₹110.00');
+    expect(figure('Cost')).toHaveTextContent('₹330.00');
+    expect(figure('Profit')).toHaveTextContent('₹220.00');
+    expect(screen.getByText('10% more than the 30 days before')).toBeInTheDocument();
+    expect(within(screen.getByRole('navigation', { name: 'Reports' })).getAllByRole('link')).toHaveLength(4);
+    expect(reportsApi.getSalesReport).toHaveBeenCalledTimes(1);
+    expect(reportsApi.getSalesReport).toHaveBeenCalledWith({ from: day(59), to: day(0), groupBy: 'DAY' });
   });
 
   it('shows net sales and tax beside the profit, and a loss as a negative amount', async () => {
@@ -159,136 +140,105 @@ describe('ReportsPage', () => {
       { period: '2026-12-10', orderCount: 1, revenue: 1062, averageOrderValue: 1062, cost: 600, profit: 300, netSales: 900, tax: 162 },
       { period: '2026-12-11', orderCount: 1, revenue: 99, averageOrderValue: 99, cost: 495, profit: -405, netSales: 90, tax: 9 },
     ]);
-    renderReportsForRole('ROLE_ADMIN');
+    renderReportsForRole('ROLE_ADMIN', '?from=2026-12-10&to=2026-12-12');
 
-    const table = await screen.findByRole('table', { name: 'Sales report table' });
+    const table = await screen.findByRole('table', { name: 'Sales for each period' });
     expect(within(table).getAllByRole('columnheader').map((cell) => cell.textContent)).toEqual([
-      'Period', 'Orders', 'Revenue', 'Avg Order Value', 'Tax', 'Net Sales', 'Cost', 'Profit',
+      'Period', 'Orders', 'Sales', 'Average order', 'Tax', 'Net sales', 'Cost', 'Profit',
     ]);
-    const cells = within(within(table).getAllByRole('row')[2]).getAllByRole('cell').map((cell) => cell.textContent);
-    expect(cells).toEqual(['2026-12-11', '1', '₹99.00', '₹99.00', '₹9.00', '₹90.00', '₹495.00', '-₹405.00']);
-    expect(screen.getByText('Net sales: ₹990.00')).toBeInTheDocument();
-    expect(screen.getByText('Tax: ₹171.00')).toBeInTheDocument();
-    expect(screen.getByText('Profit: -₹105.00')).toBeInTheDocument();
+    const cells = (row: number) => within(within(table).getAllByRole('row')[row]).getAllByRole('cell').map((cell) => cell.textContent);
+    expect(cells(2)).toEqual(['Fri 11 Dec', '1', '₹99.00', '₹99.00', '₹9.00', '₹90.00', '₹495.00', '-₹405.00']);
+    expect(cells(3).slice(0, 4)).toEqual(['Sat 12 Dec', '0', '₹0.00', 'No orders']);
+    expect(figure('Net sales')).toHaveTextContent('₹990.00');
+    expect(figure('Tax')).toHaveTextContent('₹171.00');
+    expect(figure('Profit')).toHaveTextContent('-₹105.00');
     expect(screen.getByText(/profit is net sales minus cost/i)).toBeInTheDocument();
+    // Dates of your own have no period before them.
+    expect(screen.queryByText(/before\. /)).not.toBeInTheDocument();
+    expect(reportsApi.getSalesReport).toHaveBeenCalledWith({ from: '2026-12-10', to: '2026-12-12', groupBy: 'DAY' });
   });
 
   it('works with a server that does not send net sales yet, and does not explain the profit wrongly', async () => {
     renderReportsForRole('ROLE_ADMIN');
 
-    expect(await screen.findByText('Profit: ₹220.00')).toBeInTheDocument();
-    expect(screen.queryByRole('columnheader', { name: 'Net Sales' })).not.toBeInTheDocument();
+    await screen.findByRole('table', { name: 'Sales for each period' });
+    expect(figure('Profit')).toHaveTextContent('₹220.00');
     expect(screen.queryByText(/net sales/i)).not.toBeInTheDocument();
     expect(document.body).not.toHaveTextContent(/NaN|—/);
   });
 
-  it('shows net sales of products and categories, so that each row explains its profit', async () => {
+  it('shows net sales of products and categories, with the amount before discounts', async () => {
     const user = userEvent.setup();
     const [product] = await reportsApi.getTopProducts({ limit: 10 });
     const [category] = await reportsApi.getSalesByCategory({});
     vi.mocked(reportsApi.getTopProducts).mockResolvedValue([{ ...product, cost: 360, netSales: 580, profit: 220 }]);
     vi.mocked(reportsApi.getSalesByCategory).mockResolvedValue([{ ...category, cost: 250, netSales: 370, profit: 120 }]);
-    renderReportsForRole('ROLE_ADMIN');
-    await user.click(screen.getByRole('tab', { name: 'Top Products & Categories' }));
+    renderReportsForRole('ROLE_ADMIN', '?range=7');
+    await user.click(screen.getByRole('link', { name: 'Products and categories' }));
 
-    const products = await screen.findByRole('table', { name: 'Top products report' });
-    expect(within(products).getByRole('columnheader', { name: 'Net Sales' })).toBeInTheDocument();
-    expect(within(products).getByText('₹580.00')).toBeInTheDocument();
-    const categories = await screen.findByRole('table', { name: 'Category sales report' });
-    expect(within(categories).getByRole('columnheader', { name: 'Net Sales' })).toBeInTheDocument();
-    expect(within(categories).getByText('₹370.00')).toBeInTheDocument();
-    expect(screen.getAllByText(/revenue is before discounts/i)).toHaveLength(2);
+    const products = await screen.findByRole('table', { name: 'Top products' });
+    expect(within(products).getByRole('columnheader', { name: 'Net sales' })).toBeInTheDocument();
+    expect(within(products).getByRole('cell', { name: '₹580 ₹600 before discounts' })).toBeInTheDocument();
+    expect(within(products).getByText('₹220')).toBeInTheDocument();
+    const categories = await screen.findByRole('table', { name: 'Sales by category' });
+    expect(within(categories).getByRole('cell', { name: '₹370 ₹400 before discounts' })).toBeInTheDocument();
+    expect(within(categories).getByText('20 sold in 8 orders')).toBeInTheDocument();
+    // The period of the sales report stays.
+    expect(reportsApi.getTopProducts).toHaveBeenLastCalledWith({ from: day(6), to: day(0), limit: 10 });
   });
 
-  it('shows an empty state when there are no completed sales in range', async () => {
+  it('says what to do when nothing was sold', async () => {
     vi.mocked(reportsApi.getSalesReport).mockResolvedValue([]);
-
     renderReportsForRole('ROLE_ADMIN');
-
-    expect(await screen.findByText('No completed sales in range')).toBeInTheDocument();
+    expect(await screen.findByText('No completed sales in this period')).toBeInTheDocument();
   });
 
-  it('warns about an inverted date range, disables export, and skips the request', async () => {
-    renderReportsForRole('ROLE_ADMIN');
-    await screen.findByRole('table', { name: 'Sales report table' });
-    vi.mocked(reportsApi.getSalesReport).mockClear();
+  it('warns about dates in the wrong order, disables export, and skips the request', async () => {
+    renderReportsForRole('ROLE_ADMIN', '?from=2026-12-01&to=2026-12-05');
+    await waitFor(() => expect(reportsApi.getSalesReport).toHaveBeenCalledTimes(1));
 
     fireEvent.change(screen.getByLabelText('From'), { target: { value: '2026-12-20' } });
-    fireEvent.change(screen.getByLabelText('To'), { target: { value: '2026-12-01' } });
 
-    expect(await screen.findByText('Start date must be on or before end date.')).toBeInTheDocument();
+    expect(await screen.findByText('The first date is after the last date.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Export CSV' })).toBeDisabled();
-    expect(reportsApi.getSalesReport).not.toHaveBeenCalledWith(
-      expect.objectContaining({ from: '2026-12-20', to: '2026-12-01' }),
-    );
+    expect(reportsApi.getSalesReport).toHaveBeenCalledTimes(1);
   });
 
-  it('warns when the date range exceeds 366 days', async () => {
-    renderReportsForRole('ROLE_ADMIN');
-    await screen.findByRole('table', { name: 'Sales report table' });
+  it('allows a whole leap year, and not one day more', async () => {
+    renderReportsForRole('ROLE_ADMIN', '?from=2024-01-01&to=2025-01-01');
+    await waitFor(() => expect(reportsApi.getSalesReport).toHaveBeenCalledWith({ from: '2024-01-01', to: '2025-01-01', groupBy: 'MONTH' }));
 
-    fireEvent.change(screen.getByLabelText('From'), { target: { value: '2024-01-01' } });
-    fireEvent.change(screen.getByLabelText('To'), { target: { value: '2026-01-01' } });
-
-    expect(await screen.findByText('Date range cannot exceed 366 days.')).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('To'), { target: { value: '2025-01-02' } });
+    expect(await screen.findByText('Choose 366 days at most.')).toBeInTheDocument();
+    expect(reportsApi.getSalesReport).toHaveBeenCalledTimes(1);
   });
 
-  it('downloads the sales CSV for the selected range and confirms with a toast', async () => {
+  it('downloads the sales of the chosen period and grouping', async () => {
     const user = userEvent.setup();
     vi.mocked(reportsApi.downloadSalesCsv).mockResolvedValue(undefined);
-
-    renderReportsForRole('ROLE_ADMIN');
-    await screen.findByRole('table', { name: 'Sales report table' });
+    renderReportsForRole('ROLE_ADMIN', '?from=2026-12-01&to=2026-12-20&group=WEEK');
 
     await user.click(screen.getByRole('button', { name: 'Export CSV' }));
-
-    await waitFor(() =>
-      expect(reportsApi.downloadSalesCsv).toHaveBeenCalledWith(expect.objectContaining({ groupBy: 'DAY' })),
-    );
     expect(await screen.findByText('Downloaded sales-report.csv')).toBeInTheDocument();
+    expect(reportsApi.downloadSalesCsv).toHaveBeenCalledWith({ from: '2026-12-01', to: '2026-12-20', groupBy: 'WEEK' });
   });
 
-  it('surfaces a download failure as an error toast', async () => {
+  it('says when a download fails', async () => {
     const user = userEvent.setup();
     vi.mocked(reportsApi.downloadSalesCsv).mockRejectedValue(new Error('Export failed'));
-
     renderReportsForRole('ROLE_ADMIN');
-    await screen.findByRole('table', { name: 'Sales report table' });
-
     await user.click(screen.getByRole('button', { name: 'Export CSV' }));
-
     expect(await screen.findByText('Export failed')).toBeInTheDocument();
   });
 
-  it('switches to Top Products & Categories and loads both breakdowns', async () => {
-    const user = userEvent.setup();
-    renderReportsForRole('ROLE_ADMIN');
-    await screen.findByRole('table', { name: 'Sales report table' });
-
-    await user.click(screen.getByRole('tab', { name: 'Top Products & Categories' }));
-
-    const topTable = await screen.findByRole('table', { name: 'Top products report' });
-    expect(within(topTable).getByText('USB-C Dock')).toBeInTheDocument();
-    expect(within(topTable).getByText('₹240.00')).toBeInTheDocument();
-
-    const categoryTable = await screen.findByRole('table', { name: 'Category sales report' });
-    expect(within(categoryTable).getByText('Accessories')).toBeInTheDocument();
-    expect(within(categoryTable).getByText('8 orders')).toBeInTheDocument();
-
-    expect(reportsApi.getTopProducts).toHaveBeenCalledWith(expect.objectContaining({ limit: 10 }));
-  });
-
-  it('shows inventory valuation with a CSV export for ROLE_ADMIN', async () => {
+  it('shows the stock value with its own export', async () => {
     const user = userEvent.setup();
     vi.mocked(reportsApi.downloadValuationCsv).mockResolvedValue(undefined);
+    renderReportsForRole('ROLE_DEMO', '?report=stock-value');
 
-    renderReportsForRole('ROLE_ADMIN');
-    await screen.findByRole('table', { name: 'Sales report table' });
-
-    await user.click(screen.getByRole('tab', { name: 'Inventory Valuation' }));
-
-    expect(await screen.findByText('₹500.00')).toBeInTheDocument();
+    expect(await screen.findByText(/₹500\.00/)).toBeInTheDocument();
     expect(screen.getByText('₹300.00')).toBeInTheDocument();
+    expect(figure('Value at cost')).toHaveTextContent('₹4,321.00');
 
     await user.click(screen.getByRole('button', { name: 'Export CSV' }));
     await waitFor(() => expect(reportsApi.downloadValuationCsv).toHaveBeenCalledTimes(1));

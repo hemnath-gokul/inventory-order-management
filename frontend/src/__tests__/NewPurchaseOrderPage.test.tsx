@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { productsApi } from '../api/productsApi';
@@ -64,11 +64,12 @@ describe('NewPurchaseOrderPage', () => {
     const user = userEvent.setup();
     renderNew();
 
-    await user.click(await screen.findByRole('button', { name: 'Create Draft' }));
+    await user.click(await screen.findByRole('button', { name: 'Save as draft' }));
 
-    expect(await screen.findByText('Select a supplier')).toBeInTheDocument();
-    expect(screen.getByText('Select a product')).toBeInTheDocument();
-    expect(screen.getByText('Required')).toBeInTheDocument();
+    expect(await screen.findByText('Choose a supplier')).toBeInTheDocument();
+    expect(screen.getByText('Choose a product')).toBeInTheDocument();
+    expect(screen.getByText('Enter a quantity')).toBeInTheDocument();
+    expect(screen.getByText('Enter a cost')).toBeInTheDocument();
     expect(purchaseOrdersApi.create).not.toHaveBeenCalled();
   });
 
@@ -81,14 +82,14 @@ describe('NewPurchaseOrderPage', () => {
 
     await user.click(screen.getByRole('combobox', { name: 'Product 1' }));
     await user.click(await screen.findByRole('option', { name: 'CAB-010 · HDMI Cable' }));
-    expect(screen.getByRole('spinbutton', { name: 'Unit cost for line 1' })).toHaveValue(2.5);
+    expect(screen.getByRole('spinbutton', { name: 'Unit cost, product 1' })).toHaveValue(2.5);
 
-    const qty = screen.getByRole('spinbutton', { name: 'Quantity for line 1' });
+    const qty = screen.getByRole('spinbutton', { name: 'Quantity, product 1' });
     await user.clear(qty);
     await user.type(qty, '12');
-    expect(screen.getByText('Estimated total: ₹30.00')).toBeInTheDocument();
+    expect(screen.getByText('Total')).toHaveTextContent('Total ₹30.00');
 
-    await user.click(screen.getByRole('button', { name: 'Create Draft' }));
+    await user.click(screen.getByRole('button', { name: 'Save as draft' }));
 
     await waitFor(() =>
       expect(purchaseOrdersApi.create).toHaveBeenCalledWith({
@@ -109,27 +110,27 @@ describe('NewPurchaseOrderPage', () => {
     });
 
     expect(await screen.findByRole('combobox', { name: 'Product 1' })).toHaveValue('CAB-010 · HDMI Cable');
-    expect(screen.getByRole('spinbutton', { name: 'Quantity for line 1' })).toHaveValue(9);
+    expect(screen.getByRole('spinbutton', { name: 'Quantity, product 1' })).toHaveValue(9);
 
-    await user.click(screen.getByRole('button', { name: 'Add line' }));
+    await user.click(screen.getByRole('button', { name: 'Add a product' }));
     await user.click(screen.getByRole('combobox', { name: 'Product 2' }));
     await user.click(await screen.findByRole('option', { name: 'CAB-010 · HDMI Cable' }));
-    await user.click(screen.getByRole('button', { name: 'Create Draft' }));
+    await user.click(screen.getByRole('button', { name: 'Save as draft' }));
 
-    expect(await screen.findByText('Product already added on another line')).toBeInTheDocument();
+    expect(await screen.findByText('This product is already in the list')).toBeInTheDocument();
     expect(purchaseOrdersApi.create).not.toHaveBeenCalled();
   });
 
   it.each([
-    ['Quantity for line 1', '', 'Required'],
-    ['Quantity for line 1', '0', 'Whole number ≥ 1'],
-    ['Quantity for line 1', '-4', 'Whole number ≥ 1'],
-    ['Quantity for line 1', '1.5', 'Whole number ≥ 1'],
-    ['Unit cost for line 1', '', 'Required'],
-    ['Unit cost for line 1', '-1', 'Amount ≥ 0, max 2 decimals'],
-    ['Unit cost for line 1', '1.234', 'Amount ≥ 0, max 2 decimals'],
-    ['Quantity for line 1', '2147483648', 'Must not be more than 2147483647'],
-    ['Unit cost for line 1', '10000000000', 'Must not be more than 9999999999.99'],
+    ['Quantity, product 1', '', 'Enter a quantity'],
+    ['Quantity, product 1', '0', 'Enter 1 or more'],
+    ['Quantity, product 1', '-4', 'Enter 1 or more'],
+    ['Quantity, product 1', '1.5', 'Enter a whole number'],
+    ['Unit cost, product 1', '', 'Enter a cost'],
+    ['Unit cost, product 1', '-1', 'Enter 0 or more'],
+    ['Unit cost, product 1', '1.234', 'Max 2 decimals'],
+    ['Quantity, product 1', '2147483648', 'Must not be more than 2147483647'],
+    ['Unit cost, product 1', '10000000000', 'Must not be more than 9999999999.99'],
   ])('refuses %s "%s"', async (label, value, message) => {
     renderNew({
       supplierId: 3,
@@ -138,7 +139,7 @@ describe('NewPurchaseOrderPage', () => {
     const field = await screen.findByRole('spinbutton', { name: label });
 
     fireEvent.change(field, { target: { value } });
-    fireEvent.click(screen.getByRole('button', { name: 'Create Draft' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save as draft' }));
 
     expect(await screen.findByText(message)).toBeInTheDocument();
     expect(field).toBeInvalid();
@@ -150,7 +151,7 @@ describe('NewPurchaseOrderPage', () => {
       supplierId: 3,
       items: [{ productId: 10, sku: 'CAB-010', name: 'HDMI Cable', quantityOrdered: 2147483647, unitCost: 9999999999.99 }],
     });
-    fireEvent.click(await screen.findByRole('button', { name: 'Create Draft' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Save as draft' }));
 
     await waitFor(() => expect(purchaseOrdersApi.create).toHaveBeenCalledWith(expect.objectContaining({
       items: [{ productId: 10, quantityOrdered: 2147483647, unitCost: 9999999999.99 }],
@@ -160,9 +161,31 @@ describe('NewPurchaseOrderPage', () => {
   it('refuses notes that are too long', async () => {
     renderNew();
 
-    fireEvent.change(await screen.findByLabelText(/Notes/), { target: { value: 'x'.repeat(501) } });
-    fireEvent.click(screen.getByRole('button', { name: 'Create Draft' }));
+    fireEvent.change(await screen.findByLabelText(/^Note/), { target: { value: 'x'.repeat(501) } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save as draft' }));
 
     expect(await screen.findByText('Max 500 characters')).toBeInTheDocument();
+  });
+
+  it('asks before something entered is lost, and not after saving', async () => {
+    const user = userEvent.setup();
+    renderNew();
+    await user.type(await screen.findByLabelText(/^Note/), 'Before Diwali');
+    await user.click(screen.getByRole('link', { name: 'Cancel' }));
+    const question = await screen.findByRole('dialog', { name: 'Leave without saving?' });
+    await user.click(within(question).getByRole('button', { name: 'Stay here' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(screen.getByLabelText(/^Note/)).toHaveValue('Before Diwali');
+
+    await user.click(screen.getByRole('link', { name: 'Cancel' }));
+    await user.click(await screen.findByRole('button', { name: 'Leave' }));
+    expect(await screen.findByTestId('location-path')).toHaveTextContent('/purchase-orders');
+  });
+
+  it('leaves an untouched form without a question', async () => {
+    const user = userEvent.setup();
+    renderNew();
+    await user.click(await screen.findByRole('link', { name: 'Cancel' }));
+    expect(await screen.findByTestId('location-path')).toHaveTextContent('/purchase-orders');
   });
 });

@@ -76,7 +76,7 @@ describe('ProtectedRoute and RoleRoute', () => {
       '/users',
     );
 
-    expect(screen.getByText('Access restricted')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'You cannot open this page' })).toBeInTheDocument();
     expect(screen.queryByText('Admin Users Page')).not.toBeInTheDocument();
   });
 

@@ -1,256 +1,120 @@
-import { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
-import { Alert, Box, Button, IconButton, MenuItem, Paper, Stack, TextField, Tooltip, Typography } from '@mui/material';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { Box, Button } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
-import VisibilityOutlinedIcon from '@mui/icons-material/VisibilityOutlined';
-import { Link as RouterLink, useNavigate } from 'react-router-dom';
+import { Link as RouterLink, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { ordersApi } from '../api/ordersApi';
 import type { OrderStatus, OrderSummaryResponse } from '../api/types';
+import { Choice } from '../components/Choice';
 import { DataTable, type DataTableColumn } from '../components/DataTable';
-import { OrderStatusChip } from '../components/OrderStatusChip';
+import { DateRange, FilterBar } from '../components/FilterBar';
+import { NameCell } from '../components/NameCell';
+import { OrderPanel } from '../components/OrderPanel';
 import { PageHeader } from '../components/PageHeader';
 import { SearchSelect } from '../components/SearchSelect';
+import { Soft } from '../components/Soft';
+import { StatusLabel } from '../components/StatusLabel';
+import { tableProps, useListParams } from '../hooks/useListParams';
 import { usePermissions } from '../hooks/usePermissions';
-import { useDebounce } from '../hooks/useDebounce';
-import { extractErrorMessage } from '../utils/errorUtils';
-import { formatCurrency, formatDateTime, toEndOfDayIso, toStartOfDayIso } from '../utils/formatters';
-import { MONO_FONT_FAMILY } from '../utils/theme';
+import { emptyList } from '../utils/emptyList';
+import { formatCurrency, formatWhen, toEndOfDayIso, toStartOfDayIso } from '../utils/formatters';
 import { allCustomers } from '../utils/selectSources';
 
+const FILTERS = ['search', 'status', 'customer', 'from', 'to'] as const;
+const STATUSES = ['PENDING', 'COMPLETED', 'CANCELLED'] as const;
+
+/** The list of orders. An open order has its own address (/orders/17) and lies beside the list. */
 export function OrdersPage() {
-  const { canViewAdminData: seesAllOrders, canWrite } = usePermissions();
+  const { canViewAdminData: seesAllOrders } = usePermissions();
   const navigate = useNavigate();
+  const { search: addressFilters } = useLocation();
+  const { id } = useParams();
+  const list = useListParams(FILTERS, { sortField: 'createdAt', sortDirection: 'desc' });
+  const { search, customer, from, to } = list.filters;
+  const status = STATUSES.find((one) => one === list.filters.status) ?? '';
 
-  const [page, setPage] = useState(0);
-  const [rowsPerPage, setRowsPerPage] = useState(20);
-  const [sortField, setSortField] = useState('createdAt');
-  const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('desc');
-  const [searchInput, setSearchInput] = useState('');
-  const [statusFilter, setStatusFilter] = useState<string>('');
-  const [customerFilter, setCustomerFilter] = useState<string>('');
-  const [dateFrom, setDateFrom] = useState('');
-  const [dateTo, setDateTo] = useState('');
-  const debouncedSearch = useDebounce(searchInput, 350);
-
-  const ordersQuery = useQuery({
-    queryKey: [
-      'orders',
-      page,
-      rowsPerPage,
-      sortField,
-      sortDirection,
-      debouncedSearch,
-      statusFilter,
-      customerFilter,
-      dateFrom,
-      dateTo,
-    ],
-    queryFn: () =>
-      ordersApi.list({
-        page,
-        size: rowsPerPage,
-        sort: `${sortField},${sortDirection}`,
-        search: debouncedSearch || undefined,
-        status: (statusFilter as OrderStatus) || undefined,
-        customerId: customerFilter ? Number(customerFilter) : undefined,
-        dateFrom: toStartOfDayIso(dateFrom),
-        dateTo: toEndOfDayIso(dateTo),
-      }),
-  });
-
-  const handleSortChange = (field: string) => {
-    if (sortField === field) {
-      setSortDirection((prev) => (prev === 'asc' ? 'desc' : 'asc'));
-    } else {
-      setSortField(field);
-      setSortDirection(field === 'createdAt' ? 'desc' : 'asc');
-    }
-    setPage(0);
+  const shared = {
+    search: search || undefined,
+    customerId: customer ? Number(customer) : undefined,
+    dateFrom: toStartOfDayIso(from),
+    dateTo: toEndOfDayIso(to),
   };
+  const query = useQuery({
+    queryKey: ['orders', list.page, list.size, list.sort, search, status, customer, from, to],
+    queryFn: () => ordersApi.list({ ...shared, page: list.page, size: list.size, sort: list.sort, status: status || undefined }),
+    placeholderData: keepPreviousData,
+  });
+  // Only a help beside the choice. Without the numbers, the filter works as well.
+  const counts = useQuery({
+    queryKey: ['orders', 'counts', search, customer, from, to],
+    queryFn: async () => {
+      const answers = await Promise.all(STATUSES.map((one: OrderStatus) => ordersApi.list({ ...shared, status: one, page: 0, size: 1 })));
+      return answers.map((answer) => answer.totalElements);
+    },
+    placeholderData: keepPreviousData,
+  }).data;
+
+  const addressOf = (orderId: number) => `/orders/${orderId}${addressFilters}`;
 
   const columns: DataTableColumn<OrderSummaryResponse>[] = [
     {
       id: 'orderNumber',
-      label: 'Order #',
+      label: 'Order',
       sortField: 'orderNumber',
+      phone: 'note',
       render: (o) => (
-        <Typography variant="body2" sx={{ fontFamily: MONO_FONT_FAMILY, fontWeight: 600 }}>
-          {o.orderNumber}
-        </Typography>
+        <>
+          <NameCell name={o.orderNumber} to={addressOf(o.id)} />
+          <Box component="span" sx={{ display: { md: 'none' } }}>{formatWhen(o.createdAt)}</Box>
+        </>
       ),
     },
-    {
-      id: 'customerName',
-      label: 'Customer',
-      render: (o) => o.customerName ?? 'Walk-in Customer',
-    },
-    {
-      id: 'status',
-      label: 'Status',
-      sortField: 'status',
-      render: (o) => <OrderStatusChip status={o.status} />,
-    },
-    {
-      id: 'total',
-      label: 'Total',
-      sortField: 'total',
-      numeric: true,
-      render: (o) => (
-        <Typography variant="body2" fontWeight={600}>
-          {formatCurrency(o.total)}
-        </Typography>
-      ),
-    },
-    {
-      id: 'createdByEmail',
-      label: 'Created By',
-      render: (o) => (
-        <Typography variant="caption" color="text.secondary">
-          {o.createdByEmail}
-        </Typography>
-      ),
-    },
-    {
-      id: 'createdAt',
-      label: 'Created',
-      sortField: 'createdAt',
-      render: (o) => formatDateTime(o.createdAt),
-    },
-    {
-      id: 'actions',
-      label: 'Actions',
-      align: 'right',
-      render: (o) => (
-        <Tooltip title="View order details">
-          <IconButton
-            size="small"
-            aria-label={`View ${o.orderNumber}`}
-            onClick={(e) => {
-              e.stopPropagation();
-              navigate(`/orders/${o.id}`);
-            }}
-          >
-            <VisibilityOutlinedIcon fontSize="small" />
-          </IconButton>
-        </Tooltip>
-      ),
-    },
+    { id: 'createdAt', label: 'Created', sortField: 'createdAt', phone: 'hidden', render: (o) => <Box component="span" sx={{ whiteSpace: 'nowrap' }}>{formatWhen(o.createdAt)}</Box> },
+    { id: 'customer', label: 'Customer', phone: 'name', render: (o) => o.customerName ?? <Soft>Walk-in customer</Soft> },
+    { id: 'status', label: 'Status', sortField: 'status', phone: 'state', render: (o) => <StatusLabel status={o.status} /> },
+    { id: 'createdBy', label: 'Created by', phone: 'hidden', wideOnly: true, render: (o) => <Soft>{o.createdByEmail}</Soft> },
+    { id: 'total', label: 'Total', sortField: 'total', numeric: true, phone: 'number', render: (o) => <Box component="strong" sx={{ fontWeight: 600 }}>{formatCurrency(o.total)}</Box> },
   ];
 
+  const newOrder = (
+    <Button component={RouterLink} to="/orders/new" variant="contained" startIcon={<AddIcon />}>New order</Button>
+  );
+
   return (
-    <Box>
-      <PageHeader
-        title="Orders"
-        subtitle="Track customer orders, manage fulfillment status, and open printable invoices."
-        actions={
-          canWrite ? (
-            <Button component={RouterLink} to="/orders/new" variant="contained" startIcon={<AddIcon />}>
-              New Order
-            </Button>
-          ) : undefined
-        }
-      />
-
-      {!seesAllOrders ? (
-        <Alert severity="info" sx={{ mb: 2 }}>
-          Showing orders created by your account.
-        </Alert>
-      ) : null}
-
-      <Paper sx={{ p: 2, mb: 2 }}>
-        <Stack
-          direction={{ xs: 'column', md: 'row' }}
-          spacing={2}
-          useFlexGap
-          alignItems={{ md: 'center' }}
-          flexWrap="wrap"
-        >
-          <TextField
-            size="small"
-            label="Search orders"
-            placeholder="Order # or customer name…"
-            value={searchInput}
-            onChange={(e) => {
-              setSearchInput(e.target.value);
-              setPage(0);
-            }}
-            sx={{ minWidth: { xs: '100%', md: 220 } }}
-          />
-          <TextField
-            select
-            size="small"
-            label="Status"
-            value={statusFilter}
-            onChange={(e) => {
-              setStatusFilter(e.target.value);
-              setPage(0);
-            }}
-            sx={{ minWidth: { xs: '100%', md: 150 } }}
-          >
-            <MenuItem value="">All Statuses</MenuItem>
-            <MenuItem value="PENDING">Pending</MenuItem>
-            <MenuItem value="COMPLETED">Completed</MenuItem>
-            <MenuItem value="CANCELLED">Cancelled</MenuItem>
-          </TextField>
-          <SearchSelect
-            source={allCustomers}
-            size="small"
-            label="Customer"
-            emptyLabel="All Customers"
-            value={customerFilter}
-            onChange={(id) => {
-              setCustomerFilter(id);
-              setPage(0);
-            }}
-            sx={{ minWidth: { xs: '100%', md: 200 }, width: 'auto' }}
-          />
-          <TextField
-            size="small"
-            type="date"
-            label="From"
-            InputLabelProps={{ shrink: true }}
-            value={dateFrom}
-            onChange={(e) => {
-              setDateFrom(e.target.value);
-              setPage(0);
-            }}
-          />
-          <TextField
-            size="small"
-            type="date"
-            label="To"
-            InputLabelProps={{ shrink: true }}
-            value={dateTo}
-            onChange={(e) => {
-              setDateTo(e.target.value);
-              setPage(0);
-            }}
-          />
-        </Stack>
-      </Paper>
+    <>
+      <PageHeader title="Orders" subtitle={seesAllOrders ? 'All orders of the shop.' : 'Orders that you created.'} actions={newOrder} />
+      <FilterBar
+        search={{ label: 'Order number or customer', value: search, onChange: (value) => list.setFilter('search', value) }}
+        active={list.activeFilters - (search ? 1 : 0)}
+        onClear={list.clearFilters}
+      >
+        <Choice
+          label="Order status"
+          value={status}
+          onChange={(value) => list.setFilter('status', value)}
+          options={[
+            ['', 'All', counts?.reduce((sum, count) => sum + count, 0)],
+            ['PENDING', 'Pending', counts?.[0]],
+            ['COMPLETED', 'Completed', counts?.[1]],
+            ['CANCELLED', 'Cancelled', counts?.[2]],
+          ]}
+        />
+        <SearchSelect source={allCustomers} size="small" label="Customer" emptyLabel="All customers" value={customer} onChange={(value) => list.setFilter('customer', value)} />
+        <DateRange from={from} to={to} onChange={(name, value) => list.setFilter(name, value)} />
+      </FilterBar>
 
       <DataTable
+        label="Orders"
         columns={columns}
-        rows={ordersQuery.data?.content ?? []}
         rowKey={(o) => o.id}
-        totalElements={ordersQuery.data?.totalElements ?? 0}
-        page={page}
-        rowsPerPage={rowsPerPage}
-        sortField={sortField}
-        sortDirection={sortDirection}
-        loading={ordersQuery.isLoading}
-        error={ordersQuery.error ? extractErrorMessage(ordersQuery.error) : null}
-        onRetry={() => ordersQuery.refetch()}
-        onPageChange={setPage}
-        onRowsPerPageChange={(size) => {
-          setRowsPerPage(size);
-          setPage(0);
-        }}
-        onSortChange={handleSortChange}
-        onRowClick={(o) => navigate(`/orders/${o.id}`)}
-        emptyTitle="No orders match your filters"
-        emptyDescription="Create a new order or clear active filters."
+        onRowClick={(o) => navigate(addressOf(o.id))}
+        {...tableProps(list, query)}
+        {...emptyList('order', list, search, {
+          title: 'No orders yet',
+          description: 'The first order appears here as soon as it is placed.',
+          action: newOrder,
+        })}
       />
-    </Box>
+      {id ? <OrderPanel key={id} orderId={Number(id)} onClose={() => navigate(`/orders${addressFilters}`)} /> : null}
+    </>
   );
 }

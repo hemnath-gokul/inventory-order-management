@@ -1,296 +1,182 @@
 import { useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import {
-  Box,
-  Button,
-  Chip,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogTitle,
-  IconButton,
-  MenuItem,
-  Paper,
-  Stack,
-  TextField,
-  Tooltip,
-} from '@mui/material';
+import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query';
+import { IconButton, Stack, TextField, Tooltip } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
+import Inventory2OutlinedIcon from '@mui/icons-material/Inventory2Outlined';
 import { useForm } from 'react-hook-form';
+import { Link as RouterLink } from 'react-router-dom';
 import { z } from 'zod';
 import { categoriesApi } from '../api/categoriesApi';
 import type { CategoryResponse } from '../api/types';
+import { ActiveFilter } from '../components/ActiveFilter';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { DataTable, type DataTableColumn } from '../components/DataTable';
-import { PageHeader } from '../components/PageHeader';
-import { useAuth } from '../hooks/useAuth';
-import { useDebounce } from '../hooks/useDebounce';
+import { FilterBar } from '../components/FilterBar';
+import { FormDialog } from '../components/FormDialog';
+import { GuardedButton, GuardedIconButton } from '../components/GuardedButton';
+import { NameCell } from '../components/NameCell';
+import { Optional } from '../components/Optional';
+import { Soft } from '../components/Soft';
+import { StatusLabel } from '../components/StatusLabel';
+import { StockHeader } from '../components/StockHeader';
+import { tableProps, useListParams } from '../hooks/useListParams';
+import { usePermissions } from '../hooks/usePermissions';
+import { useRefresh } from '../hooks/useRefresh';
 import { useToast } from '../hooks/useToast';
+import { emptyList } from '../utils/emptyList';
 import { extractErrorMessage } from '../utils/errorUtils';
-import { formatDateTime } from '../utils/formatters';
+
+const FILTERS = ['search', 'active'] as const;
+
+export function CategoriesPage() {
+  const { canViewAdminData } = usePermissions();
+  const refresh = useRefresh();
+  const { showSuccess, showError } = useToast();
+  const list = useListParams(FILTERS, { sortField: 'name', sortDirection: 'asc' });
+  const { search, active } = list.filters;
+  const [form, setForm] = useState<'add' | CategoryResponse | null>(null);
+  const [removing, setRemoving] = useState<CategoryResponse | null>(null);
+
+  const query = useQuery({
+    queryKey: ['categories', list.page, list.size, list.sort, search, active],
+    queryFn: () =>
+      categoriesApi.list({
+        page: list.page,
+        size: list.size,
+        sort: list.sort,
+        search: search || undefined,
+        active: active ? active === 'yes' : undefined,
+      }),
+    placeholderData: keepPreviousData,
+  });
+
+  const remove = useMutation({
+    mutationFn: categoriesApi.remove,
+    onSuccess: () => {
+      refresh('categories');
+      showSuccess('Category removed');
+    },
+    onError: (error) => showError(extractErrorMessage(error)),
+    onSettled: () => setRemoving(null),
+  });
+
+  const columns: DataTableColumn<CategoryResponse>[] = [
+    { id: 'name', label: 'Category', sortField: 'name', phone: 'name', render: (c) => <NameCell name={c.name} /> },
+    { id: 'description', label: 'Description', phone: 'note', render: (c) => <Soft>{c.description || 'No description'}</Soft> },
+    { id: 'active', label: 'Status', sortField: 'active', phone: 'number', render: (c) => <StatusLabel status={c.active ? 'ACTIVE' : 'INACTIVE'} /> },
+    {
+      id: 'actions',
+      label: 'Actions',
+      align: 'right',
+      phone: 'state',
+      render: (c) => (
+        <Stack direction="row" justifyContent="flex-end">
+          <Tooltip title="Products in this category">
+            <IconButton size="small" component={RouterLink} to={`/products?category=${c.id}`} aria-label={`Products in ${c.name}`}>
+              <Inventory2OutlinedIcon fontSize="small" />
+            </IconButton>
+          </Tooltip>
+          {canViewAdminData ? (
+            <>
+              <GuardedIconButton size="small" label={`Edit ${c.name}`} onClick={() => setForm(c)}>
+                <EditOutlinedIcon fontSize="small" />
+              </GuardedIconButton>
+              <GuardedIconButton size="small" label={`Remove ${c.name}`} onClick={() => setRemoving(c)} disabled={!c.active}>
+                <DeleteOutlineIcon fontSize="small" />
+              </GuardedIconButton>
+            </>
+          ) : null}
+        </Stack>
+      ),
+    },
+  ];
+
+  const addButton = canViewAdminData ? (
+    <GuardedButton variant="contained" startIcon={<AddIcon />} onClick={() => setForm('add')}>Add category</GuardedButton>
+  ) : null;
+
+  return (
+    <>
+      <StockHeader tab="Categories" subtitle="Groups for the shelves and the reports." actions={addButton} />
+      <FilterBar
+        search={{ label: 'Category name', value: search, onChange: (value) => list.setFilter('search', value) }}
+        active={active ? 1 : 0}
+        onClear={list.clearFilters}
+      >
+        <ActiveFilter value={active} onChange={(value) => list.setFilter('active', value)} />
+      </FilterBar>
+      <DataTable
+        label="Categories"
+        columns={columns}
+        rowKey={(c) => c.id}
+        {...tableProps(list, query)}
+        {...emptyList('category', list, search, { title: 'No categories yet', description: 'A product needs a category. Add the first one.', action: addButton })}
+      />
+      {form ? <CategoryForm category={form === 'add' ? undefined : form} onClose={() => setForm(null)} /> : null}
+      <ConfirmDialog
+        open={Boolean(removing)}
+        title={`Remove ${removing?.name}?`}
+        message="It can no longer be chosen for a product. A category with active products stays: move them first."
+        confirmLabel="Remove category"
+        loading={remove.isPending}
+        onConfirm={() => removing && remove.mutate(removing.id)}
+        onCancel={() => setRemoving(null)}
+      />
+    </>
+  );
+}
 
 const categorySchema = z.object({
-  name: z.string().trim().min(1, 'Category name is required').max(100, 'Max 100 characters'),
+  name: z.string().trim().min(1, 'Enter a name').max(100, 'Max 100 characters'),
   description: z.string().trim().max(255, 'Max 255 characters').optional().or(z.literal('')),
 });
 
-type CategoryFormValues = z.infer<typeof categorySchema>;
+type CategoryValues = z.infer<typeof categorySchema>;
 
-export function CategoriesPage() {
-  const { hasRole } = useAuth();
-  const isAdmin = hasRole(['ROLE_ADMIN']);
-  const queryClient = useQueryClient();
-  const { showSuccess, showError } = useToast();
-
-  const [page, setPage] = useState(0);
-  const [rowsPerPage, setRowsPerPage] = useState(20);
-  const [sortField, setSortField] = useState('name');
-  const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc');
-  const [searchInput, setSearchInput] = useState('');
-  const [activeFilter, setActiveFilter] = useState<'all' | 'true' | 'false'>('all');
-  const debouncedSearch = useDebounce(searchInput, 350);
-
-  const [dialogOpen, setDialogOpen] = useState(false);
-  const [editingCategory, setEditingCategory] = useState<CategoryResponse | null>(null);
-  const [deletingCategory, setDeletingCategory] = useState<CategoryResponse | null>(null);
-
-  const { data, isLoading, error, refetch } = useQuery({
-    queryKey: ['categories', page, rowsPerPage, sortField, sortDirection, debouncedSearch, activeFilter],
-    queryFn: () =>
-      categoriesApi.list({
-        page,
-        size: rowsPerPage,
-        sort: `${sortField},${sortDirection}`,
-        search: debouncedSearch || undefined,
-        active: activeFilter === 'all' ? undefined : activeFilter === 'true',
-      }),
-  });
-
-  const form = useForm<CategoryFormValues>({
+function CategoryForm({ category, onClose }: { category?: CategoryResponse; onClose: () => void }) {
+  const refresh = useRefresh();
+  const { showSuccess } = useToast();
+  const form = useForm<CategoryValues>({
     resolver: zodResolver(categorySchema),
-    defaultValues: { name: '', description: '' },
+    defaultValues: { name: category?.name ?? '', description: category?.description ?? '' },
   });
-
-  const saveMutation = useMutation({
-    mutationFn: (values: CategoryFormValues) => {
-      const payload = { name: values.name, description: values.description || undefined };
-      return editingCategory
-        ? categoriesApi.update(editingCategory.id, payload)
-        : categoriesApi.create(payload);
+  const { errors, isDirty } = form.formState;
+  const save = useMutation({
+    mutationFn: ({ name, description }: CategoryValues) => {
+      const payload = { name, description: description || undefined };
+      return category ? categoriesApi.update(category.id, payload) : categoriesApi.create(payload);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['categories'] });
-      showSuccess(editingCategory ? 'Category updated' : 'Category created');
-      setDialogOpen(false);
-      setEditingCategory(null);
-    },
-    onError: (err) => showError(extractErrorMessage(err)),
-  });
-
-  const deleteMutation = useMutation({
-    mutationFn: categoriesApi.remove,
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['categories'] });
-      showSuccess('Category deactivated');
-      setDeletingCategory(null);
-    },
-    onError: (err) => {
-      showError(extractErrorMessage(err));
-      setDeletingCategory(null);
+      // The lists of products show the name of their category.
+      refresh('categories', 'products', 'inventory');
+      showSuccess(category ? 'Category saved' : 'Category added');
+      onClose();
     },
   });
-
-  const handleSort = (field: string) => {
-    if (sortField === field) {
-      setSortDirection((prev) => (prev === 'asc' ? 'desc' : 'asc'));
-    } else {
-      setSortField(field);
-      setSortDirection('asc');
-    }
-    setPage(0);
-  };
-
-  const openCreate = () => {
-    setEditingCategory(null);
-    form.reset({ name: '', description: '' });
-    setDialogOpen(true);
-  };
-
-  const openEdit = (category: CategoryResponse) => {
-    setEditingCategory(category);
-    form.reset({ name: category.name, description: category.description ?? '' });
-    setDialogOpen(true);
-  };
-
-  const columns: DataTableColumn<CategoryResponse>[] = [
-    { id: 'name', label: 'Name', sortField: 'name', render: (c) => c.name },
-    {
-      id: 'description',
-      label: 'Description',
-      render: (c) => c.description || '—',
-    },
-    {
-      id: 'active',
-      label: 'Status',
-      sortField: 'active',
-      render: (c) => (
-        <Chip
-          size="small"
-          label={c.active ? 'Active' : 'Inactive'}
-          color={c.active ? 'success' : 'default'}
-          variant="outlined"
-        />
-      ),
-    },
-    {
-      id: 'updatedAt',
-      label: 'Updated',
-      sortField: 'updatedAt',
-      render: (c) => formatDateTime(c.updatedAt),
-    },
-    ...(isAdmin
-      ? [
-          {
-            id: 'actions',
-            label: 'Actions',
-            align: 'right' as const,
-            render: (c: CategoryResponse) => (
-              <Stack direction="row" spacing={0.5} justifyContent="flex-end">
-                <Tooltip title="Edit category">
-                  <IconButton size="small" aria-label={`Edit ${c.name}`} onClick={() => openEdit(c)}>
-                    <EditOutlinedIcon fontSize="small" />
-                  </IconButton>
-                </Tooltip>
-                <Tooltip title="Delete category">
-                  <IconButton
-                    size="small"
-                    color="error"
-                    aria-label={`Delete ${c.name}`}
-                    onClick={() => setDeletingCategory(c)}
-                  >
-                    <DeleteOutlineIcon fontSize="small" />
-                  </IconButton>
-                </Tooltip>
-              </Stack>
-            ),
-          },
-        ]
-      : []),
-  ];
 
   return (
-    <Box>
-      <PageHeader
-        title="Categories"
-        subtitle="Manage product category groupings."
-        actions={
-          isAdmin ? (
-            <Button variant="contained" startIcon={<AddIcon />} onClick={openCreate}>
-              Create Category
-            </Button>
-          ) : null
-        }
+    <FormDialog
+      title={category ? 'Edit category' : 'Add category'}
+      submitLabel={category ? 'Save category' : 'Add category'}
+      maxWidth="xs"
+      pending={save.isPending}
+      dirty={isDirty}
+      error={save.error ? extractErrorMessage(save.error) : null}
+      onSubmit={form.handleSubmit((values) => save.mutate(values))}
+      onClose={onClose}
+    >
+      <TextField label="Name" autoFocus error={Boolean(errors.name)} helperText={errors.name?.message} {...form.register('name')} />
+      <TextField
+        label={<Optional>Description</Optional>}
+        multiline
+        minRows={2}
+        error={Boolean(errors.description)}
+        helperText={errors.description?.message}
+        {...form.register('description')}
       />
-
-      <Paper sx={{ p: 2, mb: 2 }}>
-        <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
-          <TextField
-            size="small"
-            label="Search categories"
-            placeholder="Search by category name…"
-            value={searchInput}
-            onChange={(e) => {
-              setSearchInput(e.target.value);
-              setPage(0);
-            }}
-            sx={{ width: { xs: '100%', sm: 300 } }}
-          />
-          <TextField
-            select
-            size="small"
-            label="Status"
-            value={activeFilter}
-            onChange={(e) => {
-              setActiveFilter(e.target.value as 'all' | 'true' | 'false');
-              setPage(0);
-            }}
-            sx={{ width: { xs: '100%', sm: 160 } }}
-          >
-            <MenuItem value="all">All</MenuItem>
-            <MenuItem value="true">Active</MenuItem>
-            <MenuItem value="false">Inactive</MenuItem>
-          </TextField>
-        </Stack>
-      </Paper>
-
-      <DataTable
-        columns={columns}
-        rows={data?.content ?? []}
-        rowKey={(c) => c.id}
-        totalElements={data?.totalElements ?? 0}
-        page={page}
-        rowsPerPage={rowsPerPage}
-        sortField={sortField}
-        sortDirection={sortDirection}
-        loading={isLoading}
-        error={error ? extractErrorMessage(error) : null}
-        onRetry={() => refetch()}
-        onPageChange={setPage}
-        onRowsPerPageChange={(size) => {
-          setRowsPerPage(size);
-          setPage(0);
-        }}
-        onSortChange={handleSort}
-      />
-
-      <Dialog open={dialogOpen} onClose={() => setDialogOpen(false)} maxWidth="sm" fullWidth>
-        <DialogTitle>{editingCategory ? 'Edit Category' : 'Create Category'}</DialogTitle>
-        <Box component="form" onSubmit={form.handleSubmit((v) => saveMutation.mutate(v))} noValidate>
-          <DialogContent>
-            <Stack spacing={2} sx={{ mt: 0.5 }}>
-              <TextField
-                label="Name"
-                fullWidth
-                autoComplete="off"
-                error={Boolean(form.formState.errors.name)}
-                helperText={form.formState.errors.name?.message}
-                {...form.register('name')}
-              />
-              <TextField
-                label="Description"
-                fullWidth
-                multiline
-                rows={3}
-                autoComplete="off"
-                error={Boolean(form.formState.errors.description)}
-                helperText={form.formState.errors.description?.message}
-                {...form.register('description')}
-              />
-            </Stack>
-          </DialogContent>
-          <DialogActions sx={{ px: 3, pb: 2 }}>
-            <Button onClick={() => setDialogOpen(false)} color="inherit">
-              Cancel
-            </Button>
-            <Button type="submit" variant="contained" disabled={saveMutation.isPending}>
-              {saveMutation.isPending ? 'Saving…' : editingCategory ? 'Save Changes' : 'Create Category'}
-            </Button>
-          </DialogActions>
-        </Box>
-      </Dialog>
-
-      <ConfirmDialog
-        open={Boolean(deletingCategory)}
-        title="Delete category?"
-        message={`Deactivate category "${deletingCategory?.name}"? Categories with active products cannot be deleted.`}
-        confirmLabel="Delete Category"
-        loading={deleteMutation.isPending}
-        onConfirm={() => deletingCategory && deleteMutation.mutate(deletingCategory.id)}
-        onCancel={() => setDeletingCategory(null)}
-      />
-    </Box>
+    </FormDialog>
   );
 }

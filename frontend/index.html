@@ -3,13 +3,22 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>StockLedger — Inventory & Order Management</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
-      rel="stylesheet"
-    />
+    <meta name="description" content="Stock, orders and purchasing for a small shop." />
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <title>StockLedger</title>
+    <!-- Before the first picture, so that a dark page does not start with a white flash. The colors are those of theme.ts. -->
+    <style>
+      html { background: #F3F6F9; }
+      html[data-look='dark'] { background: #0B1420; color-scheme: dark; }
+    </style>
+    <script>
+      (function () {
+        var look = null;
+        try { look = localStorage.getItem('stockledger_look'); } catch (e) { /* Storage is switched off. */ }
+        var dark = look === 'dark' || (look !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
+        document.documentElement.setAttribute('data-look', dark ? 'dark' : 'light');
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

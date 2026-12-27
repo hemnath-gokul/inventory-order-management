@@ -83,4 +83,11 @@ describe('message for a request without an answer', () => {
     expect(extractErrorMessage(failed('get', '/api/products'))).toBe('The server did not answer. Please try again.');
     expect(extractErrorMessage(failed('post', '/api/auth/login'))).toBe('The server did not answer. Please try again.');
   });
+
+  it('names the reference of an unexpected failure, but not of a refusal', () => {
+    const answer = (status: number) =>
+      new AxiosError('x', 'ERR', undefined, undefined, { status, statusText: '', data: { message: 'Not possible.' }, headers: { 'x-request-id': '7f3a-21c9' }, config: {} as never });
+    expect(extractErrorMessage(answer(500))).toBe('Not possible. If it happens again, give your administrator this reference: 7f3a-21c9');
+    expect(extractErrorMessage(answer(409))).toBe('Not possible.');
+  });
 });

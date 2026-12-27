@@ -1,3 +1,4 @@
+import { useId } from 'react';
 import {
   Button,
   Dialog,
@@ -12,6 +13,7 @@ interface ConfirmDialogProps {
   title: string;
   message: string;
   confirmLabel?: string;
+  cancelLabel?: string;
   confirmColor?: 'error' | 'primary' | 'warning';
   loading?: boolean;
   onConfirm: () => void;
@@ -23,26 +25,28 @@ export function ConfirmDialog({
   title,
   message,
   confirmLabel = 'Confirm',
+  cancelLabel = 'Cancel',
   confirmColor = 'error',
   loading = false,
   onConfirm,
   onCancel,
 }: ConfirmDialogProps) {
+  const titleId = useId();
   return (
     <Dialog
       open={open}
       onClose={loading ? undefined : onCancel}
       maxWidth="xs"
       fullWidth
-      aria-labelledby="confirm-dialog-title"
+      aria-labelledby={titleId}
     >
-      <DialogTitle id="confirm-dialog-title">{title}</DialogTitle>
+      <DialogTitle id={titleId}>{title}</DialogTitle>
       <DialogContent>
         <DialogContentText>{message}</DialogContentText>
       </DialogContent>
-      <DialogActions sx={{ px: 3, pb: 2 }}>
-        <Button onClick={onCancel} disabled={loading} color="inherit">
-          Cancel
+      <DialogActions>
+        <Button onClick={onCancel} disabled={loading} variant="outlined" autoFocus>
+          {cancelLabel}
         </Button>
         <Button onClick={onConfirm} disabled={loading} variant="contained" color={confirmColor}>
           {loading ? 'Processing…' : confirmLabel}

@@ -130,7 +130,7 @@ Checked on 2026-12-26. The comparison of both versions is in the [specification]
 
 ## Phase 7: sessions
 
-Checked on 2026-12-27, on an isolated copy with HTTPS, an empty MySQL 9.7.4 and a stand-in for Vercel that can lose answers. Installed Chrome 159 and Edge 159, access token shortened to 35 seconds. **Not checked yet: Firefox, WebKit, a real phone (T039) and the real way through Vercel (T040).**
+Checked on 2026-12-27, on an isolated copy with HTTPS, an empty MySQL 9.7.4 and a stand-in for Vercel that can lose answers. Installed Chrome 159 and Edge 159, access token shortened to 35 seconds. Firefox and WebKit followed with the [new design](#the-whole-stack-together). **Not checked yet: a real phone (T039) and the real way through Vercel (T040).**
 
 | Case | Evidence | Result |
 |---|---|---|
@@ -165,3 +165,46 @@ $env:JAVA_TOOL_OPTIONS = "-Duser.timezone=UTC"; .\mvnw clean verify; Remove-Item
 When starting two runs side by side, leave about 20 seconds between them. Started together, one failed to find Docker.
 
 Append command, commit, date, result and sanitized evidence per run. Record skipped checks separately.
+
+## Phase 8: redesign
+
+Checked on 2026-12-27 in the installed Chrome 159, against a throwaway server and database with the sample data.
+
+| Check | Result |
+|---|---|
+| Web tests | 275 before Phase 7, 434 now. All pass |
+| Types, lint (also: no color code outside the theme) | **Pass** |
+| 38 views, 11 widths from 320 to 1920 pixels, light | **Pass** after 5 corrections. 320 pixels is the same as 400% zoom at 1280 |
+| 38 views at 390, 768 and 1366 pixels, dark | **Pass** |
+| Error, empty and loading states, light and dark | **Pass** |
+| 11 pages with only the keyboard | **Pass** after a correction: the outline was missing on buttons and menu entries |
+| 5 windows: focus stays inside, Escape closes, focus returns. The menu of the person closes with Tab, as menus do | **Pass** |
+| Theme: device first, choice survives a reload, no white flash, the invoice prints light from a dark page | **Pass** |
+| Script for the first visit, compressed | 439 kB before, 242 kB now |
+| Requests to other sites | None. Before: Google Fonts |
+
+The views were measured by an own script: contrast of all texts, names, size of touch targets, headings, references between elements and overflow. It is not a replacement for axe or for a person.
+
+### The whole stack together
+
+All open branches, 55 to 72, merged on one computer. No conflict.
+
+| Check | Result |
+|---|---|
+| Server tests on MySQL 8.0, business time zone of India | 545, **all pass**. Lines covered: 92.7% of the services, 94% of everything |
+| The same on MySQL 9.7, computer in UTC | 545, **all pass** |
+| Sessions with the new design: the 13 cases of step 7.5 in Chrome 159, Edge 159, Firefox 150 and WebKit 26.4 | **52 of 52** |
+| 38 views at 390 and 1366 pixels, and all pages with the keyboard, in Firefox and WebKit | **Pass** after a correction: two buttons had the font of the browser |
+| Way back: the server version that is live, on a database with V11 and V12 | **Pass**. Sign-in, orders, and six equal orders at once give one order |
+| Way back: sessions on, then off | **Pass**. An ended session stays ended |
+
+WebKit for Windows draws every weight of the font as normal, so titles look thin there. Look at them on a real iPhone. It also reports `SameSite` wrongly, so the header of the server was checked instead.
+
+**After `main` was merged into the redesign, 2026-12-28:**
+
+| Check | Result |
+|---|---|
+| Sign-in, reload, sign-out, roles, lost order answer, search fields, 375 pixels, on the server version that is live, in Chrome, Firefox and WebKit | **Pass** |
+| axe (WCAG 2.2 A and AA, good practice), 78 states: all pages, light and dark, 375 and 1366 pixels | One empty table heading, corrected. One open finding for voice control, UI-003 |
+
+**Not checked yet:** a screen reader, a real phone, and people who did not build it.

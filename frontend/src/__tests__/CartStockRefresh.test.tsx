@@ -16,7 +16,7 @@ vi.mock('../api/productsApi', () => ({ productsApi: { list: vi.fn(), get: vi.fn(
 vi.mock('../api/customersApi', () => ({ customersApi: { list: vi.fn(), create: vi.fn() } }));
 vi.mock('../api/ordersApi', () => ({ ordersApi: { create: vi.fn() } }));
 
-/** 30 products on 3 pages. Product 1 is "Item 01". The even ones are in category 2, the others in category 1. */
+/** 54 products on 3 pages. Product 1 is "Item 01". The even ones are in category 2, the others in category 1. */
 let catalogue: Map<number, ProductResponse>;
 const nameOf = (id: number) => `Item ${String(id).padStart(2, '0')}`;
 
@@ -47,27 +47,33 @@ const LOST_ANSWER = { isAxiosError: true, message: 'Network Error' };
 
 // Lookups by label and text, and plain clicks: a search by role takes long on this page with many controls.
 const field = (id: number) => screen.getByLabelText<HTMLInputElement>(`Quantity for ${nameOf(id)}`);
-const placeOrder = () => screen.getByText('Place Order').closest('button')!;
+const placeOrder = () => screen.getByText('Place order').closest('button')!;
 const type = (id: number, value: string) => fireEvent.input(field(id), { target: { value } });
 const orderKeys = () => vi.mocked(ordersApi.create).mock.calls.map((call) => call[1]);
 const lookedUp = () => vi.mocked(productsApi.get).mock.calls.map((call) => call[0]);
 
+const tiles = () => screen.getByRole('list', { name: 'Products to choose from' });
+const tileOf = (id: number) => within(tiles()).queryByText(nameOf(id))?.closest('button');
+const findTile = async (id: number) => {
+  await waitFor(() => expect(tileOf(id)).toBeTruthy());
+  return tileOf(id)!;
+};
+
 async function add(id: number) {
-  const card = (await screen.findByText(nameOf(id), { selector: 'h6' })).closest<HTMLElement>('.MuiPaper-root')!;
-  fireEvent.click(within(card).getByText(/^Add/));
+  fireEvent.click(await findTile(id));
 }
 
 async function goToPage(page: number) {
   for (let i = 1; i < page; i++) {
     fireEvent.click(screen.getByLabelText('Go to next page'));
-    await screen.findByText(nameOf(i * 12 + 1), { selector: 'h6' });
+    await findTile(i * 24 + 1);
   }
 }
 
 function open() {
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-      <AuthContext.Provider value={{ user: { id: 1 } } as AuthContextValue}>
+      <AuthContext.Provider value={{ user: { id: 1 }, hasRole: () => false } as unknown as AuthContextValue}>
         <ToastProvider>
           <MemoryRouter>
             <NewOrderPage />
@@ -82,7 +88,7 @@ describe('stock limits in the cart after a refused order', () => {
   beforeEach(() => {
     sessionStorage.clear();
     catalogue = new Map(
-      Array.from({ length: 30 }, (_, i) => i + 1).map((id) => [
+      Array.from({ length: 54 }, (_, i) => i + 1).map((id) => [
         id,
         {
           id,
@@ -130,8 +136,8 @@ describe('stock limits in the cart after a refused order', () => {
     open();
     await add(1);
     type(1, '9');
-    fireEvent.change(screen.getByLabelText('Search products'), { target: { value: 'Item 30' } });
-    await waitFor(() => expect(screen.queryByText(nameOf(1), { selector: 'h6' })).not.toBeInTheDocument());
+    fireEvent.change(screen.getByLabelText('Name or product code'), { target: { value: 'Item 30' } });
+    await waitFor(() => expect(tileOf(1)).toBeFalsy());
     change(1, { quantity: 4 });
     fireEvent.click(placeOrder());
 
@@ -145,7 +151,7 @@ describe('stock limits in the cart after a refused order', () => {
     type(1, '9');
     fireEvent.mouseDown(screen.getByRole('combobox', { name: 'Category' }));
     fireEvent.click(await screen.findByText('Even', { selector: 'li' }));
-    await waitFor(() => expect(screen.queryByText(nameOf(1), { selector: 'h6' })).not.toBeInTheDocument());
+    await waitFor(() => expect(tileOf(1)).toBeFalsy());
     change(1, { quantity: 4 });
     fireEvent.click(placeOrder());
 
@@ -157,19 +163,19 @@ describe('stock limits in the cart after a refused order', () => {
     await add(1);
     await add(2);
     await goToPage(3);
-    await add(25);
-    [1, 2, 25].forEach((id) => type(id, '9'));
+    await add(49);
+    [1, 2, 49].forEach((id) => type(id, '9'));
     change(1, { quantity: 4 });
     change(2, { quantity: 0 });
-    change(25, { quantity: 7 });
+    change(49, { quantity: 7 });
     vi.mocked(productsApi.list).mockClear();
     fireEvent.click(placeOrder());
 
     expect(await screen.findByText('Only 4 in stock')).toBeInTheDocument();
     expect(screen.getByText('Out of stock', { selector: 'p' })).toBeInTheDocument();
     expect(screen.getByText('Only 7 in stock')).toBeInTheDocument();
-    [1, 2, 25].forEach((id) => expect(field(id)).toHaveValue(9));
-    // Product 25 came with the page that is shown anyway.
+    [1, 2, 49].forEach((id) => expect(field(id)).toHaveValue(9));
+    // Product 49 came with the page that is shown anyway.
     expect(lookedUp()).toEqual([1, 2]);
     expect(productsApi.list).toHaveBeenCalledTimes(1);
   });
@@ -221,7 +227,7 @@ describe('stock limits in the cart after a refused order', () => {
     expect(field(1)).toHaveValue(3);
     expect(placeOrder()).toBeDisabled();
     fireEvent.click(screen.getByLabelText(`Remove ${nameOf(1)}`));
-    expect(screen.getByText('Cart is empty')).toBeInTheDocument();
+    expect(screen.getByText('The basket is empty')).toBeInTheDocument();
   });
 
   it('respect what was changed in the cart while they were loading', async () => {
@@ -240,14 +246,15 @@ describe('stock limits in the cart after a refused order', () => {
     await waitFor(() => expect(waiting).toHaveLength(2));
 
     type(1, '3');
+    type(2, '1');
     fireEvent.click(screen.getByLabelText(`Remove ${nameOf(2)}`));
-    await add(25);
+    await add(49);
     waiting.forEach((answer) => answer());
 
-    expect(await screen.findByText(/Max 4$/)).toBeInTheDocument();
+    expect(await screen.findByText('1 left after this order')).toBeInTheDocument();
     expect(field(1)).toHaveValue(3);
     expect(field(1)).toBeValid();
-    expect(field(25)).toHaveValue(1);
+    expect(field(49)).toHaveValue(1);
     expect(screen.queryByLabelText(`Quantity for ${nameOf(2)}`)).not.toBeInTheDocument();
     expect(placeOrder()).toBeEnabled();
   });

@@ -30,12 +30,14 @@ const integerFormatter = new Intl.NumberFormat(NUMBER_LOCALE, {
   maximumFractionDigits: 0,
 });
 
-const dateTimeFormatter = new Intl.DateTimeFormat('en-US', {
+const dateTimeFormatter = new Intl.DateTimeFormat(NUMBER_LOCALE, {
   dateStyle: 'medium',
   timeStyle: 'short',
 });
 
-const dateFormatter = new Intl.DateTimeFormat('en-US', {
+const timeFormatter = new Intl.DateTimeFormat(NUMBER_LOCALE, { timeStyle: 'short' });
+
+const dateFormatter = new Intl.DateTimeFormat(NUMBER_LOCALE, {
   dateStyle: 'medium',
 });
 
@@ -44,6 +46,11 @@ export function formatCurrency(value: number | null | undefined): string {
     return '—';
   }
   return currencyFormatter.format(value);
+}
+
+/** Whole rupees, for figures where the paise only make reading harder. */
+export function formatRupees(value: number | null | undefined): string {
+  return value === null || value === undefined ? '—' : `${value < 0 ? '-' : ''}₹${integerFormatter.format(Math.abs(value))}`;
 }
 
 /** Short rupee amounts for chart axes, e.g. ₹950, ₹12K, ₹1.2L, ₹3.4Cr. */
@@ -83,11 +90,12 @@ export function formatDate(value: string | null | undefined): string {
   return dateFormatter.format(date);
 }
 
-export function formatRoleLabel(role: string | undefined): string {
-  if (!role) {
-    return 'User';
-  }
-  return role.replace(/^ROLE_/, '');
+/** "Today, 4:42 pm" for the last two days, else the date and time. */
+export function formatWhen(value: string): string {
+  const date = new Date(value);
+  const now = new Date();
+  const days = Math.round((new Date(now).setHours(0, 0, 0, 0) - new Date(date).setHours(0, 0, 0, 0)) / 86_400_000);
+  return days === 0 || days === 1 ? `${days ? 'Yesterday' : 'Today'}, ${timeFormatter.format(date)}` : formatDateTime(value);
 }
 
 /** A business date (YYYY-MM-DD) counted back from today at the store, wherever the visitor is. */

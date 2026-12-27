@@ -1,41 +1,41 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useId, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import {
-  Badge,
-  Box,
-  Button,
-  CircularProgress,
-  Divider,
-  FormControlLabel,
-  IconButton,
-  List,
-  ListItemButton,
-  Popover,
-  Stack,
-  Switch,
-  Tooltip,
-  Typography,
-} from '@mui/material';
+import { Badge, Box, Button, IconButton, Link, Popover, Tooltip, Typography } from '@mui/material';
 import CheckIcon from '@mui/icons-material/Check';
-import DoneAllIcon from '@mui/icons-material/DoneAll';
 import NotificationsNoneOutlinedIcon from '@mui/icons-material/NotificationsNoneOutlined';
-import WarningAmberOutlinedIcon from '@mui/icons-material/WarningAmberOutlined';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { notificationsApi } from '../api/notificationsApi';
+import { productsApi } from '../api/productsApi';
 import type { NotificationResponse } from '../api/types';
 import { usePermissions } from '../hooks/usePermissions';
 import { useToast } from '../hooks/useToast';
 import { extractErrorMessage } from '../utils/errorUtils';
-import { formatDateTime } from '../utils/formatters';
+import { formatWhen } from '../utils/formatters';
+import { Choice } from './Choice';
+import { EmptyState } from './EmptyState';
+import { GuardedButton } from './GuardedButton';
+import { Loaded } from './Loaded';
+import type { ReceivedProduct } from './StockDialogs';
+
+const ReceiveDialog = lazy(() => import('./StockDialogs').then((m) => ({ default: m.ReceiveDialog })));
+
+/** The name of the product is already in the line above, so only the numbers are left. */
+function shortMessage(message: string) {
+  const found = /: (\d+) remaining \(reorder level: (\d+)\)$/.exec(message);
+  return found ? `${found[1]} left, reorder at ${found[2]}` : message;
+}
 
 export function NotificationsBell() {
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
-  const [unreadOnly, setUnreadOnly] = useState(false);
+  const [show, setShow] = useState<'all' | 'unread'>('all');
+  const unreadOnly = show === 'unread';
+  const [receiving, setReceiving] = useState<ReceivedProduct | null>(null);
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const { pathname } = useLocation();
-  const { isReadOnly } = usePermissions();
+  const { isReadOnly, canViewAdminData } = usePermissions();
   const { showError } = useToast();
+  const titleId = useId();
 
   const open = Boolean(anchor);
 
@@ -79,15 +79,23 @@ export function NotificationsBell() {
     onError: (err) => showError(extractErrorMessage(err)),
   });
 
-  const unreadCount = unreadCountQuery.data?.unreadCount ?? 0;
-  const items = listQuery.data?.content ?? [];
+  const receive = useMutation({
+    mutationFn: (productId: number) => productsApi.get(productId),
+    onSuccess: (product) => {
+      setAnchor(null);
+      setReceiving(product);
+    },
+    onError: (error) => showError(extractErrorMessage(error)),
+  });
 
-  const handleNotificationClick = (item: NotificationResponse) => {
+  const unreadCount = unreadCountQuery.data?.unreadCount ?? 0;
+
+  const openPage = (item: NotificationResponse, address: string) => {
     if (!item.read && !isReadOnly) {
       markReadMutation.mutate(item.id);
     }
     setAnchor(null);
-    navigate(`/products?search=${encodeURIComponent(item.sku)}`);
+    navigate(address);
   };
 
   return (
@@ -95,6 +103,8 @@ export function NotificationsBell() {
       <Tooltip title="Notifications">
         <IconButton
           aria-label={`Open notifications (${unreadCount} unread)`}
+          aria-haspopup="dialog"
+          aria-expanded={open}
           onClick={(e) => setAnchor(e.currentTarget)}
           color="inherit"
         >
@@ -112,116 +122,83 @@ export function NotificationsBell() {
         transformOrigin={{ vertical: 'top', horizontal: 'right' }}
         slotProps={{
           paper: {
-            sx: { width: { xs: 320, sm: 380 }, maxHeight: 460, display: 'flex', flexDirection: 'column' },
+            role: 'dialog',
+            'aria-labelledby': titleId,
+            sx: { width: 'min(400px, calc(100vw - 24px))', maxHeight: 'min(560px, calc(100vh - 80px))', display: 'flex', flexDirection: 'column' },
           },
         }}
       >
-        <Box sx={{ px: 2, py: 1.5, borderBottom: '1px solid', borderColor: 'divider' }}>
-          <Stack direction="row" justifyContent="space-between" alignItems="center">
-            <Typography variant="subtitle2" fontWeight={700}>
-              Notifications
-            </Typography>
-            {isReadOnly ? null : (
-              <Button
-                size="small"
-                startIcon={<DoneAllIcon fontSize="small" />}
-                disabled={unreadCount === 0 || markAllReadMutation.isPending}
-                onClick={() => markAllReadMutation.mutate()}
-              >
-                Mark all read
-              </Button>
-            )}
-          </Stack>
-          <FormControlLabel
-            sx={{ mt: 0.5, ml: 0 }}
-            control={
-              <Switch
-                size="small"
-                checked={unreadOnly}
-                onChange={(e) => setUnreadOnly(e.target.checked)}
-              />
-            }
-            label={
-              <Typography variant="caption" color="text.secondary">
-                Unread only
-              </Typography>
-            }
-          />
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, px: 2, pt: 1.5 }}>
+          <Typography id={titleId} variant="subtitle1" component="h2" sx={{ mr: 'auto' }}>Notifications</Typography>
+          {isReadOnly || unreadCount > 0 ? (
+            <GuardedButton size="small" disabled={markAllReadMutation.isPending} onClick={() => markAllReadMutation.mutate()}>
+              Mark all as read
+            </GuardedButton>
+          ) : null}
         </Box>
-
-        <Box sx={{ overflowY: 'auto', flexGrow: 1 }}>
-          {listQuery.isLoading ? (
-            <Box sx={{ display: 'flex', justifyContent: 'center', py: 4 }}>
-              <CircularProgress size={24} />
-            </Box>
-          ) : listQuery.isError ? (
-            <Box sx={{ p: 2.5, textAlign: 'center' }}>
-              <Typography variant="body2" color="error">
-                {extractErrorMessage(listQuery.error, 'Could not load notifications')}
-              </Typography>
-            </Box>
-          ) : items.length === 0 ? (
-            <Box sx={{ p: 3, textAlign: 'center' }}>
-              <Typography variant="body2" fontWeight={600}>
-                {unreadOnly ? 'No unread alerts' : 'No notifications yet'}
-              </Typography>
-              <Typography variant="caption" color="text.secondary">
-                Low-stock alerts appear automatically when product stock drops to its reorder threshold.
-              </Typography>
-            </Box>
-          ) : (
-            <List disablePadding>
-              {items.map((item, idx) => (
-                <Box key={item.id}>
-                  {idx > 0 ? <Divider /> : null}
-                  <ListItemButton
-                    onClick={() => handleNotificationClick(item)}
-                    alignItems="flex-start"
-                    sx={{
-                      px: 2,
-                      py: 1.5,
-                      bgcolor: item.read ? 'transparent' : 'rgba(15, 76, 129, 0.04)',
-                    }}
-                  >
-                    <WarningAmberOutlinedIcon
-                      fontSize="small"
-                      color={item.read ? 'disabled' : 'warning'}
-                      sx={{ mt: 0.25, mr: 1.5, flexShrink: 0 }}
-                    />
-                    <Box sx={{ flexGrow: 1, minWidth: 0 }}>
-                      <Stack direction="row" justifyContent="space-between" alignItems="center" spacing={1}>
-                        <Typography variant="body2" fontWeight={item.read ? 500 : 700} noWrap>
-                          {item.productName} ({item.sku})
-                        </Typography>
-                        {!item.read && !isReadOnly ? (
-                          <Tooltip title="Mark as read">
-                            <IconButton
-                              size="small"
-                              aria-label={`Mark notification ${item.id} as read`}
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                markReadMutation.mutate(item.id);
-                              }}
-                            >
-                              <CheckIcon fontSize="inherit" />
-                            </IconButton>
-                          </Tooltip>
-                        ) : null}
-                      </Stack>
-                      <Typography variant="caption" color="text.secondary" display="block" sx={{ mt: 0.25 }}>
-                        {item.message}
-                      </Typography>
-                      <Typography variant="caption" color="text.disabled" display="block" sx={{ mt: 0.5 }}>
-                        {formatDateTime(item.createdAt)}
-                      </Typography>
+        <Box sx={{ px: 2, py: 1.25, borderBottom: '1px solid', borderColor: 'divider' }}>
+          <Choice label="Which notifications" value={show} options={[['all', 'All'], ['unread', 'Unread']]} onChange={setShow} />
+        </Box>
+        <Box sx={{ overflowY: 'auto' }}>
+          <Loaded query={listQuery} rows={4}>
+            {({ content }) =>
+              content.length === 0 ? (
+                <EmptyState
+                  title={unreadOnly ? 'You have read everything' : 'Nothing is running low'}
+                  description="A message appears here when a product reaches its reorder level."
+                />
+              ) : (
+                <Box component="ul" aria-label="Notifications" sx={{ listStyle: 'none', m: 0, p: 0 }}>
+                  {content.map((item) => (
+                    <Box
+                      component="li"
+                      key={item.id}
+                      sx={{ display: 'flex', alignItems: 'center', gap: 1, px: 2, py: 1.25, borderBottom: '1px solid', borderColor: 'divider', '&:last-of-type': { borderBottom: 0 } }}
+                    >
+                      <Box sx={{ alignSelf: 'flex-start', mt: 0.9, flex: 'none', width: 8, height: 8, borderRadius: 9, bgcolor: item.read ? 'transparent' : 'primary.main' }} />
+                      <Box sx={{ mr: 'auto', minWidth: 0 }}>
+                        <Link
+                          component="button"
+                          type="button"
+                          color="inherit"
+                          underline="hover"
+                          onClick={() => openPage(item, `/products?product=${item.productId}`)}
+                          sx={{ font: 'inherit', fontWeight: item.read ? 500 : 650, textAlign: 'left' }}
+                        >
+                          {item.productName}
+                        </Link>
+                        <Typography sx={{ fontSize: '0.875rem' }}>{shortMessage(item.message)}</Typography>
+                        <Typography variant="caption" color="text.secondary">{formatWhen(item.createdAt)}{item.read ? '' : ', unread'}</Typography>
+                      </Box>
+                      {canViewAdminData ? (
+                        <Button size="small" aria-label={`Reorder ${item.productName}`} onClick={() => openPage(item, `/reorder-suggestions?product=${item.productId}`)}>
+                          Reorder
+                        </Button>
+                      ) : (
+                        <Button size="small" aria-label={`Receive ${item.productName}`} disabled={receive.isPending} onClick={() => receive.mutate(item.productId)}>
+                          Receive
+                        </Button>
+                      )}
+                      {item.read || isReadOnly ? null : (
+                        <Tooltip title="Mark as read">
+                          <IconButton size="small" aria-label={`Mark ${item.productName} as read`} onClick={() => markReadMutation.mutate(item.id)}>
+                            <CheckIcon fontSize="small" />
+                          </IconButton>
+                        </Tooltip>
+                      )}
                     </Box>
-                  </ListItemButton>
+                  ))}
                 </Box>
-              ))}
-            </List>
-          )}
+              )
+            }
+          </Loaded>
         </Box>
       </Popover>
+      {receiving ? (
+        <Suspense fallback={null}>
+          <ReceiveDialog product={receiving} onClose={() => setReceiving(null)} />
+        </Suspense>
+      ) : null}
     </>
   );
 }

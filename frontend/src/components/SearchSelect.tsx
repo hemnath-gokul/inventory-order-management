@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Autocomplete, TextField, type SxProps, type Theme } from '@mui/material';
 import type { PageResponse } from '../api/types';
@@ -22,7 +22,11 @@ interface Option<T> {
 
 interface SearchSelectProps<T> {
   source: SelectSource<T>;
-  label: string;
+  label: ReactNode;
+  /** For a field whose label stands somewhere else, for example in a table head. */
+  ariaLabel?: string;
+  placeholder?: string;
+  autoFocus?: boolean;
   /** The id as text, or '' for none. */
   value: string;
   onChange: (id: string, item?: T) => void;
@@ -45,7 +49,7 @@ const MIN_LETTERS = 2;
  * It loads nothing until it is opened.
  */
 export function SearchSelect<T extends { id: number }>({
-  source, label, value, onChange, emptyLabel, valueLabel, size, required, error, helperText, sx,
+  source, label, ariaLabel, placeholder, autoFocus, value, onChange, emptyLabel, valueLabel, size, required, error, helperText, sx,
 }: SearchSelectProps<T>) {
   const [open, setOpen] = useState(false);
   const [typed, setTyped] = useState('');
@@ -120,7 +124,16 @@ export function SearchSelect<T extends { id: number }>({
         onChange(option.id, option.item);
       }}
       renderInput={(params) => (
-        <TextField {...params} label={label} required={required} error={error} helperText={helperText} />
+        <TextField
+          {...params}
+          inputProps={ariaLabel ? { ...params.inputProps, 'aria-label': ariaLabel } : params.inputProps}
+          label={label}
+          placeholder={placeholder}
+          autoFocus={autoFocus}
+          required={required}
+          error={error}
+          helperText={helperText}
+        />
       )}
     />
   );

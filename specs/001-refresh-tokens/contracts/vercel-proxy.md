@@ -63,15 +63,29 @@ Each change needs the approval of the owner, because it changes production setti
 
 The variable is tested first with a throwaway value that exists only for previews and never on the live server (T040): the preview forwards to a small check function of its own, which only answers "correct" or "wrong".
 
-- [ ] `GET /api/health` returns JSON, not the web page.
+- [x] `GET /api/health` returns JSON, not the web page.
 - [ ] `Set-Cookie` reaches the browser with `HttpOnly`, `Secure`, `SameSite=Strict` and no `Domain`.
 - [ ] A sign-in from the preview address passes the `Origin` allowlist (`CORS_ALLOWED_ORIGINS`).
-- [ ] The variable arrives as header, a value from the visitor is replaced, and neither its name nor its value is in the built files.
-- [ ] Two visitors have separate login limits. **The plain forwarding rule fails here**, tested on 27 December, so the server needs the secret header first.
-- [ ] A visitor cannot fake the address, neither through Vercel nor by calling the server directly.
-- [ ] The way through Vercel adds less than 150 ms.
-- [ ] A request that waits for the wake-up of the server is not cut off.
-- [ ] API responses are not cached, and a CSV export still downloads.
+- [x] The variable arrives as header, a value from the visitor is replaced, and neither its name nor its value is in the built files.
+- [x] Two visitors have separate login limits. **The plain forwarding rule fails here**, tested on 27 December, so the server needs the secret header first.
+- [x] A visitor cannot fake the address, neither through Vercel nor by calling the server directly.
+- [x] The way through Vercel adds less than 150 ms.
+- [x] A request that waits for the wake-up of the server is not cut off.
+- [x] API responses are not cached, and a CSV export still downloads.
+
+### Result of T040, 27 December 2026
+
+A temporary branch with a small check function, a random value only for this preview, and no request to the live server.
+
+| Case | Answer of the check function |
+|---|---|
+| Vercel adds the variable | Correct |
+| The visitor sends an own value, once or twice | Replaced, still correct |
+| Vercel adds a wrong value, or the visitor calls the function with one | Wrong |
+| No header | Absent |
+| The variable does not exist in the project | Wrong, never accepted. The build does not fail, so a forgotten variable is seen only in the log of the server |
+
+The build searched all public files for the value, its base64 form and its name, and found nothing. No answer and no function log had it. The behaviour of the real server for the same cases is tested in `ClientAddressTest`.
 
 ## Order and rollback
 

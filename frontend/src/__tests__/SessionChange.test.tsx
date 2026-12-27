@@ -1,12 +1,13 @@
 import axios, { type InternalAxiosRequestConfig } from 'axios';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../App';
 import { axiosClient, getInMemoryToken, setInMemoryToken } from '../api/axiosClient';
 import { markServerUnreachable } from '../api/serverStatus';
 import { AuthProvider } from '../context/AuthContext';
 import { useAuth } from '../hooks/useAuth';
+import { loadAllPages } from '../test/loadAllPages';
 
 /** The whole application with a pretend server. Only the network is replaced. */
 const users = {
@@ -51,9 +52,11 @@ async function signIn(user: ReturnType<typeof userEvent.setup>, name: string) {
 }
 
 async function fillCart(user: ReturnType<typeof userEvent.setup>) {
-  await user.click(await screen.findByRole('button', { name: 'Add' }));
-  return screen.findByRole('button', { name: 'Place Order' });
+  await user.click(await screen.findByRole('button', { name: /^Add / }));
+  return screen.findByRole('button', { name: 'Place order' });
 }
+
+beforeAll(loadAllPages, 60_000);
 
 describe('changing the user while the server is waking', () => {
   beforeEach(() => {
@@ -80,7 +83,7 @@ describe('changing the user while the server is waking', () => {
     wakeServer();
     await waitFor(() => expect(orders()).toHaveLength(1));
     expect(orders()[0].headers['Idempotency-Key']).toBeTruthy();
-    await screen.findByText(/order ord-9 created/i);
+    await screen.findByText(/^ord-9, /i);
     expect(orders()).toHaveLength(1);
   });
 
@@ -91,7 +94,8 @@ describe('changing the user while the server is waking', () => {
     letServerSleep();
     await user.click(submit);
 
-    await user.click(screen.getByRole('button', { name: /sign out/i }));
+    await user.click(screen.getByRole('button', { name: /^Your account/ }));
+    await user.click(screen.getByRole('menuitem', { name: 'Sign out' }));
     expect(await screen.findByText(/nothing was sent/i)).toBeInTheDocument();
     await signIn(user, 'ben');
     const before = send.mock.calls.length;
@@ -103,8 +107,8 @@ describe('changing the user while the server is waking', () => {
     );
     wakeServer();
 
-    expect(await screen.findByText('Ben Employee')).toBeInTheDocument();
-    expect(await screen.findByRole('button', { name: 'Place Order' })).toBeDisabled();
+    expect(await screen.findByRole('button', { name: 'Your account: Ben Employee' })).toBeInTheDocument();
+    expect(await screen.findByText('The basket is empty')).toBeInTheDocument();
     expect(screen.queryByText('USB-C Dock')).not.toBeInTheDocument();
     await waitFor(() => expect(send.mock.calls.length).toBeGreaterThan(before + 2));
     expect(orders()).toHaveLength(0);
@@ -135,10 +139,11 @@ describe('changing the user while the server is waking', () => {
       expect(await screen.findByText('Your last order may have been saved')).toBeInTheDocument();
     }
 
-    await user.click(screen.getByRole('button', { name: /sign out/i }));
+    await user.click(screen.getByRole('button', { name: /^Your account/ }));
+    await user.click(screen.getByRole('menuitem', { name: 'Sign out' }));
     expect(JSON.stringify({ ...sessionStorage, ...localStorage })).not.toContain('USB-C Dock');
     await signIn(user, 'ben');
-    expect(await screen.findByText('Cart is empty')).toBeInTheDocument();
+    expect(await screen.findByText('The basket is empty')).toBeInTheDocument();
     if (late) {
       loseAnswer();
       expect(await screen.findByText(/may or may not have been saved/)).toBeInTheDocument();
@@ -159,7 +164,8 @@ describe('changing the user while the server is waking', () => {
     render(<App />);
     expect(await screen.findByText('₹4,321.00')).toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: /sign out/i }));
+    await user.click(screen.getByRole('button', { name: /^Your account/ }));
+    await user.click(screen.getByRole('menuitem', { name: 'Sign out' }));
     send.mockImplementation(async (config) =>
       config.url === '/api/purchase-orders'
         ? new Promise(() => {})
@@ -167,9 +173,9 @@ describe('changing the user while the server is waking', () => {
     );
     await signIn(user, 'ben');
 
-    expect(await screen.findByText('Ben Employee')).toBeInTheDocument();
-    await user.click(screen.getAllByRole('link', { name: 'Purchase Orders' })[0]);
-    expect(await screen.findByRole('heading', { name: 'Purchase Orders' })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Your account: Ben Employee' })).toBeInTheDocument();
+    await user.click(screen.getAllByRole('link', { name: 'Purchase orders' })[0]);
+    expect(await screen.findByRole('heading', { name: 'Purchase orders' })).toBeInTheDocument();
     expect(document.body).not.toHaveTextContent('4,321');
     expect(JSON.stringify({ ...sessionStorage, ...localStorage })).not.toContain('4321');
   });

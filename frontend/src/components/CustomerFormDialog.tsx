@@ -1,108 +1,82 @@
-import { useEffect } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, Stack, TextField } from '@mui/material';
+import { useMutation } from '@tanstack/react-query';
+import { TextField } from '@mui/material';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
-import type { CustomerRequest, CustomerResponse } from '../api/types';
+import { customersApi } from '../api/customersApi';
+import type { CustomerResponse } from '../api/types';
+import { useRefresh } from '../hooks/useRefresh';
+import { useToast } from '../hooks/useToast';
+import { extractErrorMessage } from '../utils/errorUtils';
+import { FieldRow, FormDialog } from './FormDialog';
+import { Optional } from './Optional';
 
 const customerSchema = z.object({
-  name: z.string().trim().min(1, 'Customer name is required').max(150, 'Max 150 characters'),
-  email: z.string().trim().email('Enter a valid email address').max(150, 'Max 150 characters').optional().or(z.literal('')),
-  phone: z.string().trim().max(30, 'Max 30 characters').optional().or(z.literal('')),
-  address: z.string().trim().max(255, 'Max 255 characters').optional().or(z.literal('')),
+  name: z.string().trim().min(1, 'Enter a name').max(150, 'Max 150 characters'),
+  email: z.string().trim().email('This is not a complete email address').max(150, 'Max 150 characters').or(z.literal('')),
+  phone: z.string().trim().max(30, 'Max 30 characters'),
+  address: z.string().trim().max(255, 'Max 255 characters'),
 });
 
-type CustomerFormValues = z.infer<typeof customerSchema>;
+type CustomerValues = z.infer<typeof customerSchema>;
 
 interface CustomerFormDialogProps {
-  open: boolean;
-  customer?: CustomerResponse | null;
-  loading?: boolean;
+  /** Without a customer, a new one is added. */
+  customer?: CustomerResponse;
+  onSaved?: (customer: CustomerResponse) => void;
   onClose: () => void;
-  onSubmit: (payload: CustomerRequest) => void;
 }
 
-export function CustomerFormDialog({
-  open,
-  customer = null,
-  loading = false,
-  onClose,
-  onSubmit,
-}: CustomerFormDialogProps) {
-  const form = useForm<CustomerFormValues>({
+export function CustomerFormDialog({ customer, onSaved, onClose }: CustomerFormDialogProps) {
+  const refresh = useRefresh();
+  const { showSuccess } = useToast();
+  const form = useForm<CustomerValues>({
     resolver: zodResolver(customerSchema),
-    defaultValues: { name: '', email: '', phone: '', address: '' },
+    defaultValues: {
+      name: customer?.name ?? '',
+      email: customer?.email ?? '',
+      phone: customer?.phone ?? '',
+      address: customer?.address ?? '',
+    },
+  });
+  const { errors, isDirty } = form.formState;
+
+  const save = useMutation({
+    mutationFn: ({ name, email, phone, address }: CustomerValues) => {
+      const payload = { name, email: email || undefined, phone: phone || undefined, address: address || undefined };
+      return customer ? customersApi.update(customer.id, payload) : customersApi.create(payload);
+    },
+    onSuccess: (saved) => {
+      refresh('customers', 'orders', 'order');
+      showSuccess(customer ? 'Customer saved' : 'Customer added');
+      onSaved?.(saved);
+      onClose();
+    },
   });
 
-  useEffect(() => {
-    if (open) {
-      form.reset({
-        name: customer?.name ?? '',
-        email: customer?.email ?? '',
-        phone: customer?.phone ?? '',
-        address: customer?.address ?? '',
-      });
-    }
-  }, [open, customer, form]);
-
-  const handleValidSubmit = (values: CustomerFormValues) => {
-    onSubmit({
-      name: values.name,
-      email: values.email || undefined,
-      phone: values.phone || undefined,
-      address: values.address || undefined,
-    });
-  };
+  const field = (name: keyof CustomerValues) => ({
+    autoComplete: 'off',
+    error: Boolean(errors[name]),
+    helperText: errors[name]?.message,
+    ...form.register(name),
+  });
 
   return (
-    <Dialog open={open} onClose={() => !loading && onClose()} maxWidth="sm" fullWidth>
-      <DialogTitle>{customer ? 'Edit Customer' : 'Add Customer'}</DialogTitle>
-      <Box component="form" onSubmit={form.handleSubmit(handleValidSubmit)} noValidate>
-        <DialogContent>
-          <Stack spacing={2} sx={{ mt: 0.5 }}>
-            <TextField
-              label="Customer name"
-              fullWidth
-              autoFocus
-              error={Boolean(form.formState.errors.name)}
-              helperText={form.formState.errors.name?.message}
-              {...form.register('name')}
-            />
-            <TextField
-              label="Email"
-              type="email"
-              fullWidth
-              error={Boolean(form.formState.errors.email)}
-              helperText={form.formState.errors.email?.message}
-              {...form.register('email')}
-            />
-            <TextField
-              label="Phone"
-              fullWidth
-              error={Boolean(form.formState.errors.phone)}
-              helperText={form.formState.errors.phone?.message}
-              {...form.register('phone')}
-            />
-            <TextField
-              label="Address"
-              fullWidth
-              multiline
-              minRows={2}
-              error={Boolean(form.formState.errors.address)}
-              helperText={form.formState.errors.address?.message}
-              {...form.register('address')}
-            />
-          </Stack>
-        </DialogContent>
-        <DialogActions sx={{ px: 3, pb: 2.5 }}>
-          <Button onClick={onClose} disabled={loading}>
-            Cancel
-          </Button>
-          <Button type="submit" variant="contained" disabled={loading}>
-            {loading ? 'Saving…' : customer ? 'Save Changes' : 'Create Customer'}
-          </Button>
-        </DialogActions>
-      </Box>
-    </Dialog>
+    <FormDialog
+      title={customer ? 'Edit customer' : 'Add customer'}
+      submitLabel={customer ? 'Save customer' : 'Add customer'}
+      pending={save.isPending}
+      dirty={isDirty}
+      error={save.error ? extractErrorMessage(save.error) : null}
+      onSubmit={form.handleSubmit((values) => save.mutate(values))}
+      onClose={onClose}
+    >
+      <TextField label="Name" autoFocus {...field('name')} />
+      <FieldRow>
+        <TextField label={<Optional>Email</Optional>} type="email" {...field('email')} />
+        <TextField label={<Optional>Phone</Optional>} type="tel" {...field('phone')} />
+      </FieldRow>
+      <TextField label={<Optional>Address</Optional>} multiline minRows={2} {...field('address')} />
+    </FormDialog>
   );
 }

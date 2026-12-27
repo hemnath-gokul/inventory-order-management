@@ -395,3 +395,76 @@ The deployment work is complete. These operational tasks are deferred. They need
 
 - **Proof:** 13 cases each in Chrome and Edge against an isolated copy, both ways back rehearsed. Results in [TESTING.md](TESTING.md#phase-7-sessions).
 - **Open before step 7.6:** Firefox, WebKit and a real phone (T039), the variable on a Vercel preview (T040), and the owner's approval for each production step.
+
+## 2026-12-27: lists, order lines and DATA-001
+
+- **Built as draft pull requests:** selection lists beyond 100 entries ([60](https://github.com/hemnath-gokul/inventory-order-management/pull/60)), the order list in two steps ([61](https://github.com/hemnath-gokul/inventory-order-management/pull/61)), DATA-001 with migration V12 ([62](https://github.com/hemnath-gokul/inventory-order-management/pull/62)), order lines without needless comparisons ([63](https://github.com/hemnath-gokul/inventory-order-management/pull/63)). Numbers in the [DSA roadmap](DSA_ROADMAP.md#results).
+- **Honest price:** the search by order number is slower than before with 200,000 orders, 436 ms instead of 306 ms.
+- **DATA-001:** without V12, 2 of 3 new tests fail on MySQL 9. With it they pass on 8.0 and 9.7.4. Not applied to the live database.
+
+## 2026-12-27: Phase 8, the redesign
+
+- **Built as draft pull requests 64 to 72**, one or two milestones each, every one on top of the one before: foundation, layout, sign-in and dashboard, products and stock, orders, customers and purchasing, reports and users, corrections from the check of all pages, dark theme with README and pictures.
+- **Kept:** all addresses, roles and permissions, the recovery of an unclear order (BUG-007, BUG-010), and the server. The redesign needs no change of the server and no migration.
+- **Two changes of libraries:** the font Geist comes from the own site, and the chart library is removed.
+- **Found while checking:** the component library takes the outline away when a button is reached with the keyboard. It is back.
+- **For the backlog:** the sample data writes today's stock movements in an order that does not follow the time, so the stock account of a sample product can look wrong. Real movements are not affected.
+- **Everything together:** all branches merged on one computer without conflict, 545 server tests on both MySQL versions, 434 web tests, sessions in four browsers, and the way back to the live version.
+- **Checks and what is missing:** [TESTING.md](TESTING.md#phase-8-redesign).
+
+## 2026-12-27: server release with V11 and V12
+
+- **Approved by the owner, merged in this order:** [55](https://github.com/hemnath-gokul/inventory-order-management/pull/55), [56](https://github.com/hemnath-gokul/inventory-order-management/pull/56), [61](https://github.com/hemnath-gokul/inventory-order-management/pull/61), [63](https://github.com/hemnath-gokul/inventory-order-management/pull/63), [62](https://github.com/hemnath-gokul/inventory-order-management/pull/62). `main` is `8d4c6e4`, the same files as the tested combination. CI passed on this commit.
+- **Before the merge:** a new backup, restored and compared, 14 of 14 tables with the same rows and checksums. On a restored copy: both migrations, 1,459 records the same, no order with an unknown creator, roles, one order for six equal requests, and the way back to the version before.
+- **Live, sessions switched off:** both migrations applied in 0.23 s. All 87 requests during the change answered. 1,459 records, all profit figures and all error answers are the same as before. Of the 14 old tables, 12 have the same checksums. The migration list has two more entries, and `users` differs, because the demo account gets a new random password at every start. The two new tables are empty.
+- **Sleep:** asleep about 7 minutes after the last request, first answer after 14.7 s, the session from before the sleep still valid. Memory at most 454 MB.
+- **Not checked on the live site:** a sign-in as employee or administrator, and creating an order. Both were checked on the restored copy, because the live data must not be changed.
+- **Next:** pull request 60, see below.
+
+## 2026-12-27: selection lists live (DSA-01)
+
+- **Approved by the owner and merged:** [pull request 60](https://github.com/hemnath-gokul/inventory-order-management/pull/60) as `0a94be1`. Only the web app changed. Both Vercel projects published it.
+- **Found before the merge:** a field with an "All …" entry put its old name back over the text being typed, so the search looked for the wrong text. The unit tests had tried typing only without such an entry. Four new tests failed before the correction and pass now.
+- **Tests:** a throwaway database with 205 customers and 130 suppliers, categories and products. Search with the keyboard only, a kept choice after a search without result, an order for customer 187, filters, the product window, purchase orders and an employee, in Chrome, Firefox and WebKit.
+- **For the redesign:** pull requests 64 to 72 were built on the version with the fault. They need this correction before they are merged.
+- **Next:** the secret on a Vercel preview (T040), see below.
+
+## 2026-12-27: the proxy secret on a preview (T040)
+
+- **Tested with a throwaway value:** Vercel adds the protected variable to forwarded requests, a value from outside is replaced, and a wrong or missing secret is never accepted. It is in no public file, answer or log. [Results](../../specs/001-refresh-tokens/contracts/vercel-proxy.md#result-of-t040-27-december-2026).
+- **The live server was not contacted**, and nothing was merged. The temporary branch is deleted.
+- **New in the backlog:** OPS-002, nobody can sign in at the second Vercel address. UI-002, the redesign needs the correction of the selection fields.
+- **Clean-up checked on 2026-12-28:** no test variable and no test branch is left.
+- **OPS-002 decided:** the second address redirects to the main website. The rule is in the draft pull request 57.
+- **Next:** the secret on both servers, see below.
+
+## 2026-12-28: the proxy secret is set in production
+
+- **Approved by the owner.** The owner created the secret and saved it on Vercel (main project, production only) and on Railway. No value was shown or stored in this project.
+- **A restart does not load a new variable on Railway,** only a new deployment does. So the same commit `8d4c6e4` was deployed again, after a backup that was restored and compared.
+- **Proof without the value:** a demo sign-in with a wrong proxy header writes a warning only if the server has a secret. No warning before, a warning after.
+- **Unchanged:** data, profit, error answers, permissions. No migration. The new sessions are still switched off.
+- **Not proven yet:** that both values are equal. The first request through the website shows it.
+- **Next:** pull request 57, see below.
+
+## 2026-12-28: forwarding and redirect live (step 7.3)
+
+- **Approved by the owner and merged:** [pull request 57](https://github.com/hemnath-gokul/inventory-order-management/pull/57) as `82eb005`. Both Vercel projects published it. The server was not deployed.
+- **Both secrets are equal.** A sign-in through the website shows the address of the visitor and no warning. The same request through a preview without the secret shows an address of Vercel and a warning.
+- **Two real visitors:** a home connection and mobile data gave two different, correct addresses, through the website and directly. Invented address headers changed nothing.
+- **Login limit**, on an isolated copy of the live server code: visitor A is locked after five wrong passwords, visitor B can still sign in to the same account. A direct caller with a new invented address each time is locked too. No wrong password was sent to the live server.
+- **Same answers as the direct way:** orders, CSV export, errors and the read-only demo. The extra time was at most about 40 ms. Nothing is cached.
+- **The second address redirects** to the same page of the main website, tried on a computer and a phone (OPS-002).
+- **Unchanged:** the page still calls the server directly, and the new sessions are switched off.
+- **Still open before the page uses the forwarding:** a request that waits for the wake-up of the server.
+- **Next:** pull requests 58 and 59, see below.
+
+## 2026-12-28: the web part of the sessions is live, switched off (steps 7.4 and 7.5)
+
+- **Approved by the owner and merged:** pull requests [58](https://github.com/hemnath-gokul/inventory-order-management/pull/58) as `8d2a23f` and [59](https://github.com/hemnath-gokul/inventory-order-management/pull/59) as `f038de6`, each with green checks. Both Vercel projects published each merge. The server was not deployed.
+- **Nothing changes for a person.** On an isolated copy with the live server version, in Chrome, Firefox and WebKit: sign-in, reload, sign-out, roles, and an order whose answer was lost. It is saved once, also after a reload.
+- **Live, only with the demo:** sign-in, reload, search, sign-out and the closed pages. The page calls the server directly and asks for no session.
+- **First request after the server slept, through the website:** answered after 21 seconds, no error and no repeat needed.
+- **Redesign prepared:** `main` is merged into pull request [72](https://github.com/hemnath-gokul/inventory-order-management/pull/72). One conflict, the search correction of pull request 60 is kept. See the [test record](TESTING.md).
+- **Not checked on the live site:** a sign-in with a password after the merge, and creating an order.
+- **Next, each with its own approval:** the redesign, then the change of `VITE_API_BASE_URL` together with step 7.6.

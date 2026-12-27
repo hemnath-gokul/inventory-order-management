@@ -177,17 +177,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       authApi
         .me()
         .then((profile) => {
-          if (profile.role !== role) {
-            // The screens start again as well, because forms and dialogs keep copies of what was loaded.
-            forgetLoadedData();
-            saveProfile(profile);
-            setRoleChanges((count) => count + 1);
+          if (profile.role === role) {
+            checking = false;
+            return;
           }
+          // The screens start again as well, because forms and dialogs keep copies of what was loaded.
+          // Until they do, the old page may ask and be refused again. That needs no second check.
+          forgetLoadedData();
+          saveProfile(profile);
+          setRoleChanges((count) => count + 1);
         })
         .catch(() => {
           // The page already shows that it was refused. A session that ended is handled on its own.
-        })
-        .finally(() => {
           checking = false;
         });
     });
@@ -239,9 +240,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     startSession(await authApi.demoLogin());
   }, [startSession]);
 
-  const logout = useCallback(() => {
+  const logout = useCallback((reason?: string) => {
     const finished = browserSession.signOut();
-    setNotice(null);
+    setNotice(reason ?? null);
     clearSession();
     finished.catch(() => setNotice(SIGN_OUT_UNCONFIRMED));
   }, [clearSession]);

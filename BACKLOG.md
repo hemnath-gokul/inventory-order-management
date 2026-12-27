@@ -184,7 +184,7 @@ Live since 2026-12-27. Only the web app changed. The rules, the limits and the t
 - [x] When the repeat finds out that the session has expired, the message says that the order may have been saved.
 - [x] Merged and published.
 
-### DATA-001: MySQL 9.6 and later do not check the creator of an order without a key — Specified, not started
+### DATA-001: MySQL 9.6 and later do not check the creator of an order without a key — Done, live since 27 December 2026 (pull request 62)
 
 Found on 2026-12-27 while testing the tables of Feature 001. The live database could save an order without a key for an unknown user.
 MySQL 8.0 refuses it. **No wrong data today**, and the application cannot cause it, because it takes the user from the sign-in.
@@ -194,12 +194,28 @@ the [specification](specs/data-001-order-creator-key/spec.md). It changes the da
 
 AC: the wrong rows of the specification are refused on MySQL 8.0 and 9.7, repeated orders work as before, and nothing else changes.
 
+### BUG-011: Sample stock movements of today are not in order of time — Not started
+
+The sample data for the demo writes the movements of today's orders in the order of creation, not of time. So "before" and "after" of a sample product can jump. Only sample data: real movements are written at the moment they happen. **Done when:** for every sample product, each "before" is the "after" of the movement before it.
+
 ### OPS-001: Railway shows every line of the log as "info" — Not started
 
 Found on 2026-12-27. The server writes the level inside a group (`log.level`), and Railway does not read it there. So a search for warnings
 or errors by level finds nothing, also when there are some. Until this is changed, search for the text or read the whole log.
 
 AC: a warning and an error of the server are found with the level filter of Railway.
+
+### OPS-002: Nobody can sign in at the second Vercel address — Done, live since 28 December 2026 (pull request 57)
+
+Found on 2026-12-27. Two Vercel projects publish `main`. The server allows only the address of the first one (`CORS_ALLOWED_ORIGINS`), so the second one shows the sign-in page, but every request is refused. **Decision of the owner, 2026-12-28:** redirect the second address to the main website. The rule is in `frontend/vercel.json` of pull request 57. It is temporary (307), so it can be taken back, and only the main project needs the proxy secret. **Done when:** 57 is live, the second address and its `/orders` open the same page of the main website, and the main address does not redirect.
+
+### UI-002: The redesign needs the correction of the selection fields — Done in the draft pull request 72
+
+Pull requests 64 to 72 were built on the version of `SearchSelect` that puts the old name back over the typed text. The correction is in `main` since pull request 60 (commit `4424e25`). **Done when:** `main` is merged into the redesign, `useMemo` for the current value **and** the new properties are both there, the four tests "keeps what is typed while the list arrives" pass, and the search is tried in a browser with more than 100 customers. **Before step D.** Done on 2026-12-28: tried with 130 customers, suppliers and categories on seven lists and in the basket, in Chrome, Firefox and WebKit.
+
+### UI-003: Some buttons have another name than their visible text — Not started
+
+Found with axe on 2026-12-28 (rule `label-content-name-mismatch`, WCAG 2.5.3): notifications, account, search and the products of New Order. Screen readers are fine. A person who controls the page by voice may have to say another name. The notifications button is the same in the design before. **Done when:** the name of each of these buttons contains its visible text, and the rule finds nothing.
 
 ### DEPS-002: Update the Java libraries with known findings — Done
 

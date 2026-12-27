@@ -1,8 +1,8 @@
 /* eslint-disable react-refresh/only-export-components -- test-only helpers, never hot-reloaded */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render } from '@testing-library/react';
-import type { ComponentProps, ReactElement } from 'react';
-import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
+import type { ReactElement } from 'react';
+import { createMemoryRouter, RouterProvider, useLocation, type InitialEntry } from 'react-router-dom';
 import { vi } from 'vitest';
 import type { PageResponse, PurchaseOrderResponse, RoleName } from '../api/types';
 import { AuthContext, type AuthContextValue } from '../context/auth-context';
@@ -30,32 +30,41 @@ export function LocationProbe() {
   const location = useLocation();
   return (
     <div>
-      <div data-testid="location-path">{location.pathname}</div>
+      <div data-testid="location-path">{location.pathname + location.search}</div>
       <pre data-testid="location-state">{JSON.stringify(location.state ?? null)}</pre>
     </div>
   );
 }
 
-type InitialEntry = NonNullable<ComponentProps<typeof MemoryRouter>['initialEntries']>[number];
+/** The address of the page under test, with its filters. */
+function Address() {
+  const { pathname, search } = useLocation();
+  return <output aria-label="Address">{pathname + search}</output>;
+}
 
 interface RenderOptions {
   role: RoleName;
   path: string;
   initialEntry: InitialEntry;
+  /** The page shows its details below its own address, for example /orders/7. */
+  withDetails?: boolean;
 }
 
-export function renderPage(element: ReactElement, { role, path, initialEntry }: RenderOptions) {
+export function renderPage(element: ReactElement, { role, path, initialEntry, withDetails = false }: RenderOptions) {
+  // The same kind of router as in the application. Every other address shows itself.
+  const router = createMemoryRouter(
+    [
+      { path, element: <>{element}<Address /></>, children: withDetails ? [{ path: ':id', element: null }] : undefined },
+      { path: '*', element: <LocationProbe /> },
+    ],
+    { initialEntries: [initialEntry] },
+  );
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={queryClient}>
       <AuthContext.Provider value={makeAuth(role)}>
         <ToastProvider>
-          <MemoryRouter initialEntries={[initialEntry]}>
-            <Routes>
-              <Route path={path} element={element} />
-              <Route path="*" element={<LocationProbe />} />
-            </Routes>
-          </MemoryRouter>
+          <RouterProvider router={router} />
         </ToastProvider>
       </AuthContext.Provider>
     </QueryClientProvider>,

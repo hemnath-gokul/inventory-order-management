@@ -1,256 +1,118 @@
-import { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
-import { Box, Button, IconButton, MenuItem, Paper, Stack, TextField, Tooltip, Typography } from '@mui/material';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { Box, Button, MenuItem, TextField } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
-import VisibilityOutlinedIcon from '@mui/icons-material/VisibilityOutlined';
-import { Link as RouterLink, useNavigate } from 'react-router-dom';
+import { Link as RouterLink, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { purchaseOrdersApi } from '../api/purchaseOrdersApi';
-import type { PurchaseOrderStatus, PurchaseOrderSummaryResponse } from '../api/types';
+import type { PurchaseOrderSummaryResponse } from '../api/types';
 import { DataTable, type DataTableColumn } from '../components/DataTable';
+import { DateRange, FilterBar } from '../components/FilterBar';
+import { GuardedButton } from '../components/GuardedButton';
+import { NameCell } from '../components/NameCell';
 import { PageHeader } from '../components/PageHeader';
+import { PurchaseOrderPanel } from '../components/PurchaseOrderPanel';
 import { SearchSelect } from '../components/SearchSelect';
-import { PurchaseOrderStatusChip } from '../components/PurchaseOrderStatusChip';
-import { useDebounce } from '../hooks/useDebounce';
+import { Soft } from '../components/Soft';
+import { StatusLabel } from '../components/StatusLabel';
+import { tableProps, useListParams } from '../hooks/useListParams';
 import { usePermissions } from '../hooks/usePermissions';
-import { extractErrorMessage } from '../utils/errorUtils';
-import {
-  formatCurrency,
-  formatDateTime,
-  formatLocalDate,
-  toEndOfDayIso,
-  toStartOfDayIso,
-} from '../utils/formatters';
-import { MONO_FONT_FAMILY } from '../utils/theme';
+import { emptyList } from '../utils/emptyList';
+import { formatCurrency, formatInteger, formatLocalDate, formatWhen, toEndOfDayIso, toStartOfDayIso } from '../utils/formatters';
 import { allSuppliers } from '../utils/selectSources';
 
+const FILTERS = ['search', 'status', 'supplier', 'from', 'to'] as const;
+const STATUSES = [['DRAFT', 'Draft'], ['ORDERED', 'Ordered'], ['RECEIVED', 'Received'], ['CANCELLED', 'Cancelled']] as const;
+
+/** The list of purchase orders. An open one has its own address (/purchase-orders/7) and lies beside the list. */
 export function PurchaseOrdersPage() {
   const { isAdmin, canViewAdminData } = usePermissions();
   const navigate = useNavigate();
+  const { search: addressFilters } = useLocation();
+  const { id } = useParams();
+  const list = useListParams(FILTERS, { sortField: 'createdAt', sortDirection: 'desc' });
+  const { search, supplier, from, to } = list.filters;
+  const status = STATUSES.find(([one]) => one === list.filters.status)?.[0];
 
-  const [page, setPage] = useState(0);
-  const [rowsPerPage, setRowsPerPage] = useState(20);
-  const [sortField, setSortField] = useState('createdAt');
-  const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('desc');
-  const [searchInput, setSearchInput] = useState('');
-  const [statusFilter, setStatusFilter] = useState<string>('');
-  const [supplierFilter, setSupplierFilter] = useState<string>('');
-  const [dateFrom, setDateFrom] = useState('');
-  const [dateTo, setDateTo] = useState('');
-  const debouncedSearch = useDebounce(searchInput, 350);
-
-  const purchaseOrdersQuery = useQuery({
-    queryKey: [
-      'purchase-orders',
-      page,
-      rowsPerPage,
-      sortField,
-      sortDirection,
-      debouncedSearch,
-      statusFilter,
-      supplierFilter,
-      dateFrom,
-      dateTo,
-    ],
+  const query = useQuery({
+    queryKey: ['purchase-orders', list.page, list.size, list.sort, search, status, supplier, from, to],
     queryFn: () =>
       purchaseOrdersApi.list({
-        page,
-        size: rowsPerPage,
-        sort: `${sortField},${sortDirection}`,
-        search: debouncedSearch || undefined,
-        status: (statusFilter as PurchaseOrderStatus) || undefined,
-        supplierId: supplierFilter ? Number(supplierFilter) : undefined,
-        dateFrom: toStartOfDayIso(dateFrom),
-        dateTo: toEndOfDayIso(dateTo),
+        page: list.page,
+        size: list.size,
+        sort: list.sort,
+        search: search || undefined,
+        status,
+        supplierId: supplier ? Number(supplier) : undefined,
+        dateFrom: toStartOfDayIso(from),
+        dateTo: toEndOfDayIso(to),
       }),
+    placeholderData: keepPreviousData,
   });
 
-  const handleSortChange = (field: string) => {
-    if (sortField === field) {
-      setSortDirection((prev) => (prev === 'asc' ? 'desc' : 'asc'));
-    } else {
-      setSortField(field);
-      setSortDirection(field === 'createdAt' ? 'desc' : 'asc');
-    }
-    setPage(0);
-  };
+  const addressOf = (orderId: number) => `/purchase-orders/${orderId}${addressFilters}`;
 
   const columns: DataTableColumn<PurchaseOrderSummaryResponse>[] = [
-    {
-      id: 'poNumber',
-      label: 'PO #',
-      sortField: 'poNumber',
-      render: (po) => (
-        <Typography variant="body2" sx={{ fontFamily: MONO_FONT_FAMILY, fontWeight: 600 }}>
-          {po.poNumber}
-        </Typography>
-      ),
-    },
-    { id: 'supplierName', label: 'Supplier', render: (po) => po.supplierName },
-    {
-      id: 'status',
-      label: 'Status',
-      sortField: 'status',
-      render: (po) => <PurchaseOrderStatusChip status={po.status} />,
-    },
+    { id: 'poNumber', label: 'Purchase order', sortField: 'poNumber', phone: 'note', render: (o) => <NameCell name={o.poNumber} to={addressOf(o.id)} /> },
+    { id: 'supplierName', label: 'Supplier', phone: 'name', render: (o) => o.supplierName },
+    { id: 'status', label: 'Status', sortField: 'status', phone: canViewAdminData ? 'state' : 'number', render: (o) => <StatusLabel status={o.status} /> },
     {
       id: 'expectedDate',
       label: 'Expected',
       sortField: 'expectedDate',
-      render: (po) => formatLocalDate(po.expectedDate),
+      render: (o) => (o.expectedDate ? <Box component="span" sx={{ whiteSpace: 'nowrap' }}>{formatLocalDate(o.expectedDate)}</Box> : <Soft>No date</Soft>),
     },
-    { id: 'itemCount', label: 'Items', numeric: true, render: (po) => po.itemCount },
+    { id: 'createdAt', label: 'Created', sortField: 'createdAt', phone: 'hidden', wideOnly: true, render: (o) => <Soft>{formatWhen(o.createdAt)}</Soft> },
+    { id: 'itemCount', label: 'Products', numeric: true, phone: 'hidden', wideOnly: true, render: (o) => formatInteger(o.itemCount) },
     ...(canViewAdminData
-      ? [
-          {
-            id: 'totalCost',
-            label: 'Total Cost',
-            numeric: true,
-            render: (po: PurchaseOrderSummaryResponse) => (
-              <Typography variant="body2" fontWeight={600}>
-                {formatCurrency(po.totalCost)}
-              </Typography>
-            ),
-          },
-        ]
+      ? [{
+          id: 'totalCost',
+          label: 'Total cost',
+          numeric: true,
+          phone: 'number',
+          render: (o) => <Box component="strong" sx={{ fontWeight: 600 }}>{formatCurrency(o.totalCost)}</Box>,
+        } satisfies DataTableColumn<PurchaseOrderSummaryResponse>]
       : []),
-    {
-      id: 'createdAt',
-      label: 'Created',
-      sortField: 'createdAt',
-      render: (po) => formatDateTime(po.createdAt),
-    },
-    {
-      id: 'actions',
-      label: 'Actions',
-      align: 'right',
-      render: (po) => (
-        <Tooltip title="View purchase order">
-          <IconButton
-            size="small"
-            aria-label={`View ${po.poNumber}`}
-            onClick={(e) => {
-              e.stopPropagation();
-              navigate(`/purchase-orders/${po.id}`);
-            }}
-          >
-            <VisibilityOutlinedIcon fontSize="small" />
-          </IconButton>
-        </Tooltip>
-      ),
-    },
   ];
 
-  return (
-    <Box>
-      <PageHeader
-        title="Purchase Orders"
-        subtitle="Order stock from suppliers and receive deliveries into inventory."
-        actions={
-          isAdmin ? (
-            <Button component={RouterLink} to="/purchase-orders/new" variant="contained" startIcon={<AddIcon />}>
-              New Purchase Order
-            </Button>
-          ) : null
-        }
-      />
+  const newOrder = isAdmin ? (
+    <Button component={RouterLink} to="/purchase-orders/new" variant="contained" startIcon={<AddIcon />}>New purchase order</Button>
+  ) : canViewAdminData ? (
+    <GuardedButton variant="contained" startIcon={<AddIcon />}>New purchase order</GuardedButton>
+  ) : null;
 
-      <Paper sx={{ p: 2, mb: 2 }}>
-        <Stack
-          direction={{ xs: 'column', md: 'row' }}
-          spacing={2}
-          useFlexGap
-          alignItems={{ md: 'center' }}
-          flexWrap="wrap"
-        >
-          <TextField
-            size="small"
-            label="Search purchase orders"
-            placeholder="PO # or supplier…"
-            value={searchInput}
-            onChange={(e) => {
-              setSearchInput(e.target.value);
-              setPage(0);
-            }}
-            sx={{ minWidth: { xs: '100%', md: 220 } }}
-          />
-          <TextField
-            select
-            size="small"
-            label="Status"
-            value={statusFilter}
-            onChange={(e) => {
-              setStatusFilter(e.target.value);
-              setPage(0);
-            }}
-            sx={{ minWidth: { xs: '100%', md: 150 } }}
-          >
-            <MenuItem value="">All Statuses</MenuItem>
-            <MenuItem value="DRAFT">Draft</MenuItem>
-            <MenuItem value="ORDERED">Ordered</MenuItem>
-            <MenuItem value="RECEIVED">Received</MenuItem>
-            <MenuItem value="CANCELLED">Cancelled</MenuItem>
-          </TextField>
-          <SearchSelect
-            source={allSuppliers}
-            size="small"
-            label="Supplier"
-            emptyLabel="All Suppliers"
-            value={supplierFilter}
-            onChange={(id) => {
-              setSupplierFilter(id);
-              setPage(0);
-            }}
-            sx={{ minWidth: { xs: '100%', md: 200 }, width: 'auto' }}
-          />
-          <TextField
-            size="small"
-            type="date"
-            label="From"
-            InputLabelProps={{ shrink: true }}
-            value={dateFrom}
-            onChange={(e) => {
-              setDateFrom(e.target.value);
-              setPage(0);
-            }}
-          />
-          <TextField
-            size="small"
-            type="date"
-            label="To"
-            InputLabelProps={{ shrink: true }}
-            value={dateTo}
-            onChange={(e) => {
-              setDateTo(e.target.value);
-              setPage(0);
-            }}
-          />
-        </Stack>
-      </Paper>
+  return (
+    <>
+      <PageHeader title="Purchase orders" subtitle="Stock you ordered, and what has arrived." actions={newOrder} />
+      <FilterBar
+        search={{ label: 'Order number or supplier', value: search, onChange: (value) => list.setFilter('search', value) }}
+        active={list.activeFilters - (search ? 1 : 0)}
+        onClear={list.clearFilters}
+      >
+        <TextField select size="small" label="Status" value={status ?? ''} onChange={(event) => list.setFilter('status', event.target.value)} slotProps={{ select: { displayEmpty: true } }}>
+          <MenuItem value="">All statuses</MenuItem>
+          {STATUSES.map(([value, name]) => <MenuItem key={value} value={value}>{name}</MenuItem>)}
+        </TextField>
+        <SearchSelect source={allSuppliers} size="small" label="Supplier" emptyLabel="All suppliers" value={supplier} onChange={(value) => list.setFilter('supplier', value)} />
+        <DateRange from={from} to={to} onChange={(name, value) => list.setFilter(name, value)} />
+      </FilterBar>
 
       <DataTable
+        label="Purchase orders"
         columns={columns}
-        rows={purchaseOrdersQuery.data?.content ?? []}
-        rowKey={(po) => po.id}
-        totalElements={purchaseOrdersQuery.data?.totalElements ?? 0}
-        page={page}
-        rowsPerPage={rowsPerPage}
-        sortField={sortField}
-        sortDirection={sortDirection}
-        loading={purchaseOrdersQuery.isLoading}
-        error={purchaseOrdersQuery.error ? extractErrorMessage(purchaseOrdersQuery.error) : null}
-        onRetry={() => purchaseOrdersQuery.refetch()}
-        onPageChange={setPage}
-        onRowsPerPageChange={(size) => {
-          setRowsPerPage(size);
-          setPage(0);
-        }}
-        onSortChange={handleSortChange}
-        onRowClick={(po) => navigate(`/purchase-orders/${po.id}`)}
-        emptyTitle="No purchase orders match your filters"
-        emptyDescription={
-          isAdmin ? 'Create a purchase order or clear active filters.' : 'Clear active filters to see more.'
-        }
+        rowKey={(o) => o.id}
+        onRowClick={(o) => navigate(addressOf(o.id))}
+        {...tableProps(list, query)}
+        {...emptyList('purchase order', list, search, {
+          title: 'No purchase orders yet',
+          description: canViewAdminData ? 'Start with the reorder suggestions, or write one yourself.' : 'The first one appears here as soon as it is written.',
+          action: (
+            <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, justifyContent: 'center' }}>
+              <Button component={RouterLink} to="/reorder-suggestions" variant="outlined">Reorder suggestions</Button>
+              {newOrder}
+            </Box>
+          ),
+        })}
       />
-    </Box>
+      {id ? <PurchaseOrderPanel key={id} orderId={Number(id)} onClose={() => navigate(`/purchase-orders${addressFilters}`)} /> : null}
+    </>
   );
 }

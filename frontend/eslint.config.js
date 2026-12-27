@@ -22,4 +22,15 @@ export default tseslint.config(
       'react-refresh/only-export-components': ['warn', { allowConstantExport: true }],
     },
   },
+  {
+    // Every color has a name in utils/theme.ts, with one value for the light and one for the dark look.
+    files: ['src/**/*.tsx'],
+    ignores: ['src/__tests__/**', 'src/components/Brand.tsx', 'src/layouts/SideMenu.tsx'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        { selector: 'Literal[value=/#[0-9a-fA-F]{3,8}\\b|rgba?\\(/]', message: 'Use a color name of utils/theme.ts.' },
+      ],
+    },
+  },
 );
