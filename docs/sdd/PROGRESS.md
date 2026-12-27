@@ -6,9 +6,9 @@
 **SEC-001, role rules for purchase amounts:** live since 2026-12-25, web app and server. See [SEC-001 live](#2026-12-25-sec-001-live).
 **BUG-008, profit without the collected tax:** live since 2026-12-25, web app and server. See [BUG-008 live](#2026-12-25-bug-008-live).
 **DEPS-003, Spring Boot 4.2.1:** live since 2026-12-26. See [Spring Boot 4.2.1 live](#2026-12-26-spring-boot-421-live) and the [specification](../../specs/deps-003-spring-boot-4/spec.md).
-**BUG-007, a repeated order gets a wrong refusal:** corrected and tested on 2026-12-26, in a draft pull request. Not merged, not live. See the [specification](../../specs/bug-007-order-replay/spec.md).
+**BUG-007, a repeated order gets a wrong refusal:** live since 2026-12-26. See [BUG-007 live](#2026-12-27-bug-007-live) and the [specification](../../specs/bug-007-order-replay/spec.md).
 **Feature 001:** specification approved, no feature code written. It starts at task T003, see [tasks.md](../../specs/001-refresh-tokens/tasks.md).
-**Baseline:** 424 backend tests and 275 frontend tests on `e69a2f0`. See [TESTING.md](TESTING.md).
+**Baseline:** 453 backend tests and 276 frontend tests on `a5a250d`. See [TESTING.md](TESTING.md).
 **Next:** see the order of work in the [roadmap](ROADMAP.md).
 
 Append after each session: date, branch, HEAD, completed IDs, changed files, checks and evidence, blockers, next task. Never store token samples. Finished sprints are summarized in [DEVELOPMENT_PROGRESS.md](../../DEVELOPMENT_PROGRESS.md).
@@ -330,3 +330,21 @@ The deployment work is complete. These operational tasks are deferred. They need
 - **Cost:** a new order needs the same 10 queries as before. Only a refused order with a key needs 3 more.
 - **Open:** question B1 in the [specification](../../specs/bug-007-order-replay/spec.md#question-for-the-owner), a warning in the web app.
 - **Next:** review of the draft pull request. Merge and release each need approval.
+
+## 2026-12-26: BUG-007 merged, BUG-010 built
+
+- **Merged, approved by the owner:** [pull request 50](https://github.com/hemnath-gokul/inventory-order-management/pull/50) as `a5a250d`, the same files as the reviewed commit `66ce907`. **Not released:** the live server still runs `e69a2f0`.
+- **CI on `a5a250d`:** green. 453 backend and 276 frontend tests, coverage gate met, npm audit without a finding. Both Vercel builds are ready. Railway did not deploy by itself.
+- **BUG-010:** branch `feat/cart-recovery-warning` from `a5a250d`, a separate draft pull request. After a lost answer the New Order page warns, repeats with the original key, and asks before a second order. Only the web app changes.
+- **Tests:** 294 frontend tests, 18 of them new. 16 checks in Chromium with the real server on an isolated copy. Firefox and WebKit were not checked.
+- **Accepted limit of BUG-007:** a customer who is switched off in the same moment, see the [backlog](../../BACKLOG.md).
+- **Next:** the owner approves the release of `a5a250d`, and reviews the draft pull request. Phase 7 needs its own approval.
+
+## 2026-12-27: BUG-007 live
+
+- **Deployed, approved by the owner:** `a5a250d`, late on 2026-12-26. The backend was released by hand and replaced `e69a2f0`, which is the version to go back to. MySQL, settings, names of variables and database version 10 did not change.
+- **Backup before it:** fresh, restored in isolation, 14 of 14 tables the same, second copy identical.
+- **Live checks:** no interruption, data, profit and error answers identical, no error in the log and only the known warning of Flyway. What was checked live and what only on an isolated copy is in the [specification](../../specs/bug-007-order-replay/spec.md#live-results).
+- **BUG-010:** final review against the released version. One correction: when a repeat finds out that the session has expired, the message says that the order may have been saved. 295 frontend tests, and Chromium, Firefox and WebKit. Still a draft pull request, not merged.
+- **Phase 7:** a proposal is with the owner. Nothing is built.
+- **Next:** the owner reviews the draft pull request, and decides about Phase 7.

@@ -9,5 +9,5 @@
 - [x] T005 Repeat the pairs: no wrong refusal. Compare speed and number of queries
 - [x] T006 ADR-002, backlog, progress, roadmap
 - [x] T007 Draft pull request
-- [ ] T008 Review and merge. **Needs approval**
-- [ ] T009 Release on Railway with a fresh backup. **Needs approval**
+- [x] T008 Review and merge: `a5a250d`, 2026-12-26
+- [x] T009 Release on Railway with a fresh backup: 2026-12-26, see the [live results](spec.md#live-results)

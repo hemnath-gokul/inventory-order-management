@@ -112,6 +112,42 @@ describe('changing the user while the server is waking', () => {
     expect(afterLogin.every((c) => c.headers.Authorization === 'Bearer token-of-ben')).toBe(true);
   });
 
+  it.each([
+    ['already failed', false],
+    ['still running, and fails later', true],
+  ])("keeps nothing of Anna's unanswered order for Ben when it has %s", async (_case, late) => {
+    const user = userEvent.setup();
+    let loseAnswer = () => {};
+    const answerNormally = send.getMockImplementation()!;
+    send.mockImplementation((config) =>
+      config.url === '/api/orders' && config.method === 'post'
+        ? new Promise((_, reject) => {
+            loseAnswer = () => reject(new axios.AxiosError('Network Error', 'ERR_NETWORK', config));
+          })
+        : answerNormally(config),
+    );
+    render(<App />);
+    await user.click(await fillCart(user));
+    await waitFor(() => expect(orders()).toHaveLength(1));
+    expect(JSON.stringify({ ...sessionStorage })).toContain('USB-C Dock');
+    if (!late) {
+      loseAnswer();
+      expect(await screen.findByText('Your last order may have been saved')).toBeInTheDocument();
+    }
+
+    await user.click(screen.getByRole('button', { name: /sign out/i }));
+    expect(JSON.stringify({ ...sessionStorage, ...localStorage })).not.toContain('USB-C Dock');
+    await signIn(user, 'ben');
+    expect(await screen.findByText('Cart is empty')).toBeInTheDocument();
+    if (late) {
+      loseAnswer();
+      expect(await screen.findByText(/may or may not have been saved/)).toBeInTheDocument();
+    }
+    expect(screen.queryByText('Your last order may have been saved')).not.toBeInTheDocument();
+    expect(JSON.stringify({ ...sessionStorage, ...localStorage })).not.toContain('USB-C Dock');
+    expect(orders()).toHaveLength(1);
+  });
+
   it('leaves nothing an administrator loaded for the employee who signs in next', async () => {
     const user = userEvent.setup();
     const amounts = { id: 7, poNumber: 'PO-7', supplierName: 'Acme', status: 'ORDERED', itemCount: 2, createdAt: '' };

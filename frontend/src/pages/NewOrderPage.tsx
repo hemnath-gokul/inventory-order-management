@@ -30,36 +30,34 @@ import { categoriesApi } from '../api/categoriesApi';
 import { customersApi } from '../api/customersApi';
 import { ordersApi } from '../api/ordersApi';
 import { productsApi } from '../api/productsApi';
+import { isServerUnreachable, ServerUnavailableError } from '../api/serverStatus';
 import type { CreateOrderRequest, CustomerRequest, ProductResponse } from '../api/types';
+import { ConfirmDialog } from '../components/ConfirmDialog';
 import { CustomerFormDialog } from '../components/CustomerFormDialog';
 import { EmptyState } from '../components/EmptyState';
 import { ErrorState } from '../components/ErrorState';
 import { LoadingState } from '../components/LoadingState';
 import { PageHeader } from '../components/PageHeader';
+import { UnansweredOrderNotice } from '../components/UnansweredOrderNotice';
+import { useAuth } from '../hooks/useAuth';
 import { useDebounce } from '../hooks/useDebounce';
 import { useToast } from '../hooks/useToast';
 import { extractErrorMessage } from '../utils/errorUtils';
 import { formatCurrency } from '../utils/formatters';
 import { newIdempotencyKey } from '../utils/idempotency';
+import {
+  forgetOpenOrder,
+  isSameOrder,
+  keepOpenOrder,
+  loadOpenOrder,
+  type CartItem,
+  type OpenOrder,
+} from '../utils/openOrder';
 import { MONO_FONT_FAMILY } from '../utils/theme';
 
 const ESTIMATED_TAX_RATE = 0.1;
 /** A big cart must not flood the small server with requests. */
 const LOOKUPS_AT_ONCE = 5;
-
-interface CartItem {
-  productId: number;
-  sku: string;
-  name: string;
-  unitPrice: number;
-  maxStock: number;
-  /** False when the product was taken out of the catalog while it was in the cart. */
-  active: boolean;
-  /** Exactly what stands in the field. It may be empty or wrong while someone is typing. */
-  typedQuantity: string;
-  /** Browsers give '' for text they cannot read, such as "2e". That is not the same as empty. */
-  unreadable: boolean;
-}
 
 /** What is wrong with the typed quantity, or null when it can be ordered. */
 function quantityError(item: CartItem): string | null {
@@ -88,18 +86,23 @@ export function NewOrderPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { showSuccess, showError } = useToast();
+  const userId = useAuth().user?.id;
 
   const [searchInput, setSearchInput] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('');
   const [page, setPage] = useState(0);
   const debouncedSearch = useDebounce(searchInput, 300);
 
-  const [cart, setCart] = useState<CartItem[]>([]);
-  const [customerId, setCustomerId] = useState<string>('');
-  const [discountInput, setDiscountInput] = useState<string>('0');
+  // The last order, while nobody knows whether it was saved. It survives a reload and a look at Orders.
+  const [unanswered, setUnanswered] = useState<OpenOrder | null>(() => loadOpenOrder(userId));
+  const [confirmSecondOrder, setConfirmSecondOrder] = useState(false);
+
+  const [cart, setCart] = useState<CartItem[]>(unanswered?.form.cart ?? []);
+  const [customerId, setCustomerId] = useState<string>(unanswered?.form.customerId ?? '');
+  const [discountInput, setDiscountInput] = useState<string>(unanswered?.form.discountInput ?? '0');
   // Browsers give '' for text they cannot read, such as "10e". It must not count as no discount.
   const [discountUnreadable, setDiscountUnreadable] = useState(false);
-  const [notes, setNotes] = useState('');
+  const [notes, setNotes] = useState(unanswered?.form.notes ?? '');
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [quickAddOpen, setQuickAddOpen] = useState(false);
 
@@ -138,8 +141,11 @@ export function NewOrderPage() {
   });
 
   // One key per order attempt. Retrying the same cart (double click, timeout, network error) reuses
-  // the key so the server returns the first order; changing the cart starts a new attempt.
-  const pendingAttemptRef = useRef<{ key: string; payload: string; mayExist: boolean } | null>(null);
+  // the key so the server returns the first order; changing the cart starts a new attempt. While the first
+  // one may exist, that needs a confirmation (BUG-010).
+  const pendingAttemptRef = useRef<{ order: OpenOrder; mayExist: boolean } | null>(
+    unanswered && { order: unanswered, mayExist: true },
+  );
   // Known at once, while the button is only disabled with the next drawing. A double click is faster.
   const submittingRef = useRef(false);
   const submissionsRef = useRef(0);
@@ -172,10 +178,11 @@ export function NewOrderPage() {
   };
 
   const createOrderMutation = useMutation({
-    mutationFn: ({ payload, idempotencyKey }: { payload: CreateOrderRequest; idempotencyKey: string }) =>
-      ordersApi.create(payload, idempotencyKey),
-    onSuccess: (createdOrder) => {
+    mutationFn: (order: OpenOrder) => ordersApi.create(order.payload, order.key),
+    onSuccess: (createdOrder, order) => {
       pendingAttemptRef.current = null;
+      setUnanswered(null);
+      forgetOpenOrder(order.key);
       queryClient.invalidateQueries({ queryKey: ['orders'] });
       queryClient.invalidateQueries({ queryKey: ['products'] });
       queryClient.invalidateQueries({ queryKey: ['pos-products'] });
@@ -185,21 +192,35 @@ export function NewOrderPage() {
       showSuccess(`Order ${createdOrder.orderNumber} created`);
       navigate(`/orders/${createdOrder.id}`);
     },
-    onError: (err, { payload }) => {
+    onError: (err, order) => {
       const msg = extractErrorMessage(err, 'Unable to place order');
-      setSubmitError(msg);
-      // 409 is too little stock, 400 a product that is no longer sold.
-      const refused = isAxiosError(err) && [400, 409].includes(err.response?.status ?? 0);
+      const status = isAxiosError(err) ? err.response?.status : undefined;
       const attempt = pendingAttemptRef.current;
-      if (!refused && attempt) {
+      // Without an answer, or after a failure inside the server, the order may exist. A refusal is clear.
+      const unclear = !(err instanceof ServerUnavailableError) && (isServerUnreachable(err) || (status ?? 0) >= 500);
+      if (unclear && attempt) {
         attempt.mayExist = true;
+        setUnanswered(order);
       }
-      // After a lost answer the order may exist, and lower stock would block its repeat. This also holds when
-      // the repeat is refused: it can overtake the first request, which then takes the stock.
-      if (refused && !attempt?.mayExist) {
-        void refreshCartLimits(payload.items.map((item) => item.productId));
+      // A refused repeat says nothing about the first request, which can still arrive.
+      if (!attempt?.mayExist) {
+        forgetOpenOrder(order.key);
       }
-      showError(msg);
+      // 409 is too little stock, 400 a product that is no longer sold. After a lost answer the order may exist,
+      // and lower stock would block its repeat.
+      if ((status === 400 || status === 409) && !attempt?.mayExist) {
+        void refreshCartLimits(order.payload.items.map((item) => item.productId));
+      }
+      // The notice in the cart says what to do. A second, different advice would only confuse.
+      setSubmitError(isServerUnreachable(err) ? null : msg);
+      if (isServerUnreachable(err)) {
+        showError('The server did not answer. Your order may have been saved.');
+      } else if (status === 401 && attempt?.mayExist) {
+        // The session is over, and the notice with it. This is the last chance to say it.
+        showError('You were signed out. Your last order may have been saved. Check Orders first.');
+      } else {
+        showError(msg);
+      }
     },
     onSettled: () => {
       submittingRef.current = false;
@@ -273,24 +294,52 @@ export function NewOrderPage() {
   const estimatedTax = Math.round(taxableAmount * ESTIMATED_TAX_RATE * 100) / 100;
   const estimatedTotal = Math.round((taxableAmount + estimatedTax) * 100) / 100;
 
-  const handleSubmitOrder = () => {
+  const payload: CreateOrderRequest = {
+    customerId: customerId ? Number(customerId) : null,
+    items: cart.map((item) => ({ productId: item.productId, quantity: Number(item.typedQuantity) })),
+    discount: safeDiscount,
+    notes: notes.trim() || undefined,
+  };
+  const wouldBeSecondOrder = unanswered !== null && !isSameOrder(payload, unanswered.payload);
+
+  const handleSubmitOrder = (secondOrderConfirmed = false) => {
     if (submittingRef.current || cart.length === 0 || quantitiesInvalid || discountInvalid) {
       return;
     }
-    setSubmitError(null);
-    const payload: CreateOrderRequest = {
-      customerId: customerId ? Number(customerId) : null,
-      items: cart.map((item) => ({ productId: item.productId, quantity: Number(item.typedQuantity) })),
-      discount: safeDiscount,
-      notes: notes.trim() || undefined,
-    };
-    const payloadJson = JSON.stringify(payload);
-    if (pendingAttemptRef.current?.payload !== payloadJson) {
-      pendingAttemptRef.current = { key: newIdempotencyKey(), payload: payloadJson, mayExist: false };
+    if (wouldBeSecondOrder && !secondOrderConfirmed) {
+      setConfirmSecondOrder(true);
+      return;
     }
+    setConfirmSecondOrder(false);
+    setSubmitError(null);
+    let attempt = pendingAttemptRef.current;
+    if (!attempt || !isSameOrder(payload, attempt.order.payload)) {
+      const form = { cart, customerId, discountInput, notes };
+      attempt = { order: { key: newIdempotencyKey(), userId, payload, form }, mayExist: false };
+      pendingAttemptRef.current = attempt;
+      setUnanswered(null);
+    }
+    // Before the answer, because the page may be reloaded or left while the server is working.
+    keepOpenOrder(attempt.order);
     submittingRef.current = true;
     submissionsRef.current += 1;
-    createOrderMutation.mutate({ payload, idempotencyKey: pendingAttemptRef.current.key });
+    createOrderMutation.mutate(attempt.order);
+  };
+
+  const fillForm = (form: OpenOrder['form']) => {
+    setSubmitError(null);
+    setCart(form.cart);
+    setCustomerId(form.customerId);
+    setDiscountInput(form.discountInput);
+    setDiscountUnreadable(false);
+    setNotes(form.notes);
+  };
+
+  const startOver = () => {
+    pendingAttemptRef.current = null;
+    setUnanswered(null);
+    forgetOpenOrder();
+    fillForm({ cart: [], customerId: '', discountInput: '0', notes: '' });
   };
 
   const products = productsQuery.data?.content ?? [];
@@ -477,6 +526,15 @@ export function NewOrderPage() {
               <Alert severity="error" sx={{ mb: 2 }} aria-live="polite">
                 {submitError}
               </Alert>
+            ) : null}
+
+            {unanswered ? (
+              <UnansweredOrderNotice
+                changed={wouldBeSecondOrder}
+                disabled={createOrderMutation.isPending}
+                onRestore={() => fillForm(unanswered.form)}
+                onSaved={startOver}
+              />
             ) : null}
 
             {/* Customer Selector + Quick Add */}
@@ -690,13 +748,23 @@ export function NewOrderPage() {
               size="large"
               fullWidth
               disabled={cart.length === 0 || quantitiesInvalid || discountInvalid || createOrderMutation.isPending}
-              onClick={handleSubmitOrder}
+              onClick={() => handleSubmitOrder()}
             >
               {createOrderMutation.isPending ? 'Submitting Order…' : 'Place Order'}
             </Button>
           </Paper>
         </Grid2>
       </Grid2>
+
+      <ConfirmDialog
+        open={confirmSecondOrder}
+        title="Place a second order?"
+        message="Your last order may have been saved. This one would come in addition, and take stock again."
+        confirmLabel="Place second order"
+        confirmColor="warning"
+        onConfirm={() => handleSubmitOrder(true)}
+        onCancel={() => setConfirmSecondOrder(false)}
+      />
 
       <CustomerFormDialog
         open={quickAddOpen}

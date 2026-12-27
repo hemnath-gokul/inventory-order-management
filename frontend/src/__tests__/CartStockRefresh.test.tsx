@@ -7,6 +7,7 @@ import { customersApi } from '../api/customersApi';
 import { ordersApi } from '../api/ordersApi';
 import { productsApi, type ProductListParams } from '../api/productsApi';
 import type { ProductResponse } from '../api/types';
+import { AuthContext, type AuthContextValue } from '../context/auth-context';
 import { ToastProvider } from '../context/ToastContext';
 import { NewOrderPage } from '../pages/NewOrderPage';
 
@@ -66,17 +67,20 @@ async function goToPage(page: number) {
 function open() {
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-      <ToastProvider>
-        <MemoryRouter>
-          <NewOrderPage />
-        </MemoryRouter>
-      </ToastProvider>
+      <AuthContext.Provider value={{ user: { id: 1 } } as AuthContextValue}>
+        <ToastProvider>
+          <MemoryRouter>
+            <NewOrderPage />
+          </MemoryRouter>
+        </ToastProvider>
+      </AuthContext.Provider>
     </QueryClientProvider>,
   );
 }
 
 describe('stock limits in the cart after a refused order', () => {
   beforeEach(() => {
+    sessionStorage.clear();
     catalogue = new Map(
       Array.from({ length: 30 }, (_, i) => i + 1).map((id) => [
         id,
@@ -298,6 +302,7 @@ describe('stock limits in the cart after a refused order', () => {
     type(1, '14');
     change(1, { quantity: 5 });
     fireEvent.click(placeOrder());
+    fireEvent.click(await screen.findByText('Place second order'));
 
     expect(await screen.findByText('Only 5 in stock')).toBeInTheDocument();
     expect(new Set(orderKeys()).size).toBe(2);

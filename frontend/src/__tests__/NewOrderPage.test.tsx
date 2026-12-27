@@ -64,6 +64,7 @@ function renderNewOrder() {
 
 describe('NewOrderPage', () => {
   beforeEach(() => {
+    sessionStorage.clear();
     vi.mocked(categoriesApi.list).mockResolvedValue({
       content: [],
       page: 0,
