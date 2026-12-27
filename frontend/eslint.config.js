@@ -25,7 +25,7 @@ export default tseslint.config(
   {
     // Every color has a name in utils/theme.ts, with one value for the light and one for the dark look.
     files: ['src/**/*.tsx'],
-    ignores: ['src/__tests__/**', 'src/components/Brand.tsx', 'src/pages/DashboardPage.tsx', 'src/layouts/SideMenu.tsx'],
+    ignores: ['src/__tests__/**', 'src/components/Brand.tsx', 'src/layouts/SideMenu.tsx'],
     rules: {
       'no-restricted-syntax': [
         'error',

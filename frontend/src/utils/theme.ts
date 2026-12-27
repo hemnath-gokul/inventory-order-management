@@ -199,7 +199,13 @@ export const theme = createTheme({
     MuiTableRow: { styleOverrides: { root: { '&:last-of-type > td': { borderBottom: 0 } } } },
     MuiTab: { styleOverrides: { root: { minHeight: 40, padding: '7px 1px 9px', minWidth: 0, marginRight: 22 } } },
     MuiTabs: { styleOverrides: { root: { minHeight: 40 } } },
-    MuiTooltip: { defaultProps: { arrow: true } },
+    MuiTooltip: {
+      defaultProps: { arrow: true },
+      styleOverrides: {
+        tooltip: { backgroundColor: '#122033', color: '#FFFFFF', fontSize: '0.8125rem', fontWeight: 400, lineHeight: 1.5, padding: '6px 10px' },
+        arrow: { color: '#122033' },
+      },
+    },
     MuiToggleButton: {
       styleOverrides: {
         root: ({ theme: t }) => ({

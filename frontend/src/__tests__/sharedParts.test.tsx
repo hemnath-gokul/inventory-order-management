@@ -17,7 +17,7 @@ import { useState } from 'react';
 describe('StockLevel', () => {
   it.each([
     [0, 15, '0', 'true', 'OUT_OF_STOCK'],
-    [15, 15, '33', 'true', 'LOW_STOCK'],
+    [15, 15, '33', 'true', 'LOW'],
     [16, 15, '36', 'false', 'IN_STOCK'],
     [45, 15, '100', 'false', 'IN_STOCK'],
     [900, 15, '100', 'false', 'IN_STOCK'],

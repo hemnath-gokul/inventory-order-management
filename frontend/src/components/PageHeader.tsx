@@ -9,11 +9,20 @@ interface PageHeaderProps {
   documentTitle?: string;
 }
 
-export function PageHeader({ title, subtitle, actions, documentTitle }: PageHeaderProps) {
+/** The heading of the page, also shown on the tab of the browser. */
+export function PageTitle({ title, documentTitle }: { title: string; documentTitle?: string }) {
   useEffect(() => {
     document.title = `${documentTitle ?? title} · StockLedger`;
   }, [documentTitle, title]);
 
+  return (
+    <Typography variant="h5" component="h1" sx={{ textWrap: 'balance' }}>
+      {title}
+    </Typography>
+  );
+}
+
+export function PageHeader({ title, subtitle, actions, documentTitle }: PageHeaderProps) {
   return (
     <Stack
       direction={{ xs: 'column', sm: 'row' }}
@@ -24,9 +33,7 @@ export function PageHeader({ title, subtitle, actions, documentTitle }: PageHead
       sx={{ mb: 3 }}
     >
       <Box sx={{ minWidth: 0 }}>
-        <Typography variant="h5" component="h1" sx={{ textWrap: 'balance' }}>
-          {title}
-        </Typography>
+        <PageTitle title={title} documentTitle={documentTitle} />
         {subtitle ? (
           <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
             {subtitle}

@@ -15,7 +15,7 @@ import type { ToneName } from '../utils/theme';
 /** Every state of the application, once: its word, its color and its icon. */
 const STATES = {
   IN_STOCK: ['In stock', 'success', CheckIcon],
-  LOW_STOCK: ['Low', 'warning', WarningAmberIcon],
+  LOW: ['Low', 'warning', WarningAmberIcon],
   OUT_OF_STOCK: ['Out of stock', 'error', BlockIcon],
   PENDING: ['Pending', 'warning', ScheduleIcon],
   COMPLETED: ['Completed', 'success', CheckIcon],

@@ -29,7 +29,7 @@ export function Brand({ size = 26, nameHidden = false }: { size?: number; nameHi
           fontWeight: 700,
           fontSize: size * 0.63,
           letterSpacing: '-0.02em',
-          ...(nameHidden ? { position: 'absolute', width: 1, height: 1, overflow: 'hidden', clipPath: 'inset(50%)' } : {}),
+          ...(nameHidden ? { position: 'absolute', width: '1px', height: '1px', overflow: 'hidden', clipPath: 'inset(50%)' } : {}),
         }}
       >
         StockLedger

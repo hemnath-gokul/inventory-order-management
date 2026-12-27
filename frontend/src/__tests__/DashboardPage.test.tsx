@@ -1,8 +1,9 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { ordersApi } from '../api/ordersApi';
 import { demoDataApi } from '../api/demoDataApi';
 import { reportsApi } from '../api/reportsApi';
 import type { RoleName } from '../api/types';
@@ -19,6 +20,8 @@ vi.mock('../api/reportsApi', () => ({
     getLowStock: vi.fn(),
   },
 }));
+
+vi.mock('../api/ordersApi', () => ({ ordersApi: { list: vi.fn() } }));
 
 vi.mock('../api/demoDataApi', () => ({
   demoDataApi: {
@@ -71,13 +74,14 @@ describe('DashboardPage role-based metrics', () => {
       totalElements: 0,
       totalPages: 0,
     });
+    vi.mocked(ordersApi.list).mockResolvedValue({ content: [], page: 0, size: 6, totalElements: 7, totalPages: 2 });
     vi.mocked(reportsApi.getSalesReport).mockResolvedValue([]);
     vi.mocked(reportsApi.getTopProducts).mockResolvedValue([]);
     vi.mocked(reportsApi.getSalesByCategory).mockResolvedValue([]);
     vi.mocked(demoDataApi.getStatus).mockResolvedValue({ loaded: true, loading: false });
   });
 
-  it('hides Inventory Value, profit figures, and revenue charts from ROLE_EMPLOYEE', async () => {
+  it('hides the stock value, profit and sales chart from ROLE_EMPLOYEE, and never asks for them', async () => {
     vi.mocked(reportsApi.getDashboardSummary).mockResolvedValue({
       todaySales: 450,
       monthSales: 5200,
@@ -89,14 +93,16 @@ describe('DashboardPage role-based metrics', () => {
 
     renderDashboardForRole('ROLE_EMPLOYEE');
 
-    expect(await screen.findByText('₹450.00')).toBeInTheDocument();
-    expect(screen.getByText('Low-Stock Watchlist')).toBeInTheDocument();
-    expect(screen.queryByText('Inventory Value')).not.toBeInTheDocument();
-    expect(screen.queryByText('Sales Over Time')).not.toBeInTheDocument();
+    expect(await screen.findByText('₹450')).toBeInTheDocument();
+    expect(screen.getByText('5 products need stock')).toBeInTheDocument();
+    expect(screen.queryByText('Stock value at cost')).not.toBeInTheDocument();
+    expect(screen.queryByText(/Profit/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Sales' })).not.toBeInTheDocument();
     expect(reportsApi.getSalesReport).not.toHaveBeenCalled();
+    expect(reportsApi.getTopProducts).not.toHaveBeenCalled();
   });
 
-  it('shows Inventory Value, profit subtitles, and sales charts for ROLE_ADMIN', async () => {
+  it('shows the stock value, profit and sales chart to ROLE_ADMIN', async () => {
     vi.mocked(reportsApi.getDashboardSummary).mockResolvedValue({
       todaySales: 450,
       monthSales: 5200,
@@ -111,12 +117,13 @@ describe('DashboardPage role-based metrics', () => {
 
     renderDashboardForRole('ROLE_ADMIN');
 
-    expect(await screen.findByText('₹18,500.00')).toBeInTheDocument();
-    expect(screen.getByText('Inventory Value')).toBeInTheDocument();
-    expect(screen.getByText('Profit: ₹180.00')).toBeInTheDocument();
-    expect(screen.getByText('Sales Over Time')).toBeInTheDocument();
-    expect(screen.getByText('Top Products by Revenue')).toBeInTheDocument();
-    expect(screen.getByText('Sales by Category')).toBeInTheDocument();
+    expect(await screen.findByText('₹18,500')).toBeInTheDocument();
+    expect(screen.getByText('Stock value at cost')).toBeInTheDocument();
+    expect(screen.getByText('Profit ₹180')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Sales' })).toBeInTheDocument();
+    expect(await screen.findByText('21 orders by status')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: '1 pending order' })).toHaveAttribute('href', '/orders?status=PENDING');
+    expect(reportsApi.getSalesReport).toHaveBeenCalledTimes(1);
   });
 
   it('offers admins a sample data load when it has not been loaded yet', async () => {
@@ -164,7 +171,7 @@ describe('DashboardPage role-based metrics', () => {
 
     renderDashboardForRole('ROLE_EMPLOYEE');
 
-    expect(await screen.findByText('Low-Stock Watchlist')).toBeInTheDocument();
+    expect(await screen.findByText('Products to restock')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Load sample data' })).not.toBeInTheDocument();
     expect(demoDataApi.getStatus).not.toHaveBeenCalled();
   });
@@ -184,10 +191,48 @@ describe('DashboardPage role-based metrics', () => {
 
     renderDashboardForRole('ROLE_DEMO');
 
-    expect(await screen.findByText('₹18,500.00')).toBeInTheDocument();
-    expect(screen.getByText('Sales Over Time')).toBeInTheDocument();
+    expect(await screen.findByText('₹18,500')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Sales' })).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /new order/i })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Load sample data' })).not.toBeInTheDocument();
     expect(demoDataApi.getStatus).not.toHaveBeenCalled();
+  });
+
+  it('one failed part keeps the others, and can be asked again', async () => {
+    vi.mocked(reportsApi.getDashboardSummary).mockResolvedValue({
+      todaySales: 450, monthSales: 5200, ordersToday: 3, pendingOrders: 0, lowStockCount: 0, outOfStockCount: 0,
+      todayProfit: 180, monthProfit: 2100, totalInventoryValue: 18500,
+    });
+    vi.mocked(reportsApi.getTopProducts).mockRejectedValueOnce(new Error('down'));
+
+    renderDashboardForRole('ROLE_ADMIN');
+
+    expect(await screen.findByText('₹18,500')).toBeInTheDocument();
+    expect(await screen.findByText('Everything is in stock')).toBeInTheDocument();
+    await userEvent.click(await screen.findByRole('button', { name: 'Try again' }));
+    expect(await screen.findByText('Nothing sold in this period')).toBeInTheDocument();
+  });
+
+  it('asks for 12 months and the year before, and shows the numbers as a table', async () => {
+    vi.mocked(reportsApi.getDashboardSummary).mockResolvedValue({
+      todaySales: 0, monthSales: 0, ordersToday: 0, pendingOrders: 0, lowStockCount: 0, outOfStockCount: 0, totalInventoryValue: 5,
+    });
+    renderDashboardForRole('ROLE_ADMIN');
+
+    await userEvent.click(await screen.findByRole('button', { name: '12 months' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Show table' }));
+    const table = await screen.findByRole('table', { name: 'Sales for each period' });
+    expect(within(table).getAllByRole('row')).toHaveLength(13);
+    const monthly = vi.mocked(reportsApi.getSalesReport).mock.calls.filter(([params]) => params.groupBy === 'MONTH');
+    expect(monthly).toHaveLength(2);
+  });
+
+  it('shows a new shop its first steps', async () => {
+    vi.mocked(ordersApi.list).mockResolvedValue({ content: [], page: 0, size: 6, totalElements: 0, totalPages: 0 });
+    vi.mocked(reportsApi.getDashboardSummary).mockResolvedValue({
+      todaySales: 0, monthSales: 0, ordersToday: 0, pendingOrders: 0, lowStockCount: 0, outOfStockCount: 0, totalInventoryValue: 0,
+    });
+    renderDashboardForRole('ROLE_ADMIN');
+    expect(await screen.findByRole('link', { name: 'Add the first product' })).toHaveAttribute('href', '/products');
   });
 });

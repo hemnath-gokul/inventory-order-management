@@ -16,6 +16,7 @@ import {
 } from '@mui/material';
 import AddShoppingCartOutlinedIcon from '@mui/icons-material/AddShoppingCartOutlined';
 import { useNavigate, useSearchParams } from 'react-router-dom';
+import { productsApi } from '../api/productsApi';
 import { suppliersApi } from '../api/suppliersApi';
 import { EmptyState } from '../components/EmptyState';
 import { ErrorState } from '../components/ErrorState';
@@ -33,7 +34,14 @@ export function ReorderSuggestionsPage() {
   const { isAdmin, canViewAdminData } = usePermissions();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
-  const supplierId = searchParams.get('supplierId') ?? '';
+  const productId = searchParams.get('product');
+  // Opened for one product, for example from the dashboard. Its supplier is not in every list.
+  const productQuery = useQuery({
+    queryKey: ['products', 'detail', Number(productId)],
+    queryFn: () => productsApi.get(Number(productId)),
+    enabled: Boolean(productId) && !searchParams.get('supplierId'),
+  });
+  const supplierId = searchParams.get('supplierId') ?? String(productQuery.data?.supplierId ?? '');
   const [selected, setSelected] = useState<Set<number>>(new Set());
 
   const suggestionsQuery = useQuery({
@@ -84,11 +92,18 @@ export function ReorderSuggestionsPage() {
   };
 
   const renderBody = () => {
+    if (productQuery.isLoading) {
+      return <LoadingState variant="table" rows={4} />;
+    }
     if (!supplierId) {
       return (
         <EmptyState
           title="Choose a supplier"
-          description="Pick a supplier to see its active products that are at or below their reorder level."
+          description={
+            productQuery.data
+              ? `${productQuery.data.name} has no supplier yet. Add one to the product, or pick a supplier here.`
+              : 'Pick a supplier to see its active products that are at or below their reorder level.'
+          }
         />
       );
     }
