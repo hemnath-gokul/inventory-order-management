@@ -419,4 +419,12 @@ The deployment work is complete. These operational tasks are deferred. They need
 - **Live, sessions switched off:** both migrations applied in 0.23 s. All 87 requests during the change answered. 1,459 records, all profit figures and all error answers are the same as before. Of the 14 old tables, 12 have the same checksums. The migration list has two more entries, and `users` differs, because the demo account gets a new random password at every start. The two new tables are empty.
 - **Sleep:** asleep about 7 minutes after the last request, first answer after 14.7 s, the session from before the sleep still valid. Memory at most 454 MB.
 - **Not checked on the live site:** a sign-in as employee or administrator, and creating an order. Both were checked on the restored copy, because the live data must not be changed.
-- **Next:** pull request 60, and the secret on a Vercel preview (T040). Each step needs its own approval.
+- **Next:** pull request 60, see below.
+
+## 2026-12-27: selection lists live (DSA-01)
+
+- **Approved by the owner and merged:** [pull request 60](https://github.com/hemnath-gokul/inventory-order-management/pull/60) as `0a94be1`. Only the web app changed. Both Vercel projects published it.
+- **Found before the merge:** a field with an "All …" entry put its old name back over the text being typed, so the search looked for the wrong text. The unit tests had tried typing only without such an entry. Four new tests failed before the correction and pass now.
+- **Tests:** a throwaway database with 205 customers and 130 suppliers, categories and products. Search with the keyboard only, a kept choice after a search without result, an order for customer 187, filters, the product window, purchase orders and an employee, in Chrome, Firefox and WebKit.
+- **For the redesign:** pull requests 64 to 72 were built on the version with the fault. They need this correction before they are merged.
+- **Next:** the secret on a Vercel preview (T040), then pull requests 57 to 59. Needs its own approval.
