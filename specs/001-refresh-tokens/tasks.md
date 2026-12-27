@@ -57,7 +57,7 @@ Paths: `BE` is `backend/src/main/java/com/inventory`, `BT` is `backend/src/test/
 - [x] T024 [US1] Cross-tab coordination, sign-out broadcast and same-person check (FR-006, FR-012)
 - [x] T025 [US1] One shared renewal in FE/api/axiosClient.ts. Renew before sending when less than 30 seconds are left, and never by a timer (D10). Wait 5 seconds for a renewal and repeat it once. Do not cut off the repeat, the server may be waking up. A renewal is not a new session, so running requests and the kept order stay. Repeat reads, and orders only under the four D8 conditions (FR-003, FR-006)
 - [x] T026 [US2] Offline messages and pending logout (FR-009)
-- [ ] T027 [US1] Same-origin routing in frontend/vite.config.ts and frontend/vercel.json (D1). **Before T021, after T040, and after T038 is live**, as its own pull request. Vercel adds the secret header
+- [x] T027 [US1] Same-origin routing in frontend/vite.config.ts and frontend/vercel.json (D1). **Before T021, after T040, and after T038 is live**, as its own pull request. Vercel adds the secret header
 
 ## Phase 6: Checkout proof (pack T07)
 

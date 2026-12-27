@@ -205,7 +205,7 @@ or errors by level finds nothing, also when there are some. Until this is change
 
 AC: a warning and an error of the server are found with the level filter of Railway.
 
-### OPS-002: Nobody can sign in at the second Vercel address — Decided, in draft pull request 57
+### OPS-002: Nobody can sign in at the second Vercel address — Done, live since 28 December 2026 (pull request 57)
 
 Found on 2026-12-27. Two Vercel projects publish `main`. The server allows only the address of the first one (`CORS_ALLOWED_ORIGINS`), so the second one shows the sign-in page, but every request is refused. **Decision of the owner, 2026-12-28:** redirect the second address to the main website. The rule is in `frontend/vercel.json` of pull request 57. It is temporary (307), so it can be taken back, and only the main project needs the proxy secret. **Done when:** 57 is live, the second address and its `/orders` open the same page of the main website, and the main address does not redirect.
 

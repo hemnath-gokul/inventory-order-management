@@ -445,4 +445,16 @@ The deployment work is complete. These operational tasks are deferred. They need
 - **Proof without the value:** a demo sign-in with a wrong proxy header writes a warning only if the server has a secret. No warning before, a warning after.
 - **Unchanged:** data, profit, error answers, permissions. No migration. The new sessions are still switched off.
 - **Not proven yet:** that both values are equal. The first request through the website shows it.
-- **Next, with its own approval:** pull request 57, then 58 and 59.
+- **Next:** pull request 57, see below.
+
+## 2026-12-28: forwarding and redirect live (step 7.3)
+
+- **Approved by the owner and merged:** [pull request 57](https://github.com/hemnath-gokul/inventory-order-management/pull/57) as `82eb005`. Both Vercel projects published it. The server was not deployed.
+- **Both secrets are equal.** A sign-in through the website shows the address of the visitor and no warning. The same request through a preview without the secret shows an address of Vercel and a warning.
+- **Two real visitors:** a home connection and mobile data gave two different, correct addresses, through the website and directly. Invented address headers changed nothing.
+- **Login limit**, on an isolated copy of the live server code: visitor A is locked after five wrong passwords, visitor B can still sign in to the same account. A direct caller with a new invented address each time is locked too. No wrong password was sent to the live server.
+- **Same answers as the direct way:** orders, CSV export, errors and the read-only demo. The extra time was at most about 40 ms. Nothing is cached.
+- **The second address redirects** to the same page of the main website, tried on a computer and a phone (OPS-002).
+- **Unchanged:** the page still calls the server directly, and the new sessions are switched off.
+- **Still open before the page uses the forwarding:** a request that waits for the wake-up of the server.
+- **Next, each with its own approval:** pull requests 58 and 59, then the change of `VITE_API_BASE_URL`.

@@ -63,15 +63,15 @@ Each change needs the approval of the owner, because it changes production setti
 
 The variable is tested first with a throwaway value that exists only for previews and never on the live server (T040): the preview forwards to a small check function of its own, which only answers "correct" or "wrong".
 
-- [ ] `GET /api/health` returns JSON, not the web page.
+- [x] `GET /api/health` returns JSON, not the web page.
 - [ ] `Set-Cookie` reaches the browser with `HttpOnly`, `Secure`, `SameSite=Strict` and no `Domain`.
 - [ ] A sign-in from the preview address passes the `Origin` allowlist (`CORS_ALLOWED_ORIGINS`).
 - [x] The variable arrives as header, a value from the visitor is replaced, and neither its name nor its value is in the built files.
-- [ ] Two visitors have separate login limits. **The plain forwarding rule fails here**, tested on 27 December, so the server needs the secret header first.
-- [ ] A visitor cannot fake the address, neither through Vercel nor by calling the server directly.
-- [ ] The way through Vercel adds less than 150 ms.
+- [x] Two visitors have separate login limits. **The plain forwarding rule fails here**, tested on 27 December, so the server needs the secret header first.
+- [x] A visitor cannot fake the address, neither through Vercel nor by calling the server directly.
+- [x] The way through Vercel adds less than 150 ms.
 - [ ] A request that waits for the wake-up of the server is not cut off.
-- [ ] API responses are not cached, and a CSV export still downloads.
+- [x] API responses are not cached, and a CSV export still downloads.
 
 ### Result of T040, 27 December 2026
 
