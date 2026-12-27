@@ -21,7 +21,7 @@ class AuthServiceDatabaseDownTest {
         LoginRateLimiter rateLimiter = mock(LoginRateLimiter.class);
         when(authenticationManager.authenticate(any()))
                 .thenThrow(new InternalAuthenticationServiceException("no connection"));
-        AuthService service = new AuthService(authenticationManager, null, null, null, rateLimiter, null, null, null);
+        AuthService service = new AuthService(authenticationManager, null, null, null, rateLimiter, null, null, null, null);
 
         assertThatThrownBy(() -> service.login(new LoginRequest("user@inventory.local", "Password1"), "203.0.113.21"))
                 .isInstanceOf(InternalAuthenticationServiceException.class);

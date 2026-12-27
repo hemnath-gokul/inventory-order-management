@@ -1,9 +1,13 @@
 package com.inventory.controller;
 
+import com.inventory.config.ClientAddress;
+import com.inventory.config.ClockConfig;
 import com.inventory.config.CorsConfig;
 import com.inventory.config.RestAccessDeniedHandler;
 import com.inventory.config.RestAuthenticationEntryPoint;
 import com.inventory.config.SecurityConfig;
+import com.inventory.config.SessionCookies;
+import com.inventory.config.SessionProperties;
 import com.inventory.dto.CategoryRequest;
 import com.inventory.dto.CategoryResponse;
 import com.inventory.dto.DemoLoginStatusResponse;
@@ -13,6 +17,7 @@ import com.inventory.dto.UserResponse;
 import com.inventory.dto.UserSummaryResponse;
 import com.inventory.service.AuthService;
 import com.inventory.service.CategoryService;
+import com.inventory.service.AuthSessionService;
 import com.inventory.service.CustomUserDetailsService;
 import com.inventory.service.JwtService;
 import com.inventory.service.UserService;
@@ -44,7 +49,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * The demo account must be able to look at everything and change nothing.
  */
 @WebMvcTest({CategoryController.class, AuthController.class, UserController.class})
-@Import({SecurityConfig.class, CorsConfig.class, RestAuthenticationEntryPoint.class, RestAccessDeniedHandler.class})
+@Import({SecurityConfig.class, CorsConfig.class, RestAuthenticationEntryPoint.class, RestAccessDeniedHandler.class,
+        SessionProperties.class, SessionCookies.class, ClientAddress.class, ClockConfig.class})
 class DemoReadOnlySecurityTest {
 
     private static final String CATEGORY_JSON = "{\"name\":\"Snacks\",\"description\":\"Chips\"}";
@@ -63,6 +69,9 @@ class DemoReadOnlySecurityTest {
 
     @MockitoBean
     private JwtService jwtService;
+
+    @MockitoBean
+    private AuthSessionService authSessionService;
 
     @MockitoBean
     private CustomUserDetailsService customUserDetailsService;

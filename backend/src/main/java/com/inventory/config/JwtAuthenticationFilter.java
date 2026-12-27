@@ -1,5 +1,7 @@
 package com.inventory.config;
 
+import com.inventory.entity.RoleName;
+import com.inventory.service.AuthSessionService;
 import com.inventory.service.CustomUserDetailsService;
 import com.inventory.service.JwtService;
 import io.jsonwebtoken.JwtException;
@@ -29,14 +31,20 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     private final JwtService jwtService;
     private final CustomUserDetailsService userDetailsService;
+    private final AuthSessionService authSessionService;
+    private final SessionProperties sessionProperties;
     private final HandlerExceptionResolver exceptionResolver;
 
     public JwtAuthenticationFilter(
             JwtService jwtService,
             CustomUserDetailsService userDetailsService,
+            AuthSessionService authSessionService,
+            SessionProperties sessionProperties,
             @Qualifier("handlerExceptionResolver") HandlerExceptionResolver exceptionResolver) {
         this.jwtService = jwtService;
         this.userDetailsService = userDetailsService;
+        this.authSessionService = authSessionService;
+        this.sessionProperties = sessionProperties;
         this.exceptionResolver = exceptionResolver;
     }
 
@@ -60,14 +68,20 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         try {
             String email = jwtService.extractUsername(token);
             if (email != null && SecurityContextHolder.getContext().getAuthentication() == null) {
-                UserDetails userDetails = userDetailsService.loadUserByUsername(email);
-                if (userDetails.isEnabled() && jwtService.isTokenValid(token, userDetails)) {
+                Long sessionId = jwtService.extractSessionId(token);
+                UserDetails userDetails = sessionId == null
+                        ? userDetailsService.loadUserByUsername(email)
+                        : authSessionService.findUserOfOpenSession(sessionId);
+                if (userDetails.isEnabled() && jwtService.isTokenValid(token, userDetails)
+                        && (sessionId != null || isAllowedWithoutSession(userDetails))) {
                     UsernamePasswordAuthenticationToken authentication =
                             new UsernamePasswordAuthenticationToken(
                                     userDetails,
                                     null,
                                     userDetails.getAuthorities());
-                    authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
+                    // The sign-out needs the session. Nothing else uses the details.
+                    authentication.setDetails(sessionId != null
+                            ? sessionId : new WebAuthenticationDetailsSource().buildDetails(request));
                     SecurityContextHolder.getContext().setAuthentication(authentication);
                 }
             }
@@ -80,5 +94,11 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         }
 
         filterChain.doFilter(request, response);
+    }
+
+    /** With sessions on, only the read-only demo works without one. Tokens from before need a new sign-in. */
+    private boolean isAllowedWithoutSession(UserDetails user) {
+        return !sessionProperties.isEnabled() || user.getAuthorities().stream()
+                .anyMatch(authority -> RoleName.ROLE_DEMO.name().equals(authority.getAuthority()));
     }
 }
