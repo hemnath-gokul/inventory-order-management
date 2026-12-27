@@ -86,7 +86,7 @@ class InventoryServiceTest {
 
     @Test
     void removeStock_rejectsNegativeResult() {
-        when(productRepository.findWithDetailsById(10L)).thenReturn(Optional.of(product));
+        when(productRepository.findById(10L)).thenReturn(Optional.of(product));
         when(userRepository.findByEmailIgnoreCase("admin@inventory.local")).thenReturn(Optional.of(actor));
 
         assertThatThrownBy(() -> inventoryService.removeStock(
@@ -100,7 +100,7 @@ class InventoryServiceTest {
 
     @Test
     void adjustStock_rejectsNegativeResultFromDelta() {
-        when(productRepository.findWithDetailsById(10L)).thenReturn(Optional.of(product));
+        when(productRepository.findById(10L)).thenReturn(Optional.of(product));
         when(userRepository.findByEmailIgnoreCase("admin@inventory.local")).thenReturn(Optional.of(actor));
 
         assertThatThrownBy(() -> inventoryService.adjustStock(
@@ -114,7 +114,7 @@ class InventoryServiceTest {
 
     @Test
     void receiveAndRemove_recordAccurateBeforeAndAfterQuantities() {
-        when(productRepository.findWithDetailsById(10L)).thenReturn(Optional.of(product));
+        when(productRepository.findById(10L)).thenReturn(Optional.of(product));
         when(userRepository.findByEmailIgnoreCase("admin@inventory.local")).thenReturn(Optional.of(actor));
         when(productRepository.saveAndFlush(any(Product.class))).thenAnswer(inv -> inv.getArgument(0));
         when(stockMovementRepository.save(any(StockMovement.class))).thenAnswer(inv -> {
@@ -140,7 +140,7 @@ class InventoryServiceTest {
 
     @Test
     void lowStockAlert_createdOnceUntilRestockedAboveReorderLevelThenRearmed() {
-        when(productRepository.findWithDetailsById(10L)).thenReturn(Optional.of(product));
+        when(productRepository.findById(10L)).thenReturn(Optional.of(product));
         when(userRepository.findByEmailIgnoreCase("admin@inventory.local")).thenReturn(Optional.of(actor));
         when(productRepository.saveAndFlush(any(Product.class))).thenAnswer(inv -> inv.getArgument(0));
         when(stockMovementRepository.save(any(StockMovement.class))).thenAnswer(inv -> inv.getArgument(0));

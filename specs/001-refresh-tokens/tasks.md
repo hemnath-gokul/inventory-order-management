@@ -18,35 +18,35 @@ Paths: `BE` is `backend/src/main/java/com/inventory`, `BT` is `backend/src/test/
 
 ## Phase 2: Foundation (pack T02, T03)
 
-- [ ] T003 [P] Failing token tests: session claim, expiry boundary, idle limit, separate demo expiry, calculated next token in BT/service/JwtServiceTest.java (FR-010, FR-013)
-- [ ] T004 [P] Failing tests of the session service: sign-in, renewal and account state in BT/AuthSessionIntegrationTest.java. The tests of the routes come with T014 and T015, because every pull request must be green (FR-001, FR-002, FR-005)
-- [ ] T005 [P] Tests that a disabled user and a changed role apply to an existing token in BT/AuthAndUserIntegrationTest.java. These should pass today (FR-005)
-- [ ] T006 Add the off-by-default switch, the lifetimes and `REFRESH_RECOVERY_SECONDS` (10, allowed 0 to 30, 0 is strict) in BE/config, application.yml, application-prod.yml and .env.example (FR-010, FR-013, D9)
-- [ ] T007 Inject a Clock into BE/service/JwtService.java (FR-010)
-- [ ] T008 Add the V11 migration, entities and locking repositories per data-model.md (FR-002, FR-006)
-- [ ] T009 Failing rotation, replay and rollback tests on MySQL 8.0 and 9.7 in BT/RefreshRotationConcurrencyTest.java: repeat after 9 and 10 seconds, successor already used, no second chance after a sign-out, a password change, a reset or a disabled account, a repeat moves no time, setting 0 is strict, no token in the log, ten at once, and every foreign key refuses a wrong row (FR-006, D9)
+- [x] T003 [P] Failing token tests: session claim, expiry boundary, idle limit, separate demo expiry, calculated next token in BT/service/JwtServiceTest.java (FR-010, FR-013)
+- [x] T004 [P] Failing tests of the session service: sign-in, renewal and account state in BT/AuthSessionIntegrationTest.java. The tests of the routes come with T014 and T015, because every pull request must be green (FR-001, FR-002, FR-005)
+- [x] T005 [P] Tests that a disabled user and a changed role apply to an existing token in BT/AuthAndUserIntegrationTest.java. These should pass today (FR-005)
+- [x] T006 Add the off-by-default switch, the lifetimes and `REFRESH_RECOVERY_SECONDS` (10, allowed 0 to 30, 0 is strict) in BE/config, application.yml, application-prod.yml and .env.example (FR-010, FR-013, D9)
+- [x] T007 Inject a Clock into BE/service/JwtService.java (FR-010)
+- [x] T008 Add the V11 migration, entities and locking repositories per data-model.md (FR-002, FR-006)
+- [x] T009 Failing rotation, replay and rollback tests on MySQL 8.0 and 9.7 in BT/RefreshRotationConcurrencyTest.java: repeat after 9 and 10 seconds, successor already used, no second chance after a sign-out, a password change, a reset or a disabled account, a repeat moves no time, setting 0 is strict, no token in the log, ten at once, and every foreign key refuses a wrong row (FR-006, D9)
 
 ## Phase 3: Sessions on the server (pack T04)
 
-- [ ] T010 [US1] Session service: issue, rotate, revoke, purge in BE/service (FR-001, FR-002, FR-006)
-- [ ] T011 [US2] Check session state in BE/config/JwtAuthenticationFilter.java, with the demo exception (FR-004, FR-007)
-- [ ] T012 [US1] Return 503 on database failure during authentication (FR-014). Already true for reading the user. Extend it to the session check
-- [ ] T013 [US1] Create the session in its own short writing transaction, after the password check, in BE/service/AuthService.java (FR-001)
+- [x] T010 [US1] Session service: issue, rotate, revoke, purge in BE/service (FR-001, FR-002, FR-006)
+- [x] T011 [US2] Check session state in BE/config/JwtAuthenticationFilter.java, with the demo exception (FR-004, FR-007)
+- [x] T012 [US1] Return 503 on database failure during authentication (FR-014). Already true for reading the user. Extend it to the session check
+- [x] T013 [US1] Create the session in its own short writing transaction, after the password check, in BE/service/AuthService.java (FR-001)
 
 ## Phase 4: HTTP contract (pack T05)
 
-- [ ] T014 [US2] Failing two-client logout and password tests in BT/AuthSessionIntegrationTest.java (FR-004, FR-005, FR-011)
-- [ ] T015 [US1] Add /csrf, /session and /refresh in BE/controller/AuthController.java (FR-002, FR-015)
-- [ ] T016 [US2] Add /logout (FR-004)
-- [ ] T017 [US2] Revoke sessions in AuthService.changePassword, UserService.resetPassword and when an account is disabled (FR-005, FR-011)
-- [ ] T018 [US2] Permit /csrf, /session, /refresh and /logout before the write rule in BE/config/SecurityConfig.java (FR-004)
-- [ ] T019 [US2] CSRF and strict origin checks on /session, /refresh and /logout, and a new CSRF token after sign-in and logout, in BE/config/SecurityConfig.java (FR-008, D6)
-- [ ] T020 [US3] Prove in BT/DemoAccountIntegrationTest.java that /demo never sets, reads or clears a cookie. The browser logs a regular user out before starting the demo, which is tested with T023 (FR-007, D6)
+- [x] T014 [US2] Failing two-client logout and password tests in BT/AuthSessionIntegrationTest.java (FR-004, FR-005, FR-011)
+- [x] T015 [US1] Add /csrf, /session and /refresh in BE/controller/AuthController.java (FR-002, FR-015)
+- [x] T016 [US2] Add /logout (FR-004)
+- [x] T017 [US2] Revoke sessions in AuthService.changePassword, UserService.resetPassword and when an account is disabled (FR-005, FR-011)
+- [x] T018 [US2] Permit /csrf, /session, /refresh and /logout before the write rule in BE/config/SecurityConfig.java (FR-004)
+- [x] T019 [US2] CSRF and strict origin checks on /session, /refresh and /logout, and a new CSRF token after sign-in and logout, in BE/config/SecurityConfig.java (FR-008, D6)
+- [x] T020 [US3] Prove in BT/DemoAccountIntegrationTest.java that /demo never sets, reads or clears a cookie. The browser logs a regular user out before starting the demo, which is tested with T023 (FR-007, D6)
 
-- [ ] T033 [US2] Write before T019. Failing tests in BT/CsrfAndOriginIntegrationTest.java: each cookie route with no token, a wrong token, a foreign origin and a missing origin gives 403 and changes nothing (FR-008)
-- [ ] T034 [US4] Bearer-only tests in BT/ApiClientAuthIntegrationTest.java: /login sets no cookie, ignores one that is sent, needs no CSRF token, shares the login limit with /session, and its token stops after an admin reset (FR-008, FR-011, D5)
+- [x] T033 [US2] Write before T019. Failing tests in BT/CsrfAndOriginIntegrationTest.java: each cookie route with no token, a wrong token, a foreign origin and a missing origin gives 403 and changes nothing (FR-008)
+- [x] T034 [US4] Bearer-only tests in BT/ApiClientAuthIntegrationTest.java: /login sets no cookie, ignores one that is sent, needs no CSRF token, shares the login limit with /session, and its token stops after an admin reset (FR-008, FR-011, D5)
 
-- [ ] T038 [US2] Failing tests first, then the visitor's address in BE/config: `x-vercel-forwarded-for` only with the correct `PROXY_SHARED_SECRET` or, during a change, `PROXY_SHARED_SECRET_PREVIOUS`, else as today. All cases of the table in architecture.md, section 16. Used by the login limit and the log. Never log the secret (FR-016, D13). Released **before** T027
+- [x] T038 [US2] Failing tests first, then the visitor's address in BE/config: `x-vercel-forwarded-for` only with the correct `PROXY_SHARED_SECRET` or, during a change, `PROXY_SHARED_SECRET_PREVIOUS`, else as today. All cases of the table in architecture.md, section 16. Used by the login limit and the log. Never log the secret (FR-016, D13). Released **before** T027
 - [ ] T040 [US2] Test the real Vercel variable on a preview that is never merged, with a throwaway value: it arrives as header, a value from outside is replaced, and it is not in the built files. **Before T027.** Creating the variable needs its own approval (FR-016, D13)
 
 ## Phase 5: Browser (pack T06)

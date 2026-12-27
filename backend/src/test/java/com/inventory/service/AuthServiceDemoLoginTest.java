@@ -2,6 +2,7 @@ package com.inventory.service;
 
 import com.inventory.config.DemoAccountProperties;
 import com.inventory.config.LoginRateLimiter;
+import com.inventory.config.SessionProperties;
 import com.inventory.dto.LoginResponse;
 import com.inventory.entity.Role;
 import com.inventory.entity.RoleName;
@@ -16,6 +17,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
+import java.time.Clock;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -38,6 +40,8 @@ class AuthServiceDemoLoginTest {
     private JwtService jwtService;
     @Mock
     private LoginRateLimiter loginRateLimiter;
+    @Mock
+    private AuthSessionService authSessionService;
 
     private DemoAccountProperties demoProperties;
     private AuthService authService;
@@ -47,7 +51,8 @@ class AuthServiceDemoLoginTest {
         demoProperties = new DemoAccountProperties();
         demoProperties.setEmail(DEMO_EMAIL);
         authService = new AuthService(authenticationManager, userRepository, passwordEncoder, jwtService,
-                loginRateLimiter, demoProperties);
+                loginRateLimiter, demoProperties, new SessionProperties(), authSessionService,
+                Clock.systemUTC());
     }
 
     @Test
@@ -64,15 +69,15 @@ class AuthServiceDemoLoginTest {
         demoProperties.setEnabled(true);
         User demo = user(RoleName.ROLE_DEMO);
         when(userRepository.findByEmailIgnoreCase(DEMO_EMAIL)).thenReturn(Optional.of(demo));
-        when(jwtService.generateToken(demo)).thenReturn("demo-token");
-        when(jwtService.getExpirationMs()).thenReturn(3_600_000L);
+        when(jwtService.generateDemoToken(demo)).thenReturn("demo-token");
+        when(jwtService.getDemoExpirationMs()).thenReturn(3_600_000L);
 
         LoginResponse response = authService.demoLogin("1.2.3.4");
 
         assertThat(response.accessToken()).isEqualTo("demo-token");
         assertThat(response.user().role()).isEqualTo("ROLE_DEMO");
         // No password check is involved, so the shared login rate limiter is not touched.
-        verifyNoInteractions(authenticationManager, loginRateLimiter);
+        verifyNoInteractions(authenticationManager, loginRateLimiter, authSessionService);
     }
 
     @Test

@@ -19,6 +19,8 @@ public class ErrorResponse {
     private Instant timestamp;
     private int status;
     private String message;
+    /** Only for errors that a program must tell apart, for example {@code CSRF_TOKEN}. */
+    private String code;
     private String path;
     private Map<String, String> fieldErrors;
 }

@@ -370,3 +370,16 @@ The deployment work is complete. These operational tasks are deferred. They need
 - **D9 and D13 approved for the design by the owner.** D9: 10 seconds, no second chance once a session has ended, strict rotation as a setting, checked in several browsers and on a real phone before it is switched on (T039). D13: behaviour with a missing, wrong and changed secret, change and way back are [written down](../../specs/001-refresh-tokens/contracts/vercel-proxy.md#4-change-the-secret), and the real Vercel variable is tested first (T040).
 - **Clarified:** the repeat of a renewal is not cut off after 5 seconds, because a sleeping server needs longer to wake up.
 - **Next:** the owner reviews [pull request 52](https://github.com/hemnath-gokul/inventory-order-management/pull/52) and decides about [step 7.1](../../specs/001-refresh-tokens/step-7.1-readiness.md).
+
+## 2026-12-27: Phase 7, step 7.1
+
+- **Built, switch off:** V11 with two tables, session service (open, renew, end, clean up), calculated renewal tokens, one clock for tokens, own lifetime for the demo. Nothing changes for a person.
+- **Difference from the plan:** the session service uses SQL directly, like the login limit, not Hibernate entities. Every decision must be made on rows read after the lock.
+- **Found while testing:** a password change read the open sessions from an old snapshot and could miss one that opened a moment before. It now reads them with a lock, and a test proves it.
+- **Tests:** 492 server tests, 39 of them new, on MySQL 8.0. The session tests also on 9.7.4 (`-Dtest.mysql.image=mysql:9`). Three safeguards were removed on purpose, and the tests failed each time.
+
+## 2026-12-27: Phase 7, step 7.2
+
+- **Built, switch off:** `/csrf`, `/session`, `/refresh` and `/logout`, the session check at every request, ending all sessions after a password change, a reset or a disabled account, and the visitor's address (D13). Switched off, the new routes answer 404 and everything else is as before.
+- **Found while testing:** the CSRF rule first compared the text of the address, so an encoded letter (`/%72efresh`) would have passed. It now matches like the controller, and a test proves it.
+- **Tests:** in `BrowserSessionIntegrationTest`, `ClientAddressTest` and the existing security tests. Six safeguards were removed on purpose, and the tests noticed each one.

@@ -1,5 +1,7 @@
 package com.inventory.controller;
 
+import com.inventory.config.ClientAddress;
+import com.inventory.config.SessionCookies;
 import com.inventory.dto.ApiResponse;
 import com.inventory.dto.ChangePasswordRequest;
 import com.inventory.dto.DemoLoginStatusResponse;
@@ -10,6 +12,7 @@ import com.inventory.service.AuthService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -27,13 +30,15 @@ import org.springframework.web.bind.annotation.RestController;
 public class AuthController {
 
     private final AuthService authService;
+    private final ClientAddress clientAddress;
+    private final SessionCookies sessionCookies;
 
     @PostMapping("/login")
     @Operation(summary = "Authenticate user", description = "Validates credentials and returns a JWT access token.")
     public ResponseEntity<LoginResponse> login(
             @Valid @RequestBody LoginRequest request,
             HttpServletRequest httpRequest) {
-        return ResponseEntity.ok(authService.login(request, httpRequest.getRemoteAddr()));
+        return ResponseEntity.ok(authService.login(request, clientAddress.of(httpRequest)));
     }
 
     @GetMapping("/demo")
@@ -46,7 +51,7 @@ public class AuthController {
     @Operation(summary = "Sign in as the demo user",
             description = "Returns a JWT for the read-only demo account. Returns 404 when DEMO_ENABLED is false.")
     public ResponseEntity<LoginResponse> demoLogin(HttpServletRequest httpRequest) {
-        return ResponseEntity.ok(authService.demoLogin(httpRequest.getRemoteAddr()));
+        return ResponseEntity.ok(authService.demoLogin(clientAddress.of(httpRequest)));
     }
 
     @GetMapping("/me")
@@ -59,8 +64,13 @@ public class AuthController {
     @Operation(summary = "Change password", description = "Changes the authenticated user's password after verifying the current password.")
     public ResponseEntity<ApiResponse<Void>> changePassword(
             Authentication authentication,
-            @Valid @RequestBody ChangePasswordRequest request) {
+            @Valid @RequestBody ChangePasswordRequest request,
+            HttpServletRequest httpRequest,
+            HttpServletResponse httpResponse) {
         authService.changePassword(authentication.getName(), request);
+        if (SessionCookies.readRefresh(httpRequest) != null) {
+            sessionCookies.clearRefresh(httpResponse);
+        }
         return ResponseEntity.ok(ApiResponse.ok("Password changed successfully", null));
     }
 }

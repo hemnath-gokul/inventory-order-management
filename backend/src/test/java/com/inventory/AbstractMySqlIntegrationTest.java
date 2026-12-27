@@ -11,7 +11,9 @@ import org.testcontainers.mysql.MySQLContainer;
 public abstract class AbstractMySqlIntegrationTest {
 
     @SuppressWarnings("resource")
-    protected static final MySQLContainer MYSQL_CONTAINER = new MySQLContainer("mysql:8.0")
+    protected static final MySQLContainer MYSQL_CONTAINER = new MySQLContainer(
+            // The live server runs 9.7: mvnw verify -Dtest.mysql.image=mysql:9
+            System.getProperty("test.mysql.image", "mysql:8.0"))
             .withDatabaseName("inventory_test_db")
             .withUsername("inventory_test")
             .withPassword("inventory_test_pass");
