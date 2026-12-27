@@ -390,3 +390,8 @@ The deployment work is complete. These operational tasks are deferred. They need
 - **7.4, web app:** `browserSession.ts` signs in with the cookie, renews only when somebody does something, signs out in all tabs, and finishes an unconfirmed sign-out at the next visit. It is used only when `VITE_API_BASE_URL` is empty **and** the server has sessions switched on. Otherwise the app signs in as before.
 - **Found while testing:** the demo could start while an earlier sign-out was still unconfirmed. Now the sign-out must succeed first.
 - **Tests:** 309 web tests, 14 of them new, with the whole app against a small pretend server.
+
+## 2026-12-27: Phase 7, step 7.5
+
+- **Proof:** 13 cases each in Chrome and Edge against an isolated copy, both ways back rehearsed. Results in [TESTING.md](TESTING.md#phase-7-sessions).
+- **Open before step 7.6:** Firefox, WebKit and a real phone (T039), the variable on a Vercel preview (T040), and the owner's approval for each production step.

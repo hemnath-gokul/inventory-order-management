@@ -173,6 +173,9 @@ docker compose down
 | `DB_PASSWORD` | `inventory_password` | Yes | MySQL application password. |
 | `JWT_SECRET` | Dev-only placeholder | **Yes** | 32+ byte HMAC key; dev placeholder is rejected in `prod`. |
 | `JWT_EXPIRATION_MS` | `86400000` (24h) | No | JWT expiration lifetime in milliseconds. |
+| `DEMO_TOKEN_MS` | As `JWT_EXPIRATION_MS` | No | Lifetime of a demo sign-in. |
+| `AUTH_SESSIONS_ENABLED` | `false` | No | Sessions with a protected cookie, rotation and immediate sign-out. Built, not switched on yet. |
+| `PROXY_SHARED_SECRET` | empty | Before sessions | At least 32 random characters, the same on Vercel. Only then the visitor's address from Vercel is believed. |
 | `ADMIN_EMAIL` | `admin@inventory.local` | **Yes** | Seeded initial admin user email on empty DB. |
 | `ADMIN_PASSWORD` | `Admin1234` | **Yes** | Initial admin password (min 8 chars, letter + digit). |
 | `DEMO_ENABLED` | `false` (`true` in Compose) | No | Turns on the read-only **Try the demo** account and its public `/api/auth/demo` endpoints. |
@@ -262,7 +265,7 @@ The live demo runs the backend and MySQL on Railway and the frontend on Vercel. 
 
 - Single-store, single-currency design: amounts are in Indian rupees (INR) and business dates use the `Asia/Kolkata` time zone by default (`app.business-time-zone`).
 - Three fixed roles (`ADMIN`, `EMPLOYEE` and the read-only `DEMO`); no fine-grained permissions or multi-tenant support.
-- Authentication uses a single access token (24h default) with no refresh tokens or server-side revocation; the token is kept in `sessionStorage`.
+- The live site still uses a single access token (24h) in `sessionStorage`. Sessions with refresh-token rotation, a protected cookie and immediate sign-out are built and tested, but not switched on yet ([ADR-005](ARCHITECTURE_DECISIONS.md)).
 - No payment processing, tax calculation or email delivery of invoices.
 - The demo backend runs on a free/trial tier and may take 30–60 seconds to wake up.
 

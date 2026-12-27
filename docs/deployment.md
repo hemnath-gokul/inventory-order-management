@@ -72,3 +72,17 @@ The live demo is meant to cost nothing. After the first setup, follow the [Railw
 3. **SPA Deep Link Refresh:** Open `https://<your-vercel-app>/orders` and refresh the browser — should render the app without a Vercel `404`.
 4. **End-to-End Login Check:** Sign in using `ADMIN_EMAIL` / `ADMIN_PASSWORD` and confirm Dashboard KPIs load cleanly (`X-Request-Id` header present on API responses).
 5. **Update `README.md`:** Replace the placeholder URLs in the **Live Demo** section of [README.md](../README.md) with your live Vercel and Railway URLs.
+
+## 4. Switching on browser sessions
+
+Not live yet. The order matters, and each step needs a decision of its own. Details: [vercel-proxy.md](../specs/001-refresh-tokens/contracts/vercel-proxy.md).
+
+1. Back up the database and test the restore. The next server release adds two tables (V11).
+2. Release the server with `AUTH_SESSIONS_ENABLED=false`. Set the same `PROXY_SHARED_SECRET` (at least 32 random characters) on Railway and Vercel.
+3. Publish `frontend/vercel.json`, then set `VITE_API_BASE_URL` to an **empty value** on Vercel and redeploy.
+4. Check that two visitors appear with two addresses in the server log.
+5. Set `AUTH_SESSIONS_ENABLED=true`. Everybody signs in once more.
+
+**Way back:** set `AUTH_SESSIONS_ENABLED=false` first. Only then change `VITE_API_BASE_URL` back. Going back to an older server version also needs a new `JWT_SECRET`, because that version does not know that a session has ended.
+
+**Changing the proxy secret:** put the new value into `PROXY_SHARED_SECRET` and the old one into `PROXY_SHARED_SECRET_PREVIOUS` on Railway, change Vercel and redeploy it, then remove the old value.
