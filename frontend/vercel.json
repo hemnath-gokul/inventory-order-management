@@ -1,8 +1,44 @@
 {
-  "rewrites": [
+  "routes": [
     {
-      "source": "/(.*)",
-      "destination": "/index.html"
+      "src": "/(.*)",
+      "has": [
+        {
+          "type": "host",
+          "value": "inventory-order-management-phi.vercel.app"
+        }
+      ],
+      "status": 307,
+      "headers": {
+        "Location": "https://inventory-order-management-system-ashen-two.vercel.app/$1"
+      }
+    },
+    {
+      "src": "/api/(.*)",
+      "dest": "https://inventory-order-management-production-47578042.up.railway.app/api/$1",
+      "headers": {
+        "x-vercel-enable-rewrite-caching": "0"
+      },
+      "transforms": [
+        {
+          "type": "request.headers",
+          "op": "set",
+          "target": {
+            "key": "x-stockledger-proxy"
+          },
+          "args": "$PROXY_SHARED_SECRET",
+          "env": [
+            "PROXY_SHARED_SECRET"
+          ]
+        }
+      ]
+    },
+    {
+      "handle": "filesystem"
+    },
+    {
+      "src": "/(.*)",
+      "dest": "/index.html"
     }
   ]
 }

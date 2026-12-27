@@ -3,15 +3,15 @@ import { defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
 
 export default defineConfig(({ mode }) => {
-  // Set by docker-compose.dev.yml. Plays the part of Nginx, so /api works on the same address.
-  const { DEV_PROXY_TARGET } = loadEnv(mode, '.', 'DEV_PROXY_');
+  // Plays the part of Vercel or Nginx, so /api works on the same address. docker-compose.dev.yml sets another one.
+  const { DEV_PROXY_TARGET = 'http://localhost:8080' } = loadEnv(mode, '.', 'DEV_PROXY_');
 
   return {
     plugins: [react()],
     server: {
       port: 5173,
       strictPort: true,
-      proxy: DEV_PROXY_TARGET ? { '/api': { target: DEV_PROXY_TARGET } } : undefined,
+      proxy: { '/api': { target: DEV_PROXY_TARGET } },
     },
     test: {
       globals: true,
