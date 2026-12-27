@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Autocomplete, TextField, type SxProps, type Theme } from '@mui/material';
 import type { PageResponse } from '../api/types';
@@ -74,9 +74,9 @@ export function SearchSelect<T extends { id: number }>({
   });
 
   const none: Option<T> | null = emptyLabel ? { id: '', label: emptyLabel } : null;
-  const selected: Option<T> | null = value
-    ? known ?? { id: value, label: valueLabel ?? (oneQuery.data ? source.label(oneQuery.data) : '…') }
-    : none;
+  const shown = value ? known?.label ?? valueLabel ?? (oneQuery.data ? source.label(oneQuery.data) : '…') : emptyLabel;
+  // The field compares objects. A new one at every drawing would put the old name over the text being typed.
+  const selected = useMemo<Option<T> | null>(() => (shown === undefined ? null : { id: value, label: shown }), [value, shown]);
 
   // Never the answer to an earlier text: until the new one is there, the field says that it is searching.
   const waiting = listQuery.isLoading || search !== wanted;
