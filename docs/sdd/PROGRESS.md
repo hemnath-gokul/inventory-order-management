@@ -436,4 +436,13 @@ The deployment work is complete. These operational tasks are deferred. They need
 - **New in the backlog:** OPS-002, nobody can sign in at the second Vercel address. UI-002, the redesign needs the correction of the selection fields.
 - **Clean-up checked on 2026-12-28:** no test variable and no test branch is left.
 - **OPS-002 decided:** the second address redirects to the main website. The rule is in the draft pull request 57.
-- **Next, each with its own approval:** the secret on both servers, then pull requests 57 to 59.
+- **Next:** the secret on both servers, see below.
+
+## 2026-12-28: the proxy secret is set in production
+
+- **Approved by the owner.** The owner created the secret and saved it on Vercel (main project, production only) and on Railway. No value was shown or stored in this project.
+- **A restart does not load a new variable on Railway,** only a new deployment does. So the same commit `8d4c6e4` was deployed again, after a backup that was restored and compared.
+- **Proof without the value:** a demo sign-in with a wrong proxy header writes a warning only if the server has a secret. No warning before, a warning after.
+- **Unchanged:** data, profit, error answers, permissions. No migration. The new sessions are still switched off.
+- **Not proven yet:** that both values are equal. The first request through the website shows it.
+- **Next, with its own approval:** pull request 57, then 58 and 59.
