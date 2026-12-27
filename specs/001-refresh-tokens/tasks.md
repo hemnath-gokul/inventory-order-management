@@ -51,18 +51,18 @@ Paths: `BE` is `backend/src/main/java/com/inventory`, `BT` is `backend/src/test/
 
 ## Phase 5: Browser (pack T06)
 
-- [ ] T021 [P] [US1] Failing tests in FE/__tests__/axiosClient.test.ts and AuthContext.test.tsx. Neither file exists yet (FR-002, FR-006, FR-015)
-- [ ] T022 [US1] Add session calls to FE/api/authApi.ts
-- [ ] T023 [US1] Start-up renewal and in-memory token in FE/context/AuthContext.tsx, removing legacy keys (FR-001, FR-002)
-- [ ] T024 [US1] Cross-tab coordination, sign-out broadcast and same-person check (FR-006, FR-012)
-- [ ] T025 [US1] One shared renewal in FE/api/axiosClient.ts. Renew before sending when less than 30 seconds are left, and never by a timer (D10). Wait 5 seconds for a renewal and repeat it once. Do not cut off the repeat, the server may be waking up. A renewal is not a new session, so running requests and the kept order stay. Repeat reads, and orders only under the four D8 conditions (FR-003, FR-006)
-- [ ] T026 [US2] Offline messages and pending logout (FR-009)
+- [x] T021 [P] [US1] Failing tests in FE/__tests__/axiosClient.test.ts and AuthContext.test.tsx. Neither file exists yet (FR-002, FR-006, FR-015)
+- [x] T022 [US1] Add session calls to FE/api/authApi.ts
+- [x] T023 [US1] Start-up renewal and in-memory token in FE/context/AuthContext.tsx, removing legacy keys (FR-001, FR-002)
+- [x] T024 [US1] Cross-tab coordination, sign-out broadcast and same-person check (FR-006, FR-012)
+- [x] T025 [US1] One shared renewal in FE/api/axiosClient.ts. Renew before sending when less than 30 seconds are left, and never by a timer (D10). Wait 5 seconds for a renewal and repeat it once. Do not cut off the repeat, the server may be waking up. A renewal is not a new session, so running requests and the kept order stay. Repeat reads, and orders only under the four D8 conditions (FR-003, FR-006)
+- [x] T026 [US2] Offline messages and pending logout (FR-009)
 - [ ] T027 [US1] Same-origin routing in frontend/vite.config.ts and frontend/vercel.json (D1). **Before T021, after T040, and after T038 is live**, as its own pull request. Vercel adds the secret header
 
 ## Phase 6: Checkout proof (pack T07)
 
 - [ ] T028 [P] [US1] Expired-token checkout with database counts in BT/IdempotencyAndVersionIntegrationTest.java (FR-003)
-- [ ] T029 [P] [US1] Same key and body after renewal, and no replay as another user or in another session, in FE/__tests__/NewOrderPage.test.tsx (FR-003, FR-012)
+- [x] T029 [P] [US1] Same key and body after renewal, and no replay as another user or in another session, in FE/__tests__/NewOrderPage.test.tsx (FR-003, FR-012)
 
 ## Phase 7: Verify and document (pack T08)
 

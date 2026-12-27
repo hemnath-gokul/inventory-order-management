@@ -35,6 +35,11 @@ export function keepOpenOrder(order: OpenOrder) {
   }
 }
 
+/** True while nobody knows whether the last order was saved. */
+export function hasOpenOrder(): boolean {
+  return read() !== null;
+}
+
 /** Without a key it forgets any order. With one it leaves a newer order alone. */
 export function forgetOpenOrder(key?: string) {
   try {

@@ -383,3 +383,10 @@ The deployment work is complete. These operational tasks are deferred. They need
 - **Built, switch off:** `/csrf`, `/session`, `/refresh` and `/logout`, the session check at every request, ending all sessions after a password change, a reset or a disabled account, and the visitor's address (D13). Switched off, the new routes answer 404 and everything else is as before.
 - **Found while testing:** the CSRF rule first compared the text of the address, so an encoded letter (`/%72efresh`) would have passed. It now matches like the controller, and a test proves it.
 - **Tests:** in `BrowserSessionIntegrationTest`, `ClientAddressTest` and the existing security tests. Six safeguards were removed on purpose, and the tests noticed each one.
+
+## 2026-12-27: Phase 7, steps 7.3 and 7.4
+
+- **7.3, one address:** `vercel.json` forwards `/api` with the secret header, Vite does it for local work. It must not be merged before the server of 7.2 is live and the variable is tested (T040).
+- **7.4, web app:** `browserSession.ts` signs in with the cookie, renews only when somebody does something, signs out in all tabs, and finishes an unconfirmed sign-out at the next visit. It is used only when `VITE_API_BASE_URL` is empty **and** the server has sessions switched on. Otherwise the app signs in as before.
+- **Found while testing:** the demo could start while an earlier sign-out was still unconfirmed. Now the sign-out must succeed first.
+- **Tests:** 309 web tests, 14 of them new, with the whole app against a small pretend server.
