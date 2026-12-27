@@ -1,11 +1,9 @@
 import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import {
-  Alert,
   Box,
   Button,
   Checkbox,
-  MenuItem,
   Paper,
   Stack,
   Table,
@@ -14,7 +12,6 @@ import {
   TableContainer,
   TableHead,
   TableRow,
-  TextField,
   Typography,
 } from '@mui/material';
 import AddShoppingCartOutlinedIcon from '@mui/icons-material/AddShoppingCartOutlined';
@@ -24,10 +21,12 @@ import { EmptyState } from '../components/EmptyState';
 import { ErrorState } from '../components/ErrorState';
 import { LoadingState } from '../components/LoadingState';
 import { PageHeader } from '../components/PageHeader';
+import { SearchSelect } from '../components/SearchSelect';
 import { usePermissions } from '../hooks/usePermissions';
 import { extractErrorMessage } from '../utils/errorUtils';
 import { formatCurrency } from '../utils/formatters';
 import { MONO_FONT_FAMILY } from '../utils/theme';
+import { activeSuppliers } from '../utils/selectSources';
 import type { NewPurchaseOrderPrefill } from './NewPurchaseOrderPage';
 
 export function ReorderSuggestionsPage() {
@@ -36,11 +35,6 @@ export function ReorderSuggestionsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const supplierId = searchParams.get('supplierId') ?? '';
   const [selected, setSelected] = useState<Set<number>>(new Set());
-
-  const suppliersQuery = useQuery({
-    queryKey: ['suppliers', 'lookup', 'active'],
-    queryFn: () => suppliersApi.list({ page: 0, size: 100, sort: 'name,asc', active: true }),
-  });
 
   const suggestionsQuery = useQuery({
     queryKey: ['reorder-suggestions', supplierId],
@@ -204,21 +198,14 @@ export function ReorderSuggestionsPage() {
           alignItems={{ md: 'center' }}
           justifyContent="space-between"
         >
-          <TextField
-            select
+          <SearchSelect
+            source={activeSuppliers}
             size="small"
             label="Supplier"
-            value={suppliersQuery.data ? supplierId : ''}
-            onChange={(e) => setSearchParams(e.target.value ? { supplierId: e.target.value } : {})}
-            sx={{ minWidth: { xs: '100%', md: 260 } }}
-            disabled={suppliersQuery.isLoading}
-          >
-            {(suppliersQuery.data?.content ?? []).map((s) => (
-              <MenuItem key={s.id} value={String(s.id)}>
-                {s.name}
-              </MenuItem>
-            ))}
-          </TextField>
+            value={supplierId}
+            onChange={(id) => setSearchParams(id ? { supplierId: id } : {})}
+            sx={{ minWidth: { xs: '100%', md: 260 }, width: 'auto' }}
+          />
           {isAdmin && suggestions.length > 0 ? (
             <Stack direction="row" spacing={2} alignItems="center">
               <Typography variant="body2" color="text.secondary" sx={{ fontVariantNumeric: 'tabular-nums' }}>
@@ -236,12 +223,6 @@ export function ReorderSuggestionsPage() {
           ) : null}
         </Stack>
       </Paper>
-
-      {suppliersQuery.error ? (
-        <Alert severity="error" sx={{ mb: 2 }}>
-          {extractErrorMessage(suppliersQuery.error)}
-        </Alert>
-      ) : null}
 
       <Paper sx={{ overflow: 'hidden' }}>{renderBody()}</Paper>
     </Box>

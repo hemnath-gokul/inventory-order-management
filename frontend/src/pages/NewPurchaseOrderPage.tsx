@@ -1,15 +1,13 @@
 import { useMemo, useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   Alert,
-  Autocomplete,
   Box,
   Button,
   FormControlLabel,
   Grid2,
   IconButton,
-  MenuItem,
   Paper,
   Stack,
   Switch,
@@ -23,27 +21,20 @@ import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
 import { Controller, useFieldArray, useForm, useWatch } from 'react-hook-form';
 import { Link as RouterLink, useLocation, useNavigate } from 'react-router-dom';
 import { z } from 'zod';
-import { productsApi } from '../api/productsApi';
 import { purchaseOrdersApi } from '../api/purchaseOrdersApi';
-import { suppliersApi } from '../api/suppliersApi';
 import type { CreatePurchaseOrderRequest } from '../api/types';
 import { PageHeader } from '../components/PageHeader';
+import { SearchSelect } from '../components/SearchSelect';
 import { useToast } from '../hooks/useToast';
 import { extractErrorMessage } from '../utils/errorUtils';
 import { formatCurrency } from '../utils/formatters';
 import { MAX_AMOUNT, MAX_QUANTITY, TOO_EXPENSIVE, TOO_MANY } from '../utils/numberFields';
+import { activeProducts, activeSuppliers, productLabel } from '../utils/selectSources';
 
 /** Optional prefill passed via router state, e.g. from the reorder suggestions page. */
 export interface NewPurchaseOrderPrefill {
   supplierId: number;
   items: Array<{ productId: number; sku: string; name: string; quantityOrdered: number; unitCost: number | null }>;
-}
-
-interface ProductOption {
-  id: number;
-  sku: string;
-  name: string;
-  costPrice: number | null;
 }
 
 const lineSchema = z.object({
@@ -120,36 +111,12 @@ export function NewPurchaseOrderPage() {
   const supplierId = useWatch({ control: form.control, name: 'supplierId' });
   const watchedItems = useWatch({ control: form.control, name: 'items' });
 
-  const suppliersQuery = useQuery({
-    queryKey: ['suppliers', 'lookup', 'active'],
-    queryFn: () => suppliersApi.list({ page: 0, size: 100, sort: 'name,asc', active: true }),
-  });
-
   const filterBySupplier = supplierProductsOnly && Boolean(supplierId);
-  const productsQuery = useQuery({
-    queryKey: ['products', 'po-lookup', filterBySupplier ? supplierId : 'all'],
-    queryFn: () =>
-      productsApi.list({
-        page: 0,
-        size: 100,
-        sort: 'name,asc',
-        active: true,
-        supplierId: filterBySupplier ? Number(supplierId) : undefined,
-      }),
-  });
-
-  const productOptions = useMemo(() => {
-    const byId = new Map<number, ProductOption>();
-    for (const item of prefill?.items ?? []) {
-      byId.set(item.productId, { id: item.productId, sku: item.sku, name: item.name, costPrice: item.unitCost });
-    }
-    for (const p of productsQuery.data?.content ?? []) {
-      byId.set(p.id, { id: p.id, sku: p.sku, name: p.name, costPrice: p.costPrice });
-    }
-    return Array.from(byId.values());
-  }, [prefill, productsQuery.data]);
-
-  const optionById = useMemo(() => new Map(productOptions.map((o) => [String(o.id), o])), [productOptions]);
+  const productSource = useMemo(
+    () => activeProducts(filterBySupplier ? Number(supplierId) : undefined),
+    [filterBySupplier, supplierId],
+  );
+  const prefillLabels = new Map((prefill?.items ?? []).map((item) => [String(item.productId), productLabel(item)]));
 
   const estimatedTotal = (watchedItems ?? []).reduce((sum, line) => {
     const qty = Number(line?.quantityOrdered);
@@ -213,24 +180,15 @@ export function NewPurchaseOrderPage() {
                 control={form.control}
                 name="supplierId"
                 render={({ field, fieldState }) => (
-                  <TextField
-                    {...field}
-                    // Avoid MUI out-of-range warnings while a prefilled supplier's option is still loading.
-                    value={suppliersQuery.data ? field.value : ''}
-                    select
-                    fullWidth
+                  <SearchSelect
+                    source={activeSuppliers}
                     label="Supplier"
                     required
+                    value={field.value}
+                    onChange={(id) => field.onChange(id)}
                     error={Boolean(fieldState.error)}
                     helperText={fieldState.error?.message}
-                    disabled={suppliersQuery.isLoading}
-                  >
-                    {(suppliersQuery.data?.content ?? []).map((s) => (
-                      <MenuItem key={s.id} value={String(s.id)}>
-                        {s.name}
-                      </MenuItem>
-                    ))}
-                  </TextField>
+                  />
                 )}
               />
             </Grid2>
@@ -296,27 +254,20 @@ export function NewPurchaseOrderPage() {
                       control={form.control}
                       name={`items.${index}.productId`}
                       render={({ field: productField }) => (
-                        <Autocomplete
-                          options={productOptions}
-                          loading={productsQuery.isLoading}
-                          value={optionById.get(productField.value) ?? null}
-                          isOptionEqualToValue={(option, value) => option.id === value.id}
-                          getOptionLabel={(option) => `${option.sku} · ${option.name}`}
-                          onChange={(_event, option) => {
-                            productField.onChange(option ? String(option.id) : '');
+                        <SearchSelect
+                          source={productSource}
+                          label={`Product ${index + 1}`}
+                          value={productField.value}
+                          valueLabel={prefillLabels.get(productField.value)}
+                          onChange={(id, product) => {
+                            productField.onChange(id);
                             const currentCost = form.getValues(`items.${index}.unitCost`);
-                            if (option && option.costPrice !== null && !currentCost) {
-                              form.setValue(`items.${index}.unitCost`, option.costPrice.toFixed(2));
+                            if (product && product.costPrice !== null && !currentCost) {
+                              form.setValue(`items.${index}.unitCost`, product.costPrice.toFixed(2));
                             }
                           }}
-                          renderInput={(params) => (
-                            <TextField
-                              {...params}
-                              label={`Product ${index + 1}`}
-                              error={Boolean(lineErrors?.productId)}
-                              helperText={lineErrors?.productId?.message}
-                            />
-                          )}
+                          error={Boolean(lineErrors?.productId)}
+                          helperText={lineErrors?.productId?.message}
                         />
                       )}
                     />

@@ -13,6 +13,11 @@ export const suppliersApi = {
     return data;
   },
 
+  async getById(id: number): Promise<SupplierResponse> {
+    const { data } = await axiosClient.get<SupplierResponse>(`/api/suppliers/${id}`);
+    return data;
+  },
+
   async create(payload: SupplierRequest): Promise<SupplierResponse> {
     const { data } = await axiosClient.post<SupplierResponse>('/api/suppliers', payload);
     return data;

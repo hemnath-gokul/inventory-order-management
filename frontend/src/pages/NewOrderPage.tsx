@@ -10,7 +10,6 @@ import {
   Grid2,
   IconButton,
   InputAdornment,
-  MenuItem,
   Paper,
   Stack,
   TablePagination,
@@ -26,7 +25,6 @@ import RemoveIcon from '@mui/icons-material/Remove';
 import SearchIcon from '@mui/icons-material/Search';
 import { isAxiosError } from 'axios';
 import { useNavigate } from 'react-router-dom';
-import { categoriesApi } from '../api/categoriesApi';
 import { customersApi } from '../api/customersApi';
 import { ordersApi } from '../api/ordersApi';
 import { productsApi } from '../api/productsApi';
@@ -38,6 +36,7 @@ import { EmptyState } from '../components/EmptyState';
 import { ErrorState } from '../components/ErrorState';
 import { LoadingState } from '../components/LoadingState';
 import { PageHeader } from '../components/PageHeader';
+import { SearchSelect } from '../components/SearchSelect';
 import { UnansweredOrderNotice } from '../components/UnansweredOrderNotice';
 import { useAuth } from '../hooks/useAuth';
 import { useDebounce } from '../hooks/useDebounce';
@@ -54,6 +53,7 @@ import {
   type OpenOrder,
 } from '../utils/openOrder';
 import { MONO_FONT_FAMILY } from '../utils/theme';
+import { activeCategories, activeCustomers } from '../utils/selectSources';
 
 const ESTIMATED_TAX_RATE = 0.1;
 /** A big cart must not flood the small server with requests. */
@@ -106,11 +106,6 @@ export function NewOrderPage() {
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [quickAddOpen, setQuickAddOpen] = useState(false);
 
-  const categoriesQuery = useQuery({
-    queryKey: ['categories', 'lookup'],
-    queryFn: () => categoriesApi.list({ page: 0, size: 100, sort: 'name,asc', active: true }),
-  });
-
   const productsQuery = useQuery({
     queryKey: ['pos-products', page, debouncedSearch, categoryFilter],
     queryFn: () =>
@@ -122,11 +117,6 @@ export function NewOrderPage() {
         search: debouncedSearch || undefined,
         categoryId: categoryFilter ? Number(categoryFilter) : undefined,
       }),
-  });
-
-  const customersQuery = useQuery({
-    queryKey: ['customers', 'lookup'],
-    queryFn: () => customersApi.list({ page: 0, size: 100, sort: 'name,asc', active: true }),
   });
 
   const createCustomerMutation = useMutation({
@@ -375,24 +365,18 @@ export function NewOrderPage() {
                   ),
                 }}
               />
-              <TextField
-                select
+              <SearchSelect
+                source={activeCategories}
                 size="small"
                 label="Category"
+                emptyLabel="All Categories"
                 value={categoryFilter}
-                onChange={(e) => {
-                  setCategoryFilter(e.target.value);
+                onChange={(id) => {
+                  setCategoryFilter(id);
                   setPage(0);
                 }}
-                sx={{ minWidth: { xs: '100%', sm: 190 } }}
-              >
-                <MenuItem value="">All Categories</MenuItem>
-                {(categoriesQuery.data?.content ?? []).map((c) => (
-                  <MenuItem key={c.id} value={String(c.id)}>
-                    {c.name}
-                  </MenuItem>
-                ))}
-              </TextField>
+                sx={{ minWidth: { xs: '100%', sm: 190 }, width: 'auto' }}
+              />
             </Stack>
           </Paper>
 
@@ -539,22 +523,14 @@ export function NewOrderPage() {
 
             {/* Customer Selector + Quick Add */}
             <Stack direction="row" spacing={1} alignItems="flex-start" sx={{ mb: 2 }}>
-              <TextField
-                select
+              <SearchSelect
+                source={activeCustomers}
                 size="small"
                 label="Customer"
-                fullWidth
+                emptyLabel="Walk-in Customer"
                 value={customerId}
-                onChange={(e) => setCustomerId(e.target.value)}
-              >
-                <MenuItem value="">Walk-in Customer</MenuItem>
-                {(customersQuery.data?.content ?? []).map((c) => (
-                  <MenuItem key={c.id} value={String(c.id)}>
-                    {c.name}
-                    {c.email ? ` (${c.email})` : ''}
-                  </MenuItem>
-                ))}
-              </TextField>
+                onChange={(id) => setCustomerId(id)}
+              />
               <Tooltip title="Quick add customer">
                 <Button
                   variant="outlined"
