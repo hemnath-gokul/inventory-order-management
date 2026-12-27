@@ -69,7 +69,7 @@ Paths: `BE` is `backend/src/main/java/com/inventory`, `BT` is `backend/src/test/
 - [x] T030 Run all of quickstart.md and record AC01 to AC16 in docs/sdd/TESTING.md
 - [x] T031 Rehearse both ways back on a restored backup: switch off, and the older version with a new JWT_SECRET
 - [x] T032 Update README, docs/deployment.md (with the change of the secret and the way back) and the Postman collection, and add the ADR to ARCHITECTURE_DECISIONS.md
-- [ ] T039 Lost answer, reload during a renewal, two tabs and sign-out in Chromium, Firefox, WebKit **and on a real phone**, against an isolated copy with HTTPS. How the phone reaches the copy without a purchase is decided in 7.5. **Before T037** (D9)
+- [ ] T039 Lost answer, reload during a renewal, two tabs and sign-out in Chromium, Firefox, WebKit **and on a real phone**, against an isolated copy with HTTPS. How the phone reaches the copy without a purchase is decided in 7.5. **Before T037** (D9). Chrome, Edge, Firefox and WebKit are done, see [TESTING.md](../../docs/sdd/TESTING.md#the-whole-stack-together). The phone is open
 - [ ] T037 Switch on, only after T039: backup, Railway variables, sign-in by the owner as employee and administrator, comparison. Needs its own approval
 
 ## Dependencies

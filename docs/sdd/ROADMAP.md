@@ -16,7 +16,7 @@ Planned features. Finished sprints and small follow-ups (US-204 to US-206) stay 
 |010|P2|Scan a barcode into POS. Unknown codes leave the cart unchanged.|Unique SKU|Barcode field and scan input|Decide if the SKU is the barcode|
 |011|P2|Benchmark a reproducible local workload. Report p95, errors and dataset size.|Sample data loader|Load script|Disposable database|
 |012|P2|Split heavy routes. Compare initial JS bytes and verify direct links.|Built with milestone 8.1 of UI-001: 242 kB instead of 439 kB at the first visit|Release|UI-001|
-|UI-001|P1|A clearer console, also on a phone. Place an order without scrolling at 1366 × 768.|All milestones are built as draft pull requests 64 to 72|Release. Firefox, WebKit, a screen reader and a real phone|Phase 7 is below it in the stack. See the [specification](../../specs/ui-001-console-redesign/spec.md)|
+|UI-001|P1|A clearer console, also on a phone. Place an order without scrolling at 1366 × 768.|All milestones are built as draft pull requests 64 to 72|Release. A screen reader and a real phone|Phase 7 is below it in the stack. See the [specification](../../specs/ui-001-console-redesign/spec.md)|
 |BUG-008|P1|Profit is net sales minus cost, without tax, the same in dashboard, report and CSV.|Tax, discount and cost are stored with each order|Nothing. Live since 25 December 2026|None|
 |SEC-001|P1|Purchase amounts are for administrators and the demo, decided in one place on the server.|Everything|Nothing. Live since 25 December 2026|None|
 |DSA-01 to DSA-09|P1 to P3|Costs that grow with the data. See the [DSA roadmap](DSA_ROADMAP.md).|DSA-01 to DSA-03 built, [results](DSA_ROADMAP.md#results)|Release. The others wait|Each has its own start signal|

@@ -136,8 +136,8 @@ export const theme = createTheme({
     },
     MuiButtonBase: {
       defaultProps: { disableRipple: true },
-      // The library takes the outline away and counts on the ripple instead.
-      styleOverrides: { root: ({ theme: t }) => ({ '&:focus-visible': ring(t.vars.palette.focus) }) },
+      // The library takes the outline away and counts on the ripple instead. A button does not take the font by itself.
+      styleOverrides: { root: ({ theme: t }) => ({ fontFamily: 'inherit', '&:focus-visible': ring(t.vars.palette.focus) }) },
     },
     MuiButton: {
       defaultProps: { disableElevation: true },

@@ -184,7 +184,7 @@ Live since 2026-12-27. Only the web app changed. The rules, the limits and the t
 - [x] When the repeat finds out that the session has expired, the message says that the order may have been saved.
 - [x] Merged and published.
 
-### DATA-001: MySQL 9.6 and later do not check the creator of an order without a key — Specified, not started
+### DATA-001: MySQL 9.6 and later do not check the creator of an order without a key — Built in pull request 62, not released
 
 Found on 2026-12-27 while testing the tables of Feature 001. The live database could save an order without a key for an unknown user.
 MySQL 8.0 refuses it. **No wrong data today**, and the application cannot cause it, because it takes the user from the sign-in.
@@ -193,6 +193,10 @@ An additional index, as first proposed here, does **not** help. The cause, the v
 the [specification](specs/data-001-order-creator-key/spec.md). It changes the database, so it needs its own approval. It is not part of Phase 7.
 
 AC: the wrong rows of the specification are refused on MySQL 8.0 and 9.7, repeated orders work as before, and nothing else changes.
+
+### BUG-011: Sample stock movements of today are not in order of time — Not started
+
+The sample data for the demo writes the movements of today's orders in the order of creation, not of time. So "before" and "after" of a sample product can jump. Only sample data: real movements are written at the moment they happen. **Done when:** for every sample product, each "before" is the "after" of the movement before it.
 
 ### OPS-001: Railway shows every line of the log as "info" — Not started
 

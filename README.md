@@ -82,9 +82,12 @@ flowchart LR
     Controller["REST Controllers (/api/**)"]
     Service["Transactional Services + JaCoCo Verified Logic"]
     Repo["Spring Data JPA / Hibernate (validate)"]
-    DB[("MySQL 8.0 + Flyway")]
+    DB[("MySQL + Flyway")]
+    Vercel["Live: Vercel (web app)"]
 
-    Browser --> Nginx
+    Browser -->|"local, Docker"| Nginx
+    Browser -->|"live demo"| Vercel
+    Vercel -->|"API on Railway"| Filter
     Nginx -->|"/api/* proxy"| Filter
     Filter --> Controller
     Controller --> Service
@@ -102,6 +105,8 @@ erDiagram
     categories ||--o{ products : groups
     suppliers ||--o{ products : supplies
     suppliers ||--o{ purchase_orders : fulfills
+    users ||--o{ auth_sessions : signs_in
+    auth_sessions ||--|{ refresh_credentials : renews_with
     users ||--o{ orders : creates
     users ||--o{ stock_movements : records
     users ||--o{ purchase_orders : creates
@@ -121,7 +126,7 @@ erDiagram
 | Layer | Technologies |
 | --- | --- |
 | **Backend** | Java 21, Spring Boot 4.2, Spring Security (JJWT 0.13), Spring Data JPA (Hibernate), Bean Validation, Lombok, Actuator, springdoc-openapi |
-| **Database** | MySQL 8.0, Flyway migrations (`ddl-auto=validate`) |
+| **Database** | MySQL 8.0, also tested on 9.7, Flyway migrations (`ddl-auto=validate`) |
 | **Frontend** | React 18, TypeScript, Vite, React Router, Axios, TanStack Query, Material UI v6, React Hook Form + Zod |
 | **Testing & CI** | JUnit 5, Mockito, Testcontainers (MySQL 8), JaCoCo (`>= 70%` service coverage), Vitest + React Testing Library, GitHub Actions |
 | **Containers** | Multi-stage Dockerfiles (`eclipse-temurin:21-jre-alpine`, `nginx:1.27-alpine`), Docker Compose |
@@ -281,19 +286,18 @@ The live demo runs the backend and MySQL on Railway and the frontend on Vercel. 
 - Single-store, single-currency design: amounts are in Indian rupees (INR) and business dates use the `Asia/Kolkata` time zone by default (`app.business-time-zone`).
 - Three fixed roles (`ADMIN`, `EMPLOYEE` and the read-only `DEMO`); no fine-grained permissions or multi-tenant support.
 - The live site still uses a single access token (24h) in `sessionStorage`. Sessions with refresh-token rotation, a protected cookie and immediate sign-out are built and tested, but not switched on yet ([ADR-005](ARCHITECTURE_DECISIONS.md)).
-- No payment processing, tax calculation or email delivery of invoices.
+- One tax rate for all products. No payment processing or email delivery of invoices.
 - The demo backend runs on a free/trial tier and may take 30–60 seconds to wake up.
 
 ---
 
 ## Future Enhancements
 
-- Refresh tokens and HttpOnly-cookie sessions.
+- Switching on the finished sessions with refresh tokens.
 - Multi-warehouse stock locations and transfers.
 - Configurable currency, tax rules and time zone per store.
 - Barcode scanning for the POS order screen.
 - Email or webhook delivery of low-stock alerts.
-- Route-level code splitting to reduce the initial frontend bundle size.
 
 Planned features are specified before they are built. See [docs/sdd/ROADMAP.md](docs/sdd/ROADMAP.md).
 

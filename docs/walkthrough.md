@@ -68,28 +68,30 @@ End-to-end record of everything built, tested, containerized, released (`v1.0.0`
 
 ---
 
-## Screenshots Gallery
+## Screenshots
 
-### Dashboard KPIs & Sales Over Time (Containerized)
-![Dashboard KPIs & Sales Over Time (Containerized)](screenshots/dashboard.png)
+The redesigned application (UI-001) with sample data, taken on 27 December 2026. The checks above are older and describe the first design.
 
-### POS New Order
-![POS New Order](screenshots/new-order-pos.png)
+### Dashboard
+![Dashboard](screenshots/dashboard.png)
 
-### Order Detail & Printable Invoice
-![Order Detail & Printable Invoice](screenshots/order-detail.png)
+### New order
+![New order](screenshots/new-order-pos.png)
 
-### Inventory Movement History Drawer
-![Inventory Movement History Drawer](screenshots/inventory-drawer.png)
+### Order
+![Order](screenshots/order-detail.png)
 
-### Low-Stock Notifications Popover
-![Low-Stock Notifications Popover](screenshots/notifications-bell.png)
+### Product with its stock movements
+![Product with its stock movements](screenshots/inventory-drawer.png)
 
-### Reports & CSV Export
-![Reports & CSV Export](screenshots/reports-sales.png)
+### Notifications
+![Notifications](screenshots/notifications-bell.png)
 
-### Employee Dashboard (Cost/Profit Hidden)
-![Employee Dashboard (Cost/Profit Hidden)](screenshots/employee-dashboard.png)
+### Sales report
+![Sales report](screenshots/reports-sales.png)
 
-### Employee Blocked on `/users`
-![Employee Blocked on /users](screenshots/employee-users-blocked.png)
+### Dashboard of an employee, without cost and profit
+![Dashboard of an employee](screenshots/employee-dashboard.png)
+
+### An employee opens the users page
+![An employee opens the users page](screenshots/employee-users-blocked.png)

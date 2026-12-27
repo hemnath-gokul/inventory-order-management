@@ -409,4 +409,5 @@ The deployment work is complete. These operational tasks are deferred. They need
 - **Two changes of libraries:** the font Geist comes from the own site, and the chart library is removed.
 - **Found while checking:** the component library takes the outline away when a button is reached with the keyboard. It is back.
 - **For the backlog:** the sample data writes today's stock movements in an order that does not follow the time, so the stock account of a sample product can look wrong. Real movements are not affected.
+- **Everything together:** all branches merged on one computer without conflict, 545 server tests on both MySQL versions, 434 web tests, sessions in four browsers, and the way back to the live version.
 - **Checks and what is missing:** [TESTING.md](TESTING.md#phase-8-redesign).
