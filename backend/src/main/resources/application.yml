@@ -74,6 +74,17 @@ app:
     enabled: ${DEMO_ENABLED:false}
     email: ${DEMO_EMAIL:demo@stockledger.app}
     password: ${DEMO_PASSWORD:}
+  # Sessions that the server can end (specs/001-refresh-tokens). Off until every part is live and checked.
+  sessions:
+    enabled: ${AUTH_SESSIONS_ENABLED:false}
+    access-seconds: ${ACCESS_TOKEN_SECONDS:900}
+    idle-seconds: ${SESSION_IDLE_SECONDS:86400}
+    max-seconds: ${SESSION_MAX_SECONDS:604800}
+    recovery-seconds: ${REFRESH_RECOVERY_SECONDS:10}
+    cleanup-interval-ms: 3600000
+  jwt:
+    # Empty: the demo sign-in lasts as long as JWT_EXPIRATION_MS.
+    demo-expiration-ms: ${DEMO_TOKEN_MS:}
   security:
     login-rate-limit:
       enabled: true

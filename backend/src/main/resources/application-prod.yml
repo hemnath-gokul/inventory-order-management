@@ -41,6 +41,8 @@ app:
   security:
     login-rate-limit:
       cleanup-initial-delay-ms: 60000
+  sessions:
+    cleanup-initial-delay-ms: 90000
   inventory:
     low-stock-job:
       run-on-startup: true

@@ -2,6 +2,7 @@ package com.inventory.service;
 
 import com.inventory.config.DemoAccountProperties;
 import com.inventory.config.LoginRateLimiter;
+import com.inventory.config.SessionProperties;
 import com.inventory.dto.ChangePasswordRequest;
 import com.inventory.dto.DemoLoginStatusResponse;
 import com.inventory.dto.LoginRequest;
@@ -37,6 +38,8 @@ public class AuthService {
     private final JwtService jwtService;
     private final LoginRateLimiter loginRateLimiter;
     private final DemoAccountProperties demoProperties;
+    private final SessionProperties sessionProperties;
+    private final AuthSessionService authSessionService;
 
     public LoginResponse login(LoginRequest request) {
         return login(request, "unknown");
@@ -65,10 +68,28 @@ public class AuthService {
         User user = userRepository.findByEmailIgnoreCase(normalizedEmail)
                 .orElseThrow(() -> new BadCredentialsException("Invalid email or password"));
 
+        // The demo account may have a password of its own. It never gets a session.
+        boolean withSession = sessionProperties.isEnabled() && user.getRole().getName() != RoleName.ROLE_DEMO;
+        LoginResponse response = withSession ? openApiSession(user) : withoutSession(user);
+
         loginRateLimiter.reset(clientIp, normalizedEmail);
         log.info("User authenticated: email={} role={} ip={}", user.getEmail(), user.getRole().getName(), clientIp);
+        return response;
+    }
 
-        return toLoginResponse(user);
+    private LoginResponse openApiSession(User user) {
+        // Checks the user once more, because the password may have changed while it was being checked.
+        AuthSessionService.OpenSession session = authSessionService
+                .openForApiClient(user.getId(), user.getPasswordHash())
+                .orElseThrow(() -> new BadCredentialsException("Invalid email or password"));
+        long lifetimeMs = sessionProperties.getAccessSeconds() * 1000;
+        return toLoginResponse(user, jwtService.generateSessionToken(user, session.id(), lifetimeMs), lifetimeMs);
+    }
+
+    private LoginResponse withoutSession(User user) {
+        return user.getRole().getName() == RoleName.ROLE_DEMO
+                ? toLoginResponse(user, jwtService.generateDemoToken(user), jwtService.getDemoExpirationMs())
+                : toLoginResponse(user, jwtService.generateToken(user), jwtService.getExpirationMs());
     }
 
     @Transactional(readOnly = true)
@@ -87,7 +108,7 @@ public class AuthService {
             throw new ResourceNotFoundException("The demo account is not available");
         }
         log.info("Demo login: ip={}", clientIp);
-        return toLoginResponse(demoUser);
+        return withoutSession(demoUser);
     }
 
     private User findDemoUser() {
@@ -100,15 +121,14 @@ public class AuthService {
                 .orElse(null);
     }
 
-    private LoginResponse toLoginResponse(User user) {
-        String token = jwtService.generateToken(user);
+    private LoginResponse toLoginResponse(User user, String token, long lifetimeMs) {
         UserSummaryResponse summary = new UserSummaryResponse(
                 user.getId(),
                 user.getFullName(),
                 user.getEmail(),
                 user.getRole().getName().name());
 
-        return new LoginResponse(token, "Bearer", jwtService.getExpirationMs(), summary);
+        return new LoginResponse(token, "Bearer", lifetimeMs, summary);
     }
 
     @Transactional(readOnly = true)
