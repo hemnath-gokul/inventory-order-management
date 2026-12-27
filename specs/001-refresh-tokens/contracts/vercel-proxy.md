@@ -28,7 +28,7 @@ The API rule must come first. The first matching rule wins. It is written as `ro
 }
 ```
 
-`PROXY_SHARED_SECRET` is a protected variable on Vercel **and** on Railway, at least 32 random characters. The owner enters it. It is in no file and in no log. The test used a fixed value instead of a variable, so check the variable on the preview.
+`PROXY_SHARED_SECRET` is a protected variable on Vercel **and** on Railway, at least 32 random characters. The owner creates and enters it, it never appears in a chat. It is in no file and in no log, and it never gets a name with `VITE_`, because such variables become part of the public page. The test used a fixed value instead of a variable, so the variable is checked on a preview first (T040).
 
 Vercel can follow the cache headers of the target. The API sends `no-store`. As a second safeguard, add the header `x-vercel-enable-rewrite-caching: 0` for `/api/:path*`, and check on the preview that it works.
 
@@ -42,11 +42,31 @@ Set `VITE_API_BASE_URL` to an **empty value**, then redeploy. Deleting it is dif
 server: { port: 5173, strictPort: true, proxy: { '/api': 'http://localhost:8080' } }
 ```
 
+## 4. Change the secret
+
+The server accepts two values: `PROXY_SHARED_SECRET` and, only during a change, `PROXY_SHARED_SECRET_PREVIOUS`.
+
+| Step | Where | What |
+|---|---|---|
+| 1 | Railway | New value as `PROXY_SHARED_SECRET`, old one as `PROXY_SHARED_SECRET_PREVIOUS`, restart. Both are accepted |
+| 2 | Vercel | New value, then a new deployment. A changed variable works only in a new deployment |
+| 3 | Website | One demo sign-in. No warning about a wrong secret in the server log |
+| 4 | Railway | Remove `PROXY_SHARED_SECRET_PREVIOUS`, restart. The old value is worthless. An older Vercel deployment still contains it, so do not go back to one without a new deployment |
+
+**If the secret has leaked,** leave out the previous value: new value on Railway, then on Vercel. Between the two steps sign-in works, but the limit counts for addresses of Vercel.
+
+**When?** After a leak, and when somebody with access to Vercel or Railway leaves. A leaked secret lets a stranger choose an address, so only the login limit is weaker. It opens no account and no data.
+
+Each change needs the approval of the owner, because it changes production settings.
+
 ## Check on a preview before production
+
+The variable is tested first with a throwaway value that exists only for previews and never on the live server (T040): the preview forwards to a small check function of its own, which only answers "correct" or "wrong".
 
 - [ ] `GET /api/health` returns JSON, not the web page.
 - [ ] `Set-Cookie` reaches the browser with `HttpOnly`, `Secure`, `SameSite=Strict` and no `Domain`.
 - [ ] A sign-in from the preview address passes the `Origin` allowlist (`CORS_ALLOWED_ORIGINS`).
+- [ ] The variable arrives as header, a value from the visitor is replaced, and neither its name nor its value is in the built files.
 - [ ] Two visitors have separate login limits. **The plain forwarding rule fails here**, tested on 27 December, so the server needs the secret header first.
 - [ ] A visitor cannot fake the address, neither through Vercel nor by calling the server directly.
 - [ ] The way through Vercel adds less than 150 ms.
@@ -55,4 +75,15 @@ server: { port: 5173, strictPort: true, proxy: { '/api': 'http://localhost:8080'
 
 ## Order and rollback
 
-The server with D13 and the secret on both sides come first. Then add the rule. It is harmless while the site still calls Railway directly. Then change the variable. To go back, restore the variable and redeploy. The rule can stay.
+The server with D13 and the secret on both sides come first. Then add the rule. It is harmless while the site still calls Railway directly. Then change `VITE_API_BASE_URL`.
+
+| Way back | How | Effect |
+|---|---|---|
+| **1. Web app** (always first) | Restore `VITE_API_BASE_URL`, redeploy | The page calls Railway directly, as today. The rule can stay |
+| 2. Server | Remove `PROXY_SHARED_SECRET` on Railway, restart | Both headers are ignored, the address comes from Railway, as today |
+
+**After step 7.6 the new sessions are switched off first.** Their cookie works only while page and server share one address.
+
+**Never do 2 before 1.** While the page uses the forwarding, the limit would count for addresses of Vercel. An older server version has the same effect, so do 1 before it too.
+
+**Two visitors on the whole way.** No wrong passwords are sent to the live server. The limit itself is tested on an isolated server with both headers. On the live way, one demo sign-in each from a computer and a phone must show two different addresses in the server log, before step 7.3 changes the variable of the page. This check needs its own approval.

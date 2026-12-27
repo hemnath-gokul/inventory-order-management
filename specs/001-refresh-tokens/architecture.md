@@ -1,6 +1,6 @@
 # Feature 001: final architecture for sign-in and sessions
 
-**Date:** 2026-12-27, checked against `main` at `a5b3e83`. **Status:** approved in principle, step 7.0 is under review. D9 (10 seconds) and D13 (new) wait for a decision. **Nothing is built and no migration is applied.**
+**Date:** 2026-12-27, checked against `main` at `a5b3e83`. **Status:** all design decisions are approved, D9 and D13 on 27 December. Step 7.1 has not started and needs its own approval. **Nothing is built and no migration is applied.**
 
 This is the document to read first. Details are in [data-model.md](data-model.md) (exact tables), [contracts/auth.md](contracts/auth.md) (routes), [research.md](research.md) (decisions) and [tasks.md](tasks.md) (work list). Each part has a technical text and one **in simple words**.
 
@@ -204,7 +204,7 @@ After a change of `JWT_SECRET` the refresh tokens still work, because they are f
 2. After a reload, if the flag says that somebody is signed in.
 3. As a safety net, after an unexpected 401. Then only reads are repeated, and an order under the rules of [section 10](#10-cart-and-orders-bug-007-and-bug-010).
 
-**When a renewal gets no answer,** the page waits 5 seconds and repeats it once with the same token. After that it shows a message and lets the person decide.
+**When a renewal gets no answer,** the page waits 5 seconds and repeats it once with the same token. The repeat is **not** cut off after 5 seconds, because the server may be waking up (section 14). If it fails too, the page shows a message and lets the person decide.
 
 There is **no timer, no polling and no renewal in an idle tab**. The notification bell already works like this: it asks when the page changes, not by the clock.
 
@@ -255,6 +255,8 @@ The password check runs outside a transaction on purpose, so many failed sign-in
 | Reset by an administrator | All sessions of the person | `ADMIN_RESET` |
 | Account disabled | All sessions. **New:** they stay ended when the account is enabled again | `ACCOUNT_DISABLED` |
 | Used token outside the rules | This session | `REUSE` |
+
+Each of these also ends the second chance of [section 9](#9-lost-renewal-answers-d9) at once.
 
 ```mermaid
 sequenceDiagram
@@ -373,7 +375,7 @@ These are the longest of 2 to 8 runs for each case. Not measured: Firefox, WebKi
 | Time in which a copied, used token still works | A third | |
 | Share of the time between two renewals (15 minutes) | About 1% | About 3% |
 
-### Recommendation: C, with 10 seconds
+### Decision: C, with 10 seconds (approved on 27 December)
 
 10 seconds are the shortest time that covers every everyday case, **if the page waits only 5 seconds** before its repeat. 5 seconds would not even cover that repeat. 30 seconds only add rare cases, and their cost is one sign-in, never a lost or doubled order.
 
@@ -387,10 +389,12 @@ A used token is answered with the same successor only if **all** of these are tr
 Anything else ends the session. Further rules:
 
 - A repeat changes **nothing** in the database: not the first use, not the end of the session, not the idle time.
-- After a sign-out, a password change or a reset there is no second chance.
+- After a sign-out, a password change, a reset, the disabling of the account or any other end of the session there is **no** second chance. The repeat looks at session and user again, under the lock.
 - Each use of the window is logged with the session number, never with a token.
-- The value is a setting from 0 to 30. **0 means strict**, and the server refuses to start with more than 30.
+- The value is a setting, `REFRESH_RECOVERY_SECONDS`, from 0 to 30, normally 10. **0 means strict rotation**: every second use ends the session. The server refuses to start with another value.
 - Times are whole seconds, so the real window is between 9 and 10 seconds, never longer.
+
+**Before it is switched on (7.6),** the behaviour is checked in Chromium, Firefox and WebKit **and on a real phone** (T039). Until then the measurement counts only for Chromium.
 
 **Why this and not my first suggestion (B, 60 seconds):** B fails when the first answer is only late. C does not, because both answers are the same. C also needs no "cancelled" state, the generation number is enough.
 
@@ -608,12 +612,12 @@ The login limit counts for each address and e-mail. So the server must know the 
 
 **What it would mean without a correction:** wrong passwords would be counted for changing addresses of Vercel. The limit would be weak, and a stranger could sometimes lock a known account.
 
-**Correction (D13, needs a decision):**
+**Correction (D13, approved on 27 December for the design):**
 
 1. Vercel adds a secret header, `X-StockLedger-Proxy`, to every request that it forwards. The value is a protected variable, in no file. Vercel documents this way.
-2. The server believes `x-vercel-forwarded-for` **only if** the secret is correct (compared in constant time) and the value is one valid address.
+2. The server believes `x-vercel-forwarded-for` **only if** the secret is correct (compared in constant time) and both headers are there exactly once, with one valid address. It never looks up a name.
 3. In every other case it uses the address of Railway, exactly as today. So scripts and direct requests keep working, and nobody can choose an address.
-4. The secret and the header are never logged. If the secret is wrong or missing on a forwarded request, the server writes a warning.
+4. The secret is only on the two servers. It is never in the web app, in a file, in a log or in an error message. Its name has no `VITE_`, so the build cannot put it into the page, and a test searches the built files for it.
 
 ```mermaid
 sequenceDiagram
@@ -633,6 +637,19 @@ sequenceDiagram
   end
 ```
 
+**What the server does in each case:**
+
+| Case | Address that counts | Also |
+|---|---|---|
+| Secret correct | The visitor's, from Vercel's header | |
+| No secret in the request (direct call, script) | From Railway, as today | |
+| Wrong secret, or a header twice, or no valid address | From Railway, as today | One warning a minute at most, without any value |
+| No secret set on the server | From Railway, as today | The headers are ignored. This is the way back |
+| Secret on the server shorter than 32 characters | The server does not start | A weak secret must not go live unnoticed |
+| During a change of the secret | The new **and** the previous one are accepted | See the [procedure](contracts/vercel-proxy.md#4-change-the-secret) |
+
+A wrong secret never blocks a request. Sign-in keeps working, only the limit is weaker behind Vercel until it is corrected.
+
 | Alternative | Why not |
 |---|---|
 | Believe the header without a secret | Everybody can call the server directly and invent an address |
@@ -651,12 +668,12 @@ Written first, and seen failing for the right reason.
 | Level | Content |
 |---|---|
 | Unit | One second before and after each limit with a fixed clock, token calculation, wrong key, demo lifetime |
-| MySQL 8.0 and 9.7 | Rotation, 10 renewals at once give one successor, use after 9 and 10 seconds, successor already used, a repeat moves no time, revocation survives an error, password change at the same moment, cleanup, **every foreign key refuses a wrong row** |
-| Visitor's address | Correct secret, wrong secret, no secret, invented address, two addresses in one header. The limit counts for each visitor |
+| MySQL 8.0 and 9.7 | Rotation, 10 renewals at once give one successor, use after 9 and 10 seconds, successor already used, no second chance after any ending of section 7, setting 0 is strict, a repeat moves no time, revocation survives an error, password change at the same moment, cleanup, **every foreign key refuses a wrong row** |
+| Visitor's address | Every row of the table in section 16, an invented address, two addresses in one header. The limit counts for each visitor. Neither log nor built files contain the secret |
 | Routes | Each cookie route without and with a wrong CSRF token, foreign and missing `Origin`: 403 and nothing changed. `/login` sets no cookie. 405, 406, 413, 415 keep the common error form |
 | Database away | 503, the controller never runs, the page keeps the session |
 | Web app | One renewal for many requests, no request in an idle tab, renewal before sending, other person, sign-out in another tab, old server, kept order after a renewal |
-| Three browsers with HTTPS, isolated | Order after expiry gives exactly one order, reload during a renewal, two tabs, offline sign-out, phone, keyboard |
+| Three browsers **and a real phone** with HTTPS, isolated | Order after expiry gives exactly one order, reload during a renewal, lost answer, two tabs, offline sign-out, keyboard |
 | Regression | All 453 server tests and 295 web tests, coverage gate, order pairs of BUG-007, 34 browser checks of BUG-010 |
 | Comparison | Records, profit, roles and speed as in every release |
 | Way back | Both ways on a restored backup |
@@ -668,11 +685,11 @@ One pull request for each step. Each merge needs its own yes.
 | Step | Pull request | Content | Tasks | Goes live? |
 |---|---|---|---|---|
 | **7.0** | Documents | This specification, the measurements for D9 and the address test of D11 on a preview, which is not merged | T035, T036 | No |
-| **7.1** | Server foundation | Switch (off), lifetimes, clock, V11, session service with rotation | T003 to T010, T013 | No |
+| **7.1** | Server foundation | Switch (off), lifetimes, clock, V11, session service with rotation | T003 to T010, T013 | No. But from its merge on, **every later server release applies V11** |
 | **7.2** | Server routes | Session check, four routes, CSRF, revocation, visitor's address (D13) | T011, T012, T014 to T020, T033, T034, T038 | **Server release with V11**, switch off, after a backup |
-| **7.3** | One address | Forwarding rule with the secret header, on Vercel and in development | T027 | Yes, a merge publishes it. Before it the secret on both sides, after it one Vercel variable |
+| **7.3** | One address | Forwarding rule with the secret header, on Vercel and in development. First the test of the real Vercel variable on a preview | T040, T027 | Yes, a merge publishes it. Before it the secret on both sides, after it one Vercel variable |
 | **7.4** | Web app | Renewal, tabs, messages, kept order | T021 to T026, T029 | Yes, but it works as today while the switch is off |
-| **7.5** | Proof | Checkout, three browsers, way back, documents | T028, T030 to T032 | No |
+| **7.5** | Proof | Checkout, three browsers, real phone, way back, documents | T028, T030 to T032, T039 | No |
 | **7.6** | None | Switch on, sign-in by the owner as employee and administrator, comparison | T037 | **Railway variables**, after a backup |
 
 **Order:** 7.1 → 7.2 → 7.3 → 7.4 → 7.5 → 7.6. Web app and server are never dependent on a release at the same moment:
@@ -688,12 +705,14 @@ One pull request for each step. Each merge needs its own yes.
 
 | # | Question | Status |
 |---|---|---|
-| **D9** | How is a lost renewal answer handled? | C approved in principle. **Open: 10 seconds**, recommended after the measurement |
+| **D9** | How is a lost renewal answer handled? | **Approved for the design on 27 December:** C with 10 seconds and the rules of section 9 |
 | **D10** | Renew only when needed, before sending | Approved on 27 December |
 | **D12** | Access 15 minutes, idle limit 24 hours, fixed end 7 days | Approved for the design on 27 December |
 | **V11** | The two tables in [data-model.md](data-model.md) | Approved in principle. The migration itself is part of 7.1 and needs that approval |
 | **D11** | Address test on a preview | Approved and done. It found a problem |
-| **D13** | The server believes Vercel's address header only with a secret | **Open**, recommended. Without it, 7.3 must not go live |
+| **D13** | The server believes Vercel's address header only with a secret | **Approved for the design on 27 December.** The secret itself and both variables need their own approval. Without them, 7.3 must not go live |
+
+**No design decision is open.** Each step, merge, release, migration and variable still needs its own yes.
 
 Approved in principle on 27 December: protected cookies, `SameSite=Strict` and CSRF protection, ending the sessions of a disabled account at once, one person for each browser, safe change of the person, one renewal for several tabs. Unchanged: cart recovery, order keys, hidden purchase amounts, read-only demo.
 

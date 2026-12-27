@@ -367,4 +367,6 @@ The deployment work is complete. These operational tasks are deferred. They need
 - **D11 done:** through plain forwarding the server sees Vercel, not the visitor. New decision D13, new task T038. Two devices on separate connections, a computer and an iPhone on mobile data, got two different codes, and the test cookie worked on both. The preview branch is removed.
 - **DATA-001 corrected:** MySQL 9.6 and later are affected. The additional index that the backlog proposed does **not** repair it. See the [specification](../../specs/data-001-order-creator-key/spec.md).
 - **Nothing changed:** no code, no migration, no setting, no release. The preview branch of the test is never merged.
-- **Next:** the owner decides the 10 seconds of D9, D13, and step 7.1.
+- **D9 and D13 approved for the design by the owner.** D9: 10 seconds, no second chance once a session has ended, strict rotation as a setting, checked in several browsers and on a real phone before it is switched on (T039). D13: behaviour with a missing, wrong and changed secret, change and way back are [written down](../../specs/001-refresh-tokens/contracts/vercel-proxy.md#4-change-the-secret), and the real Vercel variable is tested first (T040).
+- **Clarified:** the repeat of a renewal is not cut off after 5 seconds, because a sleeping server needs longer to wake up.
+- **Next:** the owner reviews [pull request 52](https://github.com/hemnath-gokul/inventory-order-management/pull/52) and decides about [step 7.1](../../specs/001-refresh-tokens/step-7.1-readiness.md).

@@ -24,13 +24,13 @@ Keep today's bearer token, but make it short-lived and tie it to a session row i
 | 2 Stock and idempotency | Pass if FR-003 and FR-012 hold |
 | 3 Money and time | Pass. Expiry uses UTC |
 | 4 Flyway | Pass. New V11, no edits to applied versions |
-| 5 Security | D1 to D8 and D12 decided, the seconds of D9 and D13 open. CSRF and origin checks on every cookie route |
+| 5 Security | D1 to D13 decided for the design. CSRF and origin checks on every cookie route |
 | 6 Evidence | Pass. Baseline is green in UTC and Asia/Kolkata. See `docs/sdd/TESTING.md` |
 | 7 Completion | Checked in the last phase |
 
 ## Order of work
 
-Seven steps, 7.0 to 7.6, one pull request each. Content, order and what goes live are in [architecture.md](./architecture.md#18-milestones-and-pull-requests). The tasks are in [tasks.md](./tasks.md).
+Seven steps, 7.0 to 7.6, one pull request each. Step 7.1 is prepared in [step-7.1-readiness.md](./step-7.1-readiness.md). Content, order and what goes live are in [architecture.md](./architecture.md#18-milestones-and-pull-requests). The tasks are in [tasks.md](./tasks.md).
 
 ## Files affected
 

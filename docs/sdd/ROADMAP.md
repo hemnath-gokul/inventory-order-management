@@ -4,7 +4,7 @@ Planned features. Finished sprints and small follow-ups (US-204 to US-206) stay 
 
 | ID | Priority | Outcome and first acceptance check | Already in the code | Still missing | Dependency |
 |---|---|---|---|---|---|
-|001|P0|Renew a session and revoke it on logout. Checkout retries once without duplicate stock movement.|Order idempotency, login throttling, live account checks|Sessions, renewal, logout|The 10 seconds of D9, D13 and step 7.1 need approval|
+|001|P0|Renew a session and revoke it on logout. Checkout retries once without duplicate stock movement.|Order idempotency, login throttling, live account checks|Sessions, renewal, logout|The design is approved. Step 7.1 needs approval|
 |002|P0|Record who changed a role, price or stock level. Exclude secrets and restrict audit reads.|Stock: `stock_movements` has user, reason, before and after|Role and price history|None. The stock ledger can be reused as is|
 |003|P0|Download a PDF for an eligible order. Verify totals after changing catalog prices.|Price snapshots, print view, "own orders only" for employees|The PDF file|Choose a PDF library. Decide demo access|
 |004|P1|Notify once per low-stock threshold crossing. Failed delivery cannot undo a sale.|In-app alert, once per crossing, re-armed on restock|Email or webhook delivery|Local mail sink and retry policy|
@@ -54,7 +54,7 @@ The numbers 1 to 11 only show the order. They are no new phases: Phase 7 stays f
 
 **What could move:** step 2 blocks nothing. DSA-01 needs nothing from steps 3 to 7 and may be built earlier. Steps 3 and 4 may change places. A larger free choice does not exist, because steps 3 to 7 change the same server code, and steps 7 and 9 the same web code.
 
-**Still waiting for a decision:** a limit for the lines of one order (200 is only a proposal), and for Feature 001 the seconds of D9 and the visitor's address behind Vercel (D13).
+**Still waiting for a decision:** a limit for the lines of one order (200 is only a proposal), and for Feature 001 the start of step 7.1.
 
 **Every step ends with** green checks, a report and the owner's approval. Steps that change the server need a release on Railway by hand, with a backup before it.
 

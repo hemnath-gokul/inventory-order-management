@@ -1,6 +1,6 @@
 # Proposed MySQL schema (V11)
 
-**2026-12-27. Approved in principle, not applied, and there is no migration file.** Checked against `V1` to `V10`, so the next free version is **V11**. Check again before writing it. The reasons are in [architecture.md](architecture.md), sections 9 and 12.
+**2026-12-27. Approved in principle, not applied, and there is no migration file.** The window of D9 is approved with 10 seconds and needs no column. D13 needs no table. Checked against `V1` to `V10`, so the next free version is **V11**. Check again before writing it. The reasons are in [architecture.md](architecture.md), sections 9 and 12.
 
 ## SQL
 
@@ -80,7 +80,7 @@ Times are UTC epoch seconds, as in `V8`. The idle limit needs no column: it coun
 | Request with an access token | Nothing is written. One query for session, user and role | None |
 | Sign-in | Password check **before** it, without a transaction. Then: read user, password and state again, end the old session of this browser, insert session and token 1 | User, old session |
 | Renewal | Read session, user and token. Mark token as used, insert the next one, raise `current_generation`. Or: end the session | Session, token |
-| Repeat inside the window | Only reads | Session, token |
+| Repeat inside the window (10 seconds) | Reads session, user and both tokens again. Changes nothing. Session ended or user disabled: refused | Session, token |
 | Sign-out | End the session | Session |
 | Password change, reset, disabling | Change the user, end all open sessions by number, ascending | User, sessions |
 | Cleanup | Delete at most 20 sessions, their tokens go with them | Sessions by end, tokens |
