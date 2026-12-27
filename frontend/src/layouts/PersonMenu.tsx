@@ -46,7 +46,7 @@ export function PersonMenu() {
         slotProps={{ paper: { sx: { minWidth: 240 } } }}
       >
         <Box role="presentation" sx={{ px: 2, py: 1 }}>
-          <Typography variant="subtitle2">{user?.fullName}</Typography>
+          <Typography component="p" variant="subtitle2">{user?.fullName}</Typography>
           <Typography variant="caption" color="text.secondary" display="block">
             {user?.email}
           </Typography>

@@ -123,7 +123,7 @@ function Line({ item, order }: { item: CartItem; order: NewOrder }) {
             sx={{
               width: 52, border: 0, borderInline: '1px solid', borderColor: 'divider', textAlign: 'center', bgcolor: 'transparent', color: 'inherit', font: 'inherit', fontVariantNumeric: 'tabular-nums', borderRadius: 0,
               MozAppearance: 'textfield', '&::-webkit-inner-spin-button, &::-webkit-outer-spin-button': { WebkitAppearance: 'none', m: 0 },
-              '&:focus-visible': { outline: '2px solid', outlineColor: 'primary.main', outlineOffset: '-2px' },
+              '&:focus-visible': { outline: '2px solid', outlineColor: 'focus', outlineOffset: '-2px' },
             }}
           />
           <IconButton

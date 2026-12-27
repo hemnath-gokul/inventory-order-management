@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Box, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Tooltip } from '@mui/material';
 import { formatCurrency, formatCurrencyCompact, formatInteger } from '../utils/formatters';
 import { axisSteps, type SalesPoint } from '../utils/salesPeriods';
+import { HIDDEN } from '../utils/hidden';
 
 interface SalesChartProps {
   points: SalesPoint[];
@@ -11,8 +12,6 @@ interface SalesChartProps {
 }
 
 const HEIGHT = 176;
-const HIDDEN = { position: 'absolute', width: '1px', height: '1px', overflow: 'hidden', clipPath: 'inset(50%)' } as const;
-
 function describe(point: SalesPoint, markLabel?: string) {
   return `${point.label}: sales ${formatCurrency(point.revenue)}, ${formatInteger(point.orders)} ${point.orders === 1 ? 'order' : 'orders'}.${markLabel ? ` ${markLabel}: ${formatCurrency(point.before)}` : ''}`;
 }

@@ -26,6 +26,7 @@ import { useWindowSize } from '../hooks/useWindowSize';
 import { extractErrorMessage } from '../utils/errorUtils';
 import { daysAgoDateParam, formatCurrency, formatInteger, formatRupees, formatWhen, toEndOfDayIso, toStartOfDayIso } from '../utils/formatters';
 import { addDays, RANGE_WORDS, SALES_RANGES, salesPoints, salesRequests, type SalesPoint, type SalesRange } from '../utils/salesPeriods';
+import { HIDDEN } from '../utils/hidden';
 
 const WATCHED = 6;
 const STATUSES: [OrderStatus, string, string][] = [
@@ -102,6 +103,7 @@ export function DashboardPage() {
       <Box
         sx={{
           bgcolor: 'band.bg',
+          '--ring': 'var(--mui-palette-side-mark)',
           color: 'band.ink',
           mx: { xs: -1.75, md: -3.25 },
           px: { xs: 1.75, md: 3.25 },
@@ -285,7 +287,6 @@ export function DashboardPage() {
   );
 }
 
-const HIDDEN = { position: 'absolute', width: '1px', height: '1px', overflow: 'hidden', clipPath: 'inset(50%)' } as const;
 const span = (columns: number) => ({ '--span': `span ${columns}` });
 const bandChoice = {
   bgcolor: 'side.on',

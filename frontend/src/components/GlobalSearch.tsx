@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useId, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Box, Button, Dialog, IconButton, InputBase, Tooltip, Typography } from '@mui/material';
 import SearchIcon from '@mui/icons-material/Search';
@@ -11,6 +11,7 @@ import { useDebounce } from '../hooks/useDebounce';
 import { useWindowSize } from '../hooks/useWindowSize';
 import { NAVIGATION, STOCK_TABS } from '../layouts/navigation';
 import { formatCurrency } from '../utils/formatters';
+import { HIDDEN } from '../utils/hidden';
 
 interface Hit {
   group: string;
@@ -25,6 +26,7 @@ const MIN_LETTERS = 2;
 /** One field for everything: pages at once, products, orders and customers after two letters. */
 export function GlobalSearch() {
   const [open, setOpen] = useState(false);
+  const titleId = useId();
   const { isNarrow } = useWindowSize();
 
   useEffect(() => {
@@ -66,10 +68,11 @@ export function GlobalSearch() {
         onClose={() => setOpen(false)}
         fullWidth
         maxWidth="sm"
-        aria-label="Search"
+        aria-labelledby={titleId}
         sx={{ '& .MuiDialog-container': { alignItems: 'flex-start' } }}
         slotProps={{ paper: { sx: { mt: '10vh' } } }}
       >
+        <Box component="h2" id={titleId} sx={HIDDEN}>Search</Box>
         <SearchBody onClose={() => setOpen(false)} />
       </Dialog>
     </>

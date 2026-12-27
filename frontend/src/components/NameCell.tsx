@@ -9,7 +9,7 @@ interface NameCellProps {
   to?: string;
 }
 
-const NAME = { fontWeight: 550, textAlign: 'left', verticalAlign: 'baseline', overflowWrap: 'anywhere' } as const;
+const NAME = { fontWeight: 550, textAlign: 'left', verticalAlign: 'baseline', overflowWrap: 'anywhere', minHeight: 24 } as const;
 
 /** The first column of a list. The name is a real button or link, so the details also open with the keyboard. */
 export function NameCell({ name, note, onOpen, to }: NameCellProps) {

@@ -151,9 +151,8 @@ export function ReorderSuggestionsPage() {
               // With more shortages than one answer holds, the numbers would be too small.
               label={isComplete ? `${name}  ${formatInteger(count)}` : name}
               aria-pressed={name === supplier?.name}
-              color={name === supplier?.name ? 'primary' : 'default'}
               onClick={() => choose({ supplier: name })}
-              sx={{ whiteSpace: 'pre' }}
+              sx={{ whiteSpace: 'pre', ...(name === supplier?.name && { color: 'accent.ink', bgcolor: 'accent.wash', borderColor: 'accent.ink' }) }}
             />
           ))}
           {short.withoutSupplier > 0 ? <span>and {formatInteger(short.withoutSupplier)} without a supplier</span> : null}

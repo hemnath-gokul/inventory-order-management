@@ -88,6 +88,9 @@ const dark: typeof light = {
   },
 };
 
+/** Where the keyboard is. A navy area sets `--ring` to a light color. */
+const ring = (color: string) => ({ outline: `2px solid var(--ring, ${color})`, outlineOffset: 2 });
+
 export const theme = createTheme({
   cssVariables: { colorSchemeSelector: '[data-look="%s"]' },
   colorSchemes: { light: { palette: light }, dark: { palette: dark } },
@@ -112,7 +115,7 @@ export const theme = createTheme({
   components: {
     MuiCssBaseline: {
       styleOverrides: (t) => ({
-        ':focus-visible': { outline: `2px solid ${t.vars.palette.focus}`, outlineOffset: 2 },
+        ':focus-visible': ring(t.vars.palette.focus),
         '@media (prefers-reduced-motion: reduce)': {
           '*, *::before, *::after': { animationDuration: '0.01ms !important', transitionDuration: '0.01ms !important' },
         },
@@ -128,7 +131,11 @@ export const theme = createTheme({
         }),
       },
     },
-    MuiButtonBase: { defaultProps: { disableRipple: true } },
+    MuiButtonBase: {
+      defaultProps: { disableRipple: true },
+      // The library takes the outline away and counts on the ripple instead.
+      styleOverrides: { root: ({ theme: t }) => ({ '&:focus-visible': ring(t.vars.palette.focus) }) },
+    },
     MuiButton: {
       defaultProps: { disableElevation: true },
       styleOverrides: {
@@ -150,12 +157,14 @@ export const theme = createTheme({
     MuiIconButton: {
       styleOverrides: { root: ({ theme: t }) => ({ borderRadius: 6, [t.breakpoints.down('md')]: { minWidth: 40, minHeight: 40 } }) },
     },
-    MuiLink: { styleOverrides: { root: ({ theme: t }) => ({ color: t.vars.palette.accent.ink, fontWeight: 550, textUnderlineOffset: 3 }) } },
+    MuiLink: { styleOverrides: { root: ({ theme: t }) => ({ color: t.vars.palette.accent.ink, fontWeight: 550, textUnderlineOffset: 3, '&:focus-visible, &.Mui-focusVisible': ring(t.vars.palette.focus) }) } },
+    MuiTablePagination: { styleOverrides: { select: ({ theme: t }) => ({ '&:focus-visible': ring(t.vars.palette.focus) }) } },
     MuiOutlinedInput: {
       styleOverrides: {
         root: ({ theme: t }) => ({
           backgroundColor: t.vars.palette.background.paper,
           [t.breakpoints.down('md')]: { fontSize: 16 },
+          '&.Mui-focused:not(.Mui-error) .MuiOutlinedInput-notchedOutline': { borderColor: t.vars.palette.focus },
         }),
         // The label stands above the field, so the edge needs no gap for it.
         notchedOutline: ({ theme: t }) => ({ borderColor: t.vars.palette.surface.control, top: 0, '& legend': { display: 'none' } }),
@@ -229,6 +238,8 @@ export const theme = createTheme({
         root: ({ theme: t }) => ({
           border: 0,
           padding: '4px 11px',
+          // The row cuts off what is outside of it.
+          '&:focus-visible': { outlineOffset: -2 },
           minHeight: 32,
           color: t.vars.palette.text.secondary,
           textTransform: 'none',

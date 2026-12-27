@@ -3,8 +3,7 @@ import { Badge, Box, Button, InputAdornment, TextField } from '@mui/material';
 import SearchIcon from '@mui/icons-material/Search';
 import TuneIcon from '@mui/icons-material/Tune';
 import { useWindowSize } from '../hooks/useWindowSize';
-
-const HIDDEN = { position: 'absolute', width: '1px', height: '1px', overflow: 'hidden', clipPath: 'inset(50%)', whiteSpace: 'nowrap' } as const;
+import { HIDDEN } from '../utils/hidden';
 
 interface SearchFieldProps {
   label: string;

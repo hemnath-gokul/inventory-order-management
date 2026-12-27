@@ -14,7 +14,7 @@ export function Panel({ title, aside, children, sx }: PanelProps) {
   const id = useId();
   return (
     <Paper component="section" aria-labelledby={id} sx={{ display: 'flex', flexDirection: 'column', minWidth: 0, ...sx }}>
-      <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1, px: 2, pt: 1.75, pb: 1 }}>
+      <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1, px: 2, pt: 1.75, pb: 1, '& > a': { py: '2px' } }}>
         <Typography id={id} component="h2" variant="subtitle1" sx={{ mr: 'auto' }}>
           {title}
         </Typography>

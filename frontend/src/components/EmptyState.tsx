@@ -27,7 +27,7 @@ export function EmptyState({
       }}
     >
       <InboxOutlinedIcon aria-hidden="true" sx={{ fontSize: 40, color: 'text.secondary', opacity: 0.65 }} />
-      <Typography variant="subtitle1" fontWeight={600}>
+      <Typography component="p" variant="subtitle1" fontWeight={600}>
         {title}
       </Typography>
       <Typography variant="body2" color="text.secondary" sx={{ maxWidth: 420 }}>

@@ -25,7 +25,7 @@ export function ProductTiles({ products, inBasket, onAdd }: ProductTilesProps) {
         const price = Number.isInteger(product.unitPrice) ? formatRupees(product.unitPrice) : formatCurrency(product.unitPrice);
         const reason = isOut ? `${product.name} is out of stock.` : left === 0 ? 'Everything that is left is in the basket.' : '';
         return (
-          <Box component="li" key={product.id} sx={{ display: 'grid' }}>
+          <Box component="li" key={product.id} sx={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)' }}>
             <Tooltip title={reason} describeChild>
               <ButtonBase
                 aria-label={[

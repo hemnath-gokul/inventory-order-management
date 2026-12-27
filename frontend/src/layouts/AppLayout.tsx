@@ -74,6 +74,7 @@ export function AppLayout() {
             height: 57,
             px: { xs: 1.5, md: 3.25 },
             bgcolor: { xs: 'band.bg', md: 'background.paper' },
+            '--ring': { xs: 'var(--mui-palette-side-mark)', md: 'var(--mui-palette-focus)' },
             color: { xs: 'band.ink', md: 'text.primary' },
             borderBottom: '1px solid',
             borderColor: { xs: 'band.bg', md: 'divider' },

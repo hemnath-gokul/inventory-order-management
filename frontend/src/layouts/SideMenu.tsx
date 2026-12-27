@@ -5,6 +5,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { Brand } from '../components/Brand';
 import { useAuth } from '../hooks/useAuth';
 import { entryOf, NAVIGATION } from './navigation';
+import { HIDDEN } from '../utils/hidden';
 
 interface SideMenuProps {
   narrow?: boolean;
@@ -12,8 +13,6 @@ interface SideMenuProps {
   onToggle?: () => void;
   onNavigate?: () => void;
 }
-
-const HIDDEN = { position: 'absolute', width: '1px', height: '1px', overflow: 'hidden', clipPath: 'inset(50%)' } as const;
 
 const row = {
   display: 'flex',
@@ -29,7 +28,6 @@ const row = {
   fontWeight: 520,
   position: 'relative',
   '&:hover': { bgcolor: 'side.on', color: 'common.white' },
-  '&:focus-visible': { outlineColor: '#fff' },
 };
 
 export function SideMenu({ narrow = false, onToggle, onNavigate }: SideMenuProps) {
@@ -42,13 +40,13 @@ export function SideMenu({ narrow = false, onToggle, onNavigate }: SideMenuProps
     <Box
       component="nav"
       aria-label="Main"
-      sx={{ display: 'flex', flexDirection: 'column', height: '100%', p: '12px 12px 8px', bgcolor: 'side.bg', color: 'side.ink', overflowY: 'auto' }}
+      sx={{ display: 'flex', flexDirection: 'column', height: '100%', p: '12px 12px 8px', bgcolor: 'side.bg', color: 'side.ink', '--ring': '#fff', overflowY: 'auto' }}
     >
       <Box
         component={Link}
         to="/"
         onClick={onNavigate}
-        sx={{ color: 'common.white', textDecoration: 'none', px: narrow ? 0.9 : 1, pt: 0.5, pb: 1.5, '&:focus-visible': { outlineColor: '#fff' } }}
+        sx={{ color: 'common.white', textDecoration: 'none', px: narrow ? 0.9 : 1, pt: 0.5, pb: 1.5 }}
       >
         <Brand nameHidden={narrow} />
       </Box>

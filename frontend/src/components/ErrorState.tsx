@@ -27,7 +27,7 @@ export function ErrorState({
       }}
     >
       <ErrorOutlineIcon aria-hidden="true" color="error" sx={{ fontSize: 40 }} />
-      <Typography variant="subtitle1" fontWeight={600}>
+      <Typography component="p" variant="subtitle1" fontWeight={600}>
         {title}
       </Typography>
       <Typography variant="body2" color="text.secondary" sx={{ maxWidth: 440 }}>
