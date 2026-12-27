@@ -36,6 +36,11 @@ export function LoginPage() {
   const [demoEnabled, setDemoEnabled] = useState(false);
   const [demoLoading, setDemoLoading] = useState(false);
 
+  // Fetched while the person types, so that nobody waits for it after signing in.
+  useEffect(() => {
+    import('../layouts/AppLayout').catch(() => undefined);
+  }, []);
+
   useEffect(() => {
     document.title = 'Sign in · StockLedger';
   }, []);

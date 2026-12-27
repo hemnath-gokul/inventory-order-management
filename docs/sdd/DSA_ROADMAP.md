@@ -1,6 +1,6 @@
 # DSA roadmap
 
-What to do with the findings of the [audit](DSA_AUDIT.md). Planning only: nothing here is built, and each item needs its own specification and approval. This work is separate from the redesign [UI-001](../../specs/ui-001-console-redesign/spec.md).
+What to do with the findings of the [audit](DSA_AUDIT.md). DSA-01 to DSA-03 are built and wait as draft pull requests, see the [results](#results). Everything else is planning and needs its own approval. This work is separate from the redesign [UI-001](../../specs/ui-001-console-redesign/spec.md).
 
 **Rules**
 
@@ -28,6 +28,20 @@ The owner's priorities of 25 December 2026.
 Only DSA-01 helps a shop of today's size. DSA-02 is small and safe, so it may go with it. The rest waits for its signal.
 
 `n` lines of a request, `P` products, `O` orders, `I` order lines in the period, `k` size of a page.
+
+## Results
+
+Measured on 27 December 2026 on throwaway databases, the median of several runs, the same data before and after.
+
+| ID | Pull request | Before | After |
+|---|---|---|---|
+| DSA-01 | [60](https://github.com/hemnath-gokul/inventory-order-management/pull/60) | Entry 101 cannot be chosen. New order asks 3 times when it opens | Every entry can be found. It asks once |
+| DSA-02, 200,000 orders | [61](https://github.com/hemnath-gokul/inventory-order-management/pull/61) | Newest page 641 ms, page 501 683 ms, one status 426 ms, an employee 288 ms, search by customer 513 ms | 34, 107, 84, 62 and 109 ms |
+| DSA-02, the price | | Search by order number 306 ms, one customer 11 ms | **436** and 14 ms, slower |
+| DSA-03, checkout | [63](https://github.com/hemnath-gokul/inventory-order-management/pull/63) | 1 line 44 ms, 10 lines 124 ms, 100 lines 930 ms, 200 lines 3.0 s | 36, 99, 733 ms and 1.4 s |
+| DSA-03, cancelling 200 lines | | 2.1 s | 1.0 s |
+
+DSA-04 needs the owner's decision. DSA-05 to DSA-09 wait for their signal: a shop of this size gains nothing from them.
 
 ## DSA-01
 

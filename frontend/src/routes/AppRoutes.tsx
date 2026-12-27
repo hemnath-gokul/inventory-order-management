@@ -1,11 +1,12 @@
 import { lazy } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
-import { AppLayout } from '../layouts/AppLayout';
+import { PageFrame } from '../components/PageFrame';
 import { LoginPage } from '../pages/LoginPage';
 import { ProtectedRoute } from './ProtectedRoute';
 import { RoleRoute } from './RoleRoute';
 
 // A page is loaded when it is opened, so that the sign-in page is small.
+const AppLayout = lazy(() => import('../layouts/AppLayout').then((m) => ({ default: m.AppLayout })));
 const CategoriesPage = lazy(() => import('../pages/CategoriesPage').then((m) => ({ default: m.CategoriesPage })));
 const CustomersPage = lazy(() => import('../pages/CustomersPage').then((m) => ({ default: m.CustomersPage })));
 const DashboardPage = lazy(() => import('../pages/DashboardPage').then((m) => ({ default: m.DashboardPage })));
@@ -26,7 +27,7 @@ export function AppRoutes() {
     <Routes>
       <Route path="/login" element={<LoginPage />} />
       <Route element={<ProtectedRoute />}>
-        <Route element={<AppLayout />}>
+        <Route element={<PageFrame><AppLayout /></PageFrame>}>
           <Route path="/" element={<DashboardPage />} />
           <Route path="/orders" element={<OrdersPage />}>
             <Route path=":id" element={null} />

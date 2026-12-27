@@ -165,3 +165,24 @@ $env:JAVA_TOOL_OPTIONS = "-Duser.timezone=UTC"; .\mvnw clean verify; Remove-Item
 When starting two runs side by side, leave about 20 seconds between them. Started together, one failed to find Docker.
 
 Append command, commit, date, result and sanitized evidence per run. Record skipped checks separately.
+
+## Phase 8: redesign
+
+Checked on 2026-12-27 in the installed Chrome 159, against a throwaway server and database with the sample data.
+
+| Check | Result |
+|---|---|
+| Web tests | 275 before Phase 7, 434 now. All pass |
+| Types, lint (also: no color code outside the theme) | **Pass** |
+| 38 views, 11 widths from 320 to 1920 pixels, light | **Pass** after 5 corrections. 320 pixels is the same as 400% zoom at 1280 |
+| 38 views at 390, 768 and 1366 pixels, dark | **Pass** |
+| Error, empty and loading states, light and dark | **Pass** |
+| 11 pages with only the keyboard | **Pass** after a correction: the outline was missing on buttons and menu entries |
+| 6 windows: focus stays inside, Escape closes, focus returns | **Pass** |
+| Theme: device first, choice survives a reload, no white flash, the invoice prints light from a dark page | **Pass** |
+| Script for the first visit, compressed | 439 kB before, 242 kB now |
+| Requests to other sites | None. Before: Google Fonts |
+
+The views were measured by an own script: contrast of all texts, names, size of touch targets, headings, references between elements and overflow. It is not a replacement for axe or for a person.
+
+**Not checked yet:** axe, Firefox, WebKit, a screen reader, a real phone, and people who did not build it.

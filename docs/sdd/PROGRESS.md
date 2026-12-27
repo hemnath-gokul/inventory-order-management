@@ -395,3 +395,18 @@ The deployment work is complete. These operational tasks are deferred. They need
 
 - **Proof:** 13 cases each in Chrome and Edge against an isolated copy, both ways back rehearsed. Results in [TESTING.md](TESTING.md#phase-7-sessions).
 - **Open before step 7.6:** Firefox, WebKit and a real phone (T039), the variable on a Vercel preview (T040), and the owner's approval for each production step.
+
+## 2026-12-27: lists, order lines and DATA-001
+
+- **Built as draft pull requests:** selection lists beyond 100 entries ([60](https://github.com/hemnath-gokul/inventory-order-management/pull/60)), the order list in two steps ([61](https://github.com/hemnath-gokul/inventory-order-management/pull/61)), DATA-001 with migration V12 ([62](https://github.com/hemnath-gokul/inventory-order-management/pull/62)), order lines without needless comparisons ([63](https://github.com/hemnath-gokul/inventory-order-management/pull/63)). Numbers in the [DSA roadmap](DSA_ROADMAP.md#results).
+- **Honest price:** the search by order number is slower than before with 200,000 orders, 436 ms instead of 306 ms.
+- **DATA-001:** without V12, 2 of 3 new tests fail on MySQL 9. With it they pass on 8.0 and 9.7.4. Not applied to the live database.
+
+## 2026-12-27: Phase 8, the redesign
+
+- **Built as draft pull requests 64 to 72**, one or two milestones each, every one on top of the one before: foundation, layout, sign-in and dashboard, products and stock, orders, customers and purchasing, reports and users, corrections from the check of all pages, dark theme with README and pictures.
+- **Kept:** all addresses, roles and permissions, the recovery of an unclear order (BUG-007, BUG-010), and the server. The redesign needs no change of the server and no migration.
+- **Two changes of libraries:** the font Geist comes from the own site, and the chart library is removed.
+- **Found while checking:** the component library takes the outline away when a button is reached with the keyboard. It is back.
+- **For the backlog:** the sample data writes today's stock movements in an order that does not follow the time, so the stock account of a sample product can look wrong. Real movements are not affected.
+- **Checks and what is missing:** [TESTING.md](TESTING.md#phase-8-redesign).

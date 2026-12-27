@@ -12,7 +12,7 @@ export type ToneName = 'success' | 'warning' | 'error' | 'info' | 'neutral';
 interface Tokens {
   tone: Record<ToneName, Tone>;
   /** Quiet areas and lines inside a card. */
-  surface: { sunk: string; head: string; control: string };
+  surface: { sunk: string; head: string; control: string; chosen: string };
   /** The dark menu. */
   side: { bg: string; on: string; ink: string; soft: string; line: string; mark: string };
   /** The dark strip with the figures of the dashboard, and the sign-in page. */
@@ -30,7 +30,10 @@ declare module '@mui/material/styles' {
   interface PaletteOptions extends Tokens {}
 }
 
-const light = {
+/** The choice of the person, kept in the browser. `index.html` reads it before the first picture. */
+export const LOOK_KEY = 'stockledger_look';
+
+export const light = {
   primary: { main: '#1561B8', dark: '#11539E', light: '#E5EFFA', contrastText: '#FFFFFF' },
   secondary: { main: '#4F6073' },
   success: { main: '#17633D' },
@@ -47,7 +50,7 @@ const light = {
     info: { text: '#11539E', bar: '#1561B8', wash: '#E5EFFA' },
     neutral: { text: '#4F6073', bar: '#7F8EA1', wash: '#EEF2F6' },
   },
-  surface: { sunk: '#EEF2F6', head: '#F7F9FB', control: '#7C8A9C' },
+  surface: { sunk: '#EEF2F6', head: '#F7F9FB', control: '#7C8A9C', chosen: '#FFFFFF' },
   side: { bg: '#0B1D36', on: '#1D3A60', ink: '#BACADC', soft: '#8FA5BF', line: '#1C3453', mark: '#6FA8FF' },
   band: { bg: '#0B1D36', ink: '#FFFFFF', soft: '#B1C3D8', line: '#26405F' },
   chart: { bar: '#1561B8', track: '#E3E9F1', mark: '#122033' },
@@ -59,7 +62,7 @@ const light = {
   },
 };
 
-const dark: typeof light = {
+export const dark: typeof light = {
   primary: { main: '#2467B8', dark: '#3B7BCB', light: '#1B3155', contrastText: '#FFFFFF' },
   secondary: { main: '#A3B4C8' },
   success: { main: '#7FD3A4' },
@@ -76,7 +79,7 @@ const dark: typeof light = {
     info: { text: '#A5C4FF', bar: '#4F93DE', wash: '#1B3155' },
     neutral: { text: '#A3B4C8', bar: '#64788F', wash: '#18273A' },
   },
-  surface: { sunk: '#18273A', head: '#162435', control: '#6F839B' },
+  surface: { sunk: '#18273A', head: '#162435', control: '#6F839B', chosen: '#2B3F5A' },
   side: { bg: '#071120', on: '#1B3155', ink: '#BACADC', soft: '#8FA5BF', line: '#1E2D41', mark: '#6FA8FF' },
   band: { bg: '#0F1D31', ink: '#FFFFFF', soft: '#A3B4C8', line: '#24344A' },
   chart: { bar: '#4F93DE', track: '#24364D', mark: '#F2F6FB' },
@@ -229,7 +232,7 @@ export const theme = createTheme({
     MuiTooltip: {
       defaultProps: { arrow: true },
       styleOverrides: {
-        tooltip: { backgroundColor: '#122033', color: '#FFFFFF', fontSize: '0.8125rem', fontWeight: 400, lineHeight: 1.5, padding: '6px 10px' },
+        tooltip: ({ theme: t }) => ({ boxShadow: t.vars.palette.shadow.menu, backgroundColor: '#122033', color: '#FFFFFF', fontSize: '0.8125rem', fontWeight: 400, lineHeight: 1.5, padding: '6px 10px' }),
         arrow: { color: '#122033' },
       },
     },
@@ -245,7 +248,7 @@ export const theme = createTheme({
           textTransform: 'none',
           whiteSpace: 'nowrap',
           '&.Mui-selected, &.Mui-selected:hover': {
-            backgroundColor: t.vars.palette.background.paper,
+            backgroundColor: t.vars.palette.surface.chosen,
             color: t.vars.palette.text.primary,
             boxShadow: '0 1px 2px rgba(18,32,51,.16)',
           },

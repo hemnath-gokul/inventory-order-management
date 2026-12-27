@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/hemnath-gokul/inventory-order-management/actions/workflows/ci.yml/badge.svg)](https://github.com/hemnath-gokul/inventory-order-management/actions/workflows/ci.yml)
 
-Full-stack inventory ledger, POS order fulfillment, low-stock alerting, and analytics platform built with **Java 21 / Spring Boot 4.2**, **MySQL 8 + Flyway**, and **React 18 + TypeScript + Material UI + Recharts**.
+Full-stack inventory ledger, POS order fulfillment, low-stock alerting, and analytics platform built with **Java 21 / Spring Boot 4.2**, **MySQL 8 + Flyway**, and **React 18 + TypeScript + Material UI**.
 
 ---
 
@@ -23,7 +23,7 @@ Small retail and wholesale businesses often track stock, sales and supplier orde
 1. Open the [live app](https://inventory-order-management-system-ashen-two.vercel.app). The first load can take 30–60 seconds while the free backend wakes up.
 2. On the sign-in page, click **Try the demo**.
 3. You are signed in as **Demo Recruiter**, a read-only account that sees everything an admin sees: dashboard KPIs with profit, orders, inventory and movement history, purchase orders, reorder suggestions, reports with CSV export, and the user list (staff emails masked).
-4. Buttons that change data are hidden, and the API refuses every write from this account with `403 Forbidden`, so the demo data stays clean for the next visitor.
+4. Buttons that change data stay visible and explain why they are locked, and the API refuses every write from this account with `403 Forbidden`, so the demo data stays clean for the next visitor.
 
 | Sign-in page with **Try the demo** | Read-only demo dashboard |
 | :---: | :---: |
@@ -33,16 +33,30 @@ Small retail and wholesale businesses often track stock, sales and supplier orde
 
 ## Screenshots
 
-| Dashboard & Analytics (`ADMIN`) | POS Order Creation |
+Made with the sample data of the application, in version 2 of the design ("Stockroom").
+
+| Dashboard (`ADMIN`) | New order |
 | :---: | :---: |
-| ![Dashboard](docs/screenshots/dashboard.png) | ![POS New Order](docs/screenshots/new-order-pos.png) |
+| ![Dashboard with sales, stock value and products that need stock](docs/screenshots/dashboard.png) | ![New order with product tiles and a basket](docs/screenshots/new-order-pos.png) |
+
+| Sales report | Dark theme |
+| :---: | :---: |
+| ![Sales report of 30 days with chart and totals](docs/screenshots/reports-sales.png) | ![Dashboard in dark](docs/screenshots/dashboard-dark.png) |
 
 <details>
-<summary>Printable Order Detail & Invoice View</summary>
+<summary>More: order panel, stock history, employee view, phone</summary>
 
-![Order Detail & Invoice](docs/screenshots/order-detail.png)
+| Order beside the list | History of one product |
+| :---: | :---: |
+| ![Order panel with lines, totals and print button](docs/screenshots/order-detail.png) | ![Stock account of a product](docs/screenshots/inventory-drawer.png) |
+
+| Employee dashboard, without costs and profit | On a phone |
+| :---: | :---: |
+| ![Employee dashboard](docs/screenshots/employee-dashboard.png) | ![Dashboard, new order and orders on a phone](docs/screenshots/phone.png) |
 
 </details>
+
+The interface was planned first: [design system](specs/ui-001-console-redesign/design-system.md), [final design](specs/ui-001-console-redesign/final-design.md) and [plan](specs/ui-001-console-redesign/phase-8-plan.md).
 
 ---
 
@@ -51,9 +65,10 @@ Small retail and wholesale businesses often track stock, sales and supplier orde
 - **Role-Based JWT Authentication & Security:** Stateless Bearer JWT login (`/api/auth/login`) with `ROLE_ADMIN`, `ROLE_EMPLOYEE` and read-only `ROLE_DEMO` access control (every write from the demo account is refused with `403`), MySQL-backed login rate limiting (`429` after repeated failures, persists across restarts), security headers, request correlation (`X-Request-Id`), and `Pageable` sort allowlists.
 - **Catalog & User Management:** Full CRUD with server-side pagination, search, filtering, and soft deletes for Categories, Suppliers, Products, and Customers, plus Admin user provisioning and password resets.
 - **Transactional Inventory Ledger:** All stock mutations go through `InventoryService` (`receiveStock`, `adjustStock`, `removeStock`) recording immutable `stock_movements` entries and defending against concurrent races via `@Version` optimistic locking and pessimistic row locks (`FOR UPDATE`).
-- **Automated Low-Stock Notifications:** Dropping at or below `reorder_level` triggers a deduplicated `LOW_STOCK` notification (re-armed when restocked above threshold), polled by the frontend notification bell.
+- **Automated Low-Stock Notifications:** Dropping at or below `reorder_level` triggers a deduplicated `LOW_STOCK` notification (re-armed when restocked above threshold), shown in the notification bell with the next step beside it.
 - **POS Order Lifecycle & Purchase Orders:** Cart checkout with server-side subtotal/discount/tax/total computation, immutable item price & cost snapshots, order completion/cancellation (restoring stock on cancel), printable invoices, and partial/full supplier purchase-order receiving.
-- **Dashboard & Reports (`ADMIN`):** KPI summary cards, Recharts visualizations (`Sales Over Time`, `Top Products`, `Sales by Category`), low-stock watchlist, inventory valuation, and CSV exports (`sales-report.csv`, `inventory-valuation.csv`), hiding cost/profit figures from employees.
+- **Dashboard & Reports (`ADMIN`):** Figures of the day and the month compared with the period before, own SVG charts with a table for screen readers, top products, sales by category, low-stock watchlist, inventory valuation, and CSV exports (`sales-report.csv`, `inventory-valuation.csv`), hiding cost/profit figures from employees.
+- **Interface:** Works from 320 px phones to wide screens, with the keyboard alone, and in light and dark. Filters and open details are part of the address, so every view can be shared and the back button works. Unsaved work is never lost without a question.
 
 ---
 
@@ -61,13 +76,13 @@ Small retail and wholesale businesses often track stock, sales and supplier orde
 
 ```mermaid
 flowchart LR
-    Browser["Browser (React 18 + MUI + Recharts)"]
+    Browser["Browser (React 18 + MUI)"]
     Nginx["Frontend Container (Nginx :3000 -> :80)"]
     Filter["RequestIdFilter -> CORS & Security Headers -> LoginRateLimiter & JwtAuthFilter"]
     Controller["REST Controllers (/api/**)"]
     Service["Transactional Services + JaCoCo Verified Logic"]
     Repo["Spring Data JPA / Hibernate (validate)"]
-    DB[("MySQL 8.0 + Flyway V1–V10")]
+    DB[("MySQL 8.0 + Flyway")]
 
     Browser --> Nginx
     Nginx -->|"/api/* proxy"| Filter
@@ -106,8 +121,8 @@ erDiagram
 | Layer | Technologies |
 | --- | --- |
 | **Backend** | Java 21, Spring Boot 4.2, Spring Security (JJWT 0.13), Spring Data JPA (Hibernate), Bean Validation, Lombok, Actuator, springdoc-openapi |
-| **Database** | MySQL 8.0, Flyway (`V1`–`V10` migrations, `ddl-auto=validate`) |
-| **Frontend** | React 18, TypeScript, Vite, React Router, Axios, TanStack Query, Material UI v6, React Hook Form + Zod, Recharts |
+| **Database** | MySQL 8.0, Flyway migrations (`ddl-auto=validate`) |
+| **Frontend** | React 18, TypeScript, Vite, React Router, Axios, TanStack Query, Material UI v6, React Hook Form + Zod |
 | **Testing & CI** | JUnit 5, Mockito, Testcontainers (MySQL 8), JaCoCo (`>= 70%` service coverage), Vitest + React Testing Library, GitHub Actions |
 | **Containers** | Multi-stage Dockerfiles (`eclipse-temurin:21-jre-alpine`, `nginx:1.27-alpine`), Docker Compose |
 
@@ -230,7 +245,7 @@ All money is shown in Indian rupees with Indian digit grouping (for example `₹
 - **Single Stock Mutation Authority (`InventoryService`) & Deadlock Prevention:** Products expose no direct quantity mutation on `PUT /api/products/{id}`. Multi-item order creation and cancellation acquire pessimistic row locks (`SELECT ... FOR UPDATE`) in **ascending `productId` order** to prevent circular deadlocks under concurrency, backed by `@Version` optimistic locking.
 - **Immutable Financial Snapshots:** `order_items` persists `product_name_snapshot`, `sku_snapshot`, `unit_price`, and `cost_price_snapshot` at checkout time so future price edits never corrupt historical invoices or profit reports. Gross profit is net sales (after discount, without the collected tax) minus that cost, calculated in one place for the dashboard, reports and CSV.
 - **Soft Deletes & Integrity Guards:** Deactivating categories or suppliers checks for active dependent products (`409 Conflict` if referenced) rather than cascading destructive deletes.
-- **Flyway Schema Ownership:** `spring.jpa.hibernate.ddl-auto=validate` guarantees Hibernate only validates entity mappings against versioned migrations (`V1`–`V10`).
+- **Flyway Schema Ownership:** `spring.jpa.hibernate.ddl-auto=validate` guarantees Hibernate only validates entity mappings against versioned migrations.
 - **Security & Observability Hardening:** Added `CorsProperties` origin allowlist validation, `LoginRateLimiter` (`5` failed attempts / `15m` lock returning `HTTP 429`), explicit HTTP security headers (`nosniff`, `DENY`, `Referrer-Policy`, `Permissions-Policy`), `QueryUtils.sanitizePageable` sort allowlists (blocking arbitrary `?sort=passwordHash` probing), `prod` dev-secret rejection, `SWAGGER_ENABLED=false` in `prod`, `X-Request-Id` correlation in SLF4J MDC + ECS structured prod logs, and Actuator restricted to `/actuator/health` & `/actuator/info`.
 - **Lost-Update Protection (Sprint 1, ADR-001):** `PUT /api/products/{id}` and `POST /api/inventory/adjust` accept an optional `expectedVersion`. If the product changed after the client read it, the API returns `HTTP 409 Conflict` instead of silently overwriting the other change. The frontend sends the version it displayed.
 - **Idempotent Order Creation (Sprint 1, ADR-002):** `POST /api/orders` accepts an `Idempotency-Key` header. A retry with the same key and body returns the original order (`Idempotent-Replayed: true`) without removing stock again; the same key with a different body returns `HTTP 422`. A unique `(created_by, idempotency_key)` constraint keeps this correct even when duplicates arrive at the same moment, and a repeat that waited for the first request gets its order, not a wrong "not enough stock".

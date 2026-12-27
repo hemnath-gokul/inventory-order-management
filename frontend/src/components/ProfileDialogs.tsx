@@ -1,7 +1,7 @@
 import { useId } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation } from '@tanstack/react-query';
-import { Avatar, Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, TextField, Typography } from '@mui/material';
+import { Avatar, Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, TextField, Typography, useColorScheme } from '@mui/material';
 import { useForm } from 'react-hook-form';
 import { useNavigate } from 'react-router-dom';
 import { z } from 'zod';
@@ -10,6 +10,7 @@ import { useAuth } from '../hooks/useAuth';
 import { extractErrorMessage } from '../utils/errorUtils';
 import { initialsOf, roleName } from '../utils/person';
 import { newPassword, PASSWORD_HINT } from '../utils/password';
+import { Choice } from './Choice';
 import { Facts } from './Facts';
 import { FormDialog } from './FormDialog';
 import { GuardedButton } from './GuardedButton';
@@ -22,6 +23,7 @@ interface ProfileDialogProps {
 
 export function ProfileDialog({ onSignOut, onChangePassword, onClose }: ProfileDialogProps) {
   const { user } = useAuth();
+  const { mode, setMode } = useColorScheme();
   const titleId = useId();
   return (
     <Dialog open onClose={onClose} maxWidth="xs" fullWidth aria-labelledby={titleId}>
@@ -37,6 +39,10 @@ export function ProfileDialog({ onSignOut, onChangePassword, onClose }: ProfileD
           </Box>
         </Box>
         <Facts entries={[['Role', roleName(user?.role)], ['Orders you see', user?.role === 'ROLE_EMPLOYEE' ? 'The ones you created' : 'All orders']]} />
+        <div>
+          <Typography component="p" sx={{ fontSize: '0.8125rem', color: 'text.secondary', mb: 0.75 }}>Theme</Typography>
+          <Choice label="Theme" value={mode ?? 'system'} options={[['system', 'As on this device'], ['light', 'Light'], ['dark', 'Dark']]} onChange={setMode} />
+        </div>
       </DialogContent>
       <DialogActions>
         <Button variant="outlined" onClick={onSignOut} sx={{ mr: 'auto' }}>Sign out</Button>
