@@ -251,7 +251,8 @@ public class InventoryService {
     }
 
     private Product findProductById(Long productId) {
-        return productRepository.findWithDetailsById(productId)
+        // An order has loaded and locked its products already. This finds them without a further query.
+        return productRepository.findById(productId)
                 .orElseThrow(() -> new ResourceNotFoundException("Product", "id", productId));
     }
 

@@ -5,10 +5,10 @@ import AddIcon from '@mui/icons-material/Add';
 import VisibilityOutlinedIcon from '@mui/icons-material/VisibilityOutlined';
 import { Link as RouterLink, useNavigate } from 'react-router-dom';
 import { purchaseOrdersApi } from '../api/purchaseOrdersApi';
-import { suppliersApi } from '../api/suppliersApi';
 import type { PurchaseOrderStatus, PurchaseOrderSummaryResponse } from '../api/types';
 import { DataTable, type DataTableColumn } from '../components/DataTable';
 import { PageHeader } from '../components/PageHeader';
+import { SearchSelect } from '../components/SearchSelect';
 import { PurchaseOrderStatusChip } from '../components/PurchaseOrderStatusChip';
 import { useDebounce } from '../hooks/useDebounce';
 import { usePermissions } from '../hooks/usePermissions';
@@ -21,6 +21,7 @@ import {
   toStartOfDayIso,
 } from '../utils/formatters';
 import { MONO_FONT_FAMILY } from '../utils/theme';
+import { allSuppliers } from '../utils/selectSources';
 
 export function PurchaseOrdersPage() {
   const { isAdmin, canViewAdminData } = usePermissions();
@@ -36,11 +37,6 @@ export function PurchaseOrdersPage() {
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
   const debouncedSearch = useDebounce(searchInput, 350);
-
-  const suppliersQuery = useQuery({
-    queryKey: ['suppliers', 'lookup'],
-    queryFn: () => suppliersApi.list({ page: 0, size: 100, sort: 'name,asc' }),
-  });
 
   const purchaseOrdersQuery = useQuery({
     queryKey: [
@@ -194,24 +190,18 @@ export function PurchaseOrdersPage() {
             <MenuItem value="RECEIVED">Received</MenuItem>
             <MenuItem value="CANCELLED">Cancelled</MenuItem>
           </TextField>
-          <TextField
-            select
+          <SearchSelect
+            source={allSuppliers}
             size="small"
             label="Supplier"
+            emptyLabel="All Suppliers"
             value={supplierFilter}
-            onChange={(e) => {
-              setSupplierFilter(e.target.value);
+            onChange={(id) => {
+              setSupplierFilter(id);
               setPage(0);
             }}
-            sx={{ minWidth: { xs: '100%', md: 200 } }}
-          >
-            <MenuItem value="">All Suppliers</MenuItem>
-            {(suppliersQuery.data?.content ?? []).map((s) => (
-              <MenuItem key={s.id} value={String(s.id)}>
-                {s.name}
-              </MenuItem>
-            ))}
-          </TextField>
+            sx={{ minWidth: { xs: '100%', md: 200 }, width: 'auto' }}
+          />
           <TextField
             size="small"
             type="date"

@@ -7,6 +7,11 @@ export const categoriesApi = {
     return data;
   },
 
+  async getById(id: number): Promise<CategoryResponse> {
+    const { data } = await axiosClient.get<CategoryResponse>(`/api/categories/${id}`);
+    return data;
+  },
+
   async create(payload: CategoryRequest): Promise<CategoryResponse> {
     const { data } = await axiosClient.post<CategoryResponse>('/api/categories', payload);
     return data;
