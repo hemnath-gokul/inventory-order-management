@@ -260,7 +260,8 @@ describe('a browser with a cookie session', () => {
 
   it('signs out here, on the server and in the other tabs', async () => {
     await openSignedIn();
-    await userEvent.click(screen.getByRole('button', { name: /sign out|log ?out/i }));
+    await userEvent.click(screen.getByRole('button', { name: /^Your account/ }));
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Sign out' }));
 
     await screen.findByLabelText(/email/i);
     await waitFor(() => expect(server.session).toBeNull());
@@ -277,7 +278,8 @@ describe('a browser with a cookie session', () => {
   it('finishes a sign-out without an answer at the next visit, and renews nothing before', async () => {
     await openSignedIn();
     send.mockImplementation((config) => (config.url === '/api/auth/logout' ? noAnswer(config) : serve(config)));
-    await userEvent.click(screen.getByRole('button', { name: /sign out|log ?out/i }));
+    await userEvent.click(screen.getByRole('button', { name: /^Your account/ }));
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Sign out' }));
     expect(await screen.findByText(/the server did not answer/i)).toBeInTheDocument();
     expect(localStorage.getItem(PENDING)).toBe('1');
     expect(server.session).not.toBeNull();
@@ -302,8 +304,8 @@ describe('a browser with a cookie session', () => {
     server.csrf = 'csrf-of-the-other-tab';
     otherTab({ userId: 2, sessionId: 200 });
 
-    expect(await screen.findByText('Ben Employee')).toBeInTheDocument();
-    expect(screen.queryByText('Anna Admin')).not.toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Your account: Ben Employee' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Your account: Anna Admin' })).not.toBeInTheDocument();
     finish();
     await expect(late).resolves.toContain('may or may not have been saved');
   });
@@ -317,7 +319,7 @@ describe('a browser with a cookie session', () => {
     });
 
     expect(orders()).toHaveLength(0);
-    expect(await screen.findByText('Ben Employee')).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Your account: Ben Employee' })).toBeInTheDocument();
   });
 
   it('ends the session before the demo starts, and does not start it without an answer', async () => {
@@ -334,7 +336,7 @@ describe('a browser with a cookie session', () => {
 
     send.mockImplementation(serve);
     await userEvent.click(screen.getByRole('button', { name: /try the demo/i }));
-    expect(await screen.findByText('Demo Visitor')).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Your account: Demo Visitor' })).toBeInTheDocument();
     expect(server.session).toBeNull();
     pass(QUARTER);
     await client.axiosClient.get('/api/products');

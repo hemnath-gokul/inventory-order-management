@@ -4,6 +4,7 @@ import { Box, Button, Chip, IconButton, MenuItem, Paper, Stack, TextField, Toolt
 import AddIcon from '@mui/icons-material/Add';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
+import { useSearchParams } from 'react-router-dom';
 import { customersApi } from '../api/customersApi';
 import type { CustomerRequest, CustomerResponse } from '../api/types';
 import { ConfirmDialog } from '../components/ConfirmDialog';
@@ -25,7 +26,7 @@ export function CustomersPage() {
   const [rowsPerPage, setRowsPerPage] = useState(20);
   const [sortField, setSortField] = useState('name');
   const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc');
-  const [searchInput, setSearchInput] = useState('');
+  const [searchInput, setSearchInput] = useState(useSearchParams()[0].get('search') ?? '');
   const [activeFilter, setActiveFilter] = useState<'all' | 'true' | 'false'>('all');
   const debouncedSearch = useDebounce(searchInput, 350);
 

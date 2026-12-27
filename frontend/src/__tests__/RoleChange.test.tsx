@@ -67,7 +67,7 @@ describe('an administrator becomes an employee while the app is open', () => {
 
     // The next answer never arrives, so an amount on the screen could only come from before.
     send.mockImplementation(() => new Promise(() => {}));
-    await user.click(screen.getAllByRole('link', { name: 'Purchase Orders' })[0]);
+    await user.click(screen.getAllByRole('link', { name: 'Purchase orders' })[0]);
     expect(await screen.findByRole('heading', { name: 'Purchase Orders' })).toBeInTheDocument();
     expect(document.body).not.toHaveTextContent('4,321');
     expect(screen.queryByText('PO-7')).not.toBeInTheDocument();
@@ -84,7 +84,7 @@ describe('an administrator becomes an employee while the app is open', () => {
     await user.click(screen.getAllByRole('link', { name: 'Dashboard' })[0]);
     await waitFor(() => expect(screen.queryByText('Inventory Value')).not.toBeInTheDocument());
     await waitFor(() => expect(profileChecks()).toBe(before + 1));
-    await user.click(screen.getAllByRole('link', { name: 'Purchase Orders' })[0]);
+    await user.click(screen.getAllByRole('link', { name: 'Purchase orders' })[0]);
     expect(await screen.findByText('PO-7')).toBeInTheDocument();
     expect(profileChecks()).toBe(before + 1);
   });
