@@ -128,6 +128,34 @@ Checked on 2026-12-26. The comparison of both versions is in the [specification]
 | Frontend tests, lint, types, build, `npm audit` | 275 of 275, 0 findings | The same |
 | OSV and GitHub findings in the Java libraries | 14 | 1 |
 
+## Phase 7: sessions
+
+Checked on 2026-12-27, on an isolated copy with HTTPS, an empty MySQL 9.7.4 and a stand-in for Vercel that can lose answers. Installed Chrome 159 and Edge 159, access token shortened to 35 seconds. **Not checked yet: Firefox, WebKit, a real phone (T039) and the real way through Vercel (T040).**
+
+| Case | Evidence | Result |
+|---|---|---|
+| AC01 Sign in | Chrome, Edge: both cookies `HttpOnly`, `Secure`, `Strict`, no token readable for scripts, none in the log | **Pass** |
+| AC02 Resume | Chrome, Edge: reload. Server tests with a movable clock | **Pass** |
+| AC03 No double order | Chrome, Edge: order after the token ran out, one order in the database. Web test: same key after a 401 | **Pass** |
+| AC04 Sign out | Chrome, Edge: both tabs, and a copied access token gets 401 at once | **Pass** |
+| AC05, AC11 Password, reset, disabled | Server tests, two browsers and a script | **Pass** |
+| AC06 Competing requests | Two tabs at once in Chrome and Edge. Server: 10 renewals at once, 20 rounds, on 8.0 and 9.7.4 | **Pass** |
+| AC07, AC13 Demo | Chrome, Edge: no session. Server test: own lifetime, no cookie | **Pass** |
+| AC08 CSRF and Origin | Chrome, Edge: a form of another website gets 403. Server tests for each route | **Pass** |
+| AC09 Failures | Chrome, Edge: lost answer, no answer (5 s), reload during a renewal, sign-out without network | **Pass** |
+| AC10 Lifetime | Server tests: 15 minutes, 24 hours, 7 days, to the second | **Pass** |
+| AC12 Another person | Chrome, Edge: the second tab follows. Web test: nothing is repeated | **Pass** |
+| AC14 Outage | Server test: 503. Web test: no sign-out | **Pass** |
+| AC15 Mixed versions | Web tests for 404. Server switched off: `/csrf` 404, sign-in as before | **Pass** |
+| AC16 Visitor's address | Server tests for each row of the table, two visitors with separate limits | **Pass**, isolated |
+| Idle | Two open tabs, 8 seconds, no request | **Pass** |
+
+**Ways back**, same database: switched off, an ended session stays refused (401). The older server version runs on the tables of V11, but accepts the token of an ended session (200) until `JWT_SECRET` is changed (401). So going back to an older version needs a new secret.
+
+**Cost of the session check:** 500 requests to `/api/auth/me`, median 11.8 ms with sessions and 12.7 ms without. No measurable difference.
+
+**Found by the real browsers:** Spring Security removed the CSRF cookie at every ordinary request. The app recovered with two more requests each time. Corrected in step 7.2, with a test.
+
 ## Running the backend tests in another time zone
 
 ```powershell

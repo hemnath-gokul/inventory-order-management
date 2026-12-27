@@ -61,14 +61,14 @@ Paths: `BE` is `backend/src/main/java/com/inventory`, `BT` is `backend/src/test/
 
 ## Phase 6: Checkout proof (pack T07)
 
-- [ ] T028 [P] [US1] Expired-token checkout with database counts in BT/IdempotencyAndVersionIntegrationTest.java (FR-003)
+- [x] T028 [P] [US1] Expired-token checkout with database counts in BT/IdempotencyAndVersionIntegrationTest.java (FR-003)
 - [x] T029 [P] [US1] Same key and body after renewal, and no replay as another user or in another session, in FE/__tests__/NewOrderPage.test.tsx (FR-003, FR-012)
 
 ## Phase 7: Verify and document (pack T08)
 
-- [ ] T030 Run all of quickstart.md and record AC01 to AC16 in docs/sdd/TESTING.md
-- [ ] T031 Rehearse both ways back on a restored backup: switch off, and the older version with a new JWT_SECRET
-- [ ] T032 Update README, docs/deployment.md (with the change of the secret and the way back) and the Postman collection, and add the ADR to ARCHITECTURE_DECISIONS.md
+- [x] T030 Run all of quickstart.md and record AC01 to AC16 in docs/sdd/TESTING.md
+- [x] T031 Rehearse both ways back on a restored backup: switch off, and the older version with a new JWT_SECRET
+- [x] T032 Update README, docs/deployment.md (with the change of the secret and the way back) and the Postman collection, and add the ADR to ARCHITECTURE_DECISIONS.md
 - [ ] T039 Lost answer, reload during a renewal, two tabs and sign-out in Chromium, Firefox, WebKit **and on a real phone**, against an isolated copy with HTTPS. How the phone reaches the copy without a purchase is decided in 7.5. **Before T037** (D9)
 - [ ] T037 Switch on, only after T039: backup, Railway variables, sign-in by the owner as employee and administrator, comparison. Needs its own approval
 

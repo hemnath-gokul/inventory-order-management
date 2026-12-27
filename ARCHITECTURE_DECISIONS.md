@@ -103,3 +103,16 @@ example, if the order was completed in between, the replay shows COMPLETED.
 **Consequences.** The first visitor after a quiet period waits. The first request after 30 quiet seconds opens a new database connection. A visitor who stays on one page sees new alerts only after moving to another page. The image is about 120 MB larger.
 
 **Alternatives considered.** A regular ping to keep the server awake (uses up the $5 and defeats the purpose); a native image (much less memory, but a long build and a risk for Hibernate and Flyway); another host (a second migration of live data for the same limits).
+
+## ADR-005: Sessions with rotating refresh tokens in MySQL (2026-12-27)
+
+**Status:** built and switched off. **Problem:** one token for a whole day, readable by scripts, and nobody could end it early.
+
+**Decision:** a short access token in memory, and a refresh token in a cookie that scripts cannot read. Each refresh token works once. MySQL keeps one row for each session, and every request checks it.
+
+- **MySQL instead of Redis:** no further service on a free plan. The check replaces the query for the user and costs nothing measurable.
+- **The next token is calculated from the one before.** So a lost answer can be repeated for 10 seconds and gives the same token, and the database never stores a token.
+- **SQL instead of Hibernate entities:** each decision is made on rows that are read after the lock.
+- **Renewal only when somebody does something.** A timer would keep the sleeping server awake.
+
+**Price:** pages and API must share one address, so Vercel forwards `/api`. Two tabs can no longer have two different people. Details: [architecture](specs/001-refresh-tokens/architecture.md).
