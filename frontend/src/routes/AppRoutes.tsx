@@ -15,7 +15,6 @@ const NewOrderPage = lazy(() => import('../pages/NewOrderPage').then((m) => ({ d
 const OrdersPage = lazy(() => import('../pages/OrdersPage').then((m) => ({ default: m.OrdersPage })));
 const NewPurchaseOrderPage = lazy(() => import('../pages/NewPurchaseOrderPage').then((m) => ({ default: m.NewPurchaseOrderPage })));
 const ProductsPage = lazy(() => import('../pages/ProductsPage').then((m) => ({ default: m.ProductsPage })));
-const PurchaseOrderDetailPage = lazy(() => import('../pages/PurchaseOrderDetailPage').then((m) => ({ default: m.PurchaseOrderDetailPage })));
 const PurchaseOrdersPage = lazy(() => import('../pages/PurchaseOrdersPage').then((m) => ({ default: m.PurchaseOrdersPage })));
 const ReorderSuggestionsPage = lazy(() => import('../pages/ReorderSuggestionsPage').then((m) => ({ default: m.ReorderSuggestionsPage })));
 const ReportsPage = lazy(() => import('../pages/ReportsPage').then((m) => ({ default: m.ReportsPage })));
@@ -37,8 +36,9 @@ export function AppRoutes() {
           <Route path="/inventory/movements" element={<MovementsPage />} />
           <Route path="/products" element={<ProductsPage />} />
           <Route path="/categories" element={<CategoriesPage />} />
-          <Route path="/purchase-orders" element={<PurchaseOrdersPage />} />
-          <Route path="/purchase-orders/:id" element={<PurchaseOrderDetailPage />} />
+          <Route path="/purchase-orders" element={<PurchaseOrdersPage />}>
+            <Route path=":id" element={null} />
+          </Route>
           <Route path="/reorder-suggestions" element={<ReorderSuggestionsPage />} />
           <Route path="/suppliers" element={<SuppliersPage />} />
           <Route path="/customers" element={<CustomersPage />} />

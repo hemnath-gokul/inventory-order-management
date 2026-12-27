@@ -175,7 +175,7 @@ describe('changing the user while the server is waking', () => {
 
     expect(await screen.findByRole('button', { name: 'Your account: Ben Employee' })).toBeInTheDocument();
     await user.click(screen.getAllByRole('link', { name: 'Purchase orders' })[0]);
-    expect(await screen.findByRole('heading', { name: 'Purchase Orders' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Purchase orders' })).toBeInTheDocument();
     expect(document.body).not.toHaveTextContent('4,321');
     expect(JSON.stringify({ ...sessionStorage, ...localStorage })).not.toContain('4321');
   });

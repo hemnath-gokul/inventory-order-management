@@ -55,6 +55,5 @@ export function currentView(pathname: string): string | undefined {
   const tab = STOCK_TABS.find((one) => one.to === pathname);
   if (tab) return tab.label;
   if (pathname === '/purchase-orders/new') return 'New purchase order';
-  if (/^\/purchase-orders\/\d+$/.test(pathname)) return 'Details';
   return undefined;
 }

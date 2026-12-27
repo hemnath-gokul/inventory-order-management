@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query';
-import { IconButton, MenuItem, Stack, TextField, Tooltip } from '@mui/material';
+import { IconButton, Stack, TextField, Tooltip } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
@@ -11,6 +11,7 @@ import { Link as RouterLink } from 'react-router-dom';
 import { z } from 'zod';
 import { categoriesApi } from '../api/categoriesApi';
 import type { CategoryResponse } from '../api/types';
+import { ActiveFilter } from '../components/ActiveFilter';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { DataTable, type DataTableColumn } from '../components/DataTable';
 import { FilterBar } from '../components/FilterBar';
@@ -105,11 +106,7 @@ export function CategoriesPage() {
         active={active ? 1 : 0}
         onClear={list.clearFilters}
       >
-        <TextField select size="small" label="Active or inactive" value={active} onChange={(event) => list.setFilter('active', event.target.value)} slotProps={{ select: { displayEmpty: true } }}>
-          <MenuItem value="">Active and inactive</MenuItem>
-          <MenuItem value="yes">Active</MenuItem>
-          <MenuItem value="no">Inactive</MenuItem>
-        </TextField>
+        <ActiveFilter value={active} onChange={(value) => list.setFilter('active', value)} />
       </FilterBar>
       <DataTable
         label="Categories"

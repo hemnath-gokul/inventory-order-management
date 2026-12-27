@@ -1,6 +1,7 @@
+import { useState } from 'react';
 import { CssBaseline, ThemeProvider } from '@mui/material';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { BrowserRouter } from 'react-router-dom';
+import { createBrowserRouter, RouterProvider } from 'react-router-dom';
 import { onSessionEnd } from './api/axiosClient';
 import { AuthProvider } from './context/AuthContext';
 import { ToastProvider } from './context/ToastContext';
@@ -24,15 +25,15 @@ onSessionEnd(() => {
 });
 
 export function App() {
+  // This kind of router can also stop a page with unsaved work from being left. See useLeaveQuestion.
+  const [router] = useState(() => createBrowserRouter([{ path: '*', element: <AppRoutes /> }]));
   return (
     <ThemeProvider theme={theme} defaultMode="light">
       <CssBaseline />
       <QueryClientProvider client={queryClient}>
         <ToastProvider>
           <AuthProvider>
-            <BrowserRouter>
-              <AppRoutes />
-            </BrowserRouter>
+            <RouterProvider router={router} />
           </AuthProvider>
         </ToastProvider>
       </QueryClientProvider>

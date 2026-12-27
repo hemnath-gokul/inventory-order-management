@@ -5,17 +5,18 @@ import { purchaseOrdersApi } from '../api/purchaseOrdersApi';
 import { suppliersApi } from '../api/suppliersApi';
 import type { RoleName } from '../api/types';
 import { PurchaseOrdersPage } from '../pages/PurchaseOrdersPage';
-import { page, renderPage } from '../test/purchaseOrderTestUtils';
+import { makePurchaseOrder, page, renderPage } from '../test/purchaseOrderTestUtils';
 
-vi.mock('../api/purchaseOrdersApi', () => ({ purchaseOrdersApi: { list: vi.fn() } }));
+vi.mock('../api/purchaseOrdersApi', () => ({ purchaseOrdersApi: { list: vi.fn(), getById: vi.fn() } }));
 vi.mock('../api/suppliersApi', () => ({ suppliersApi: { list: vi.fn() } }));
 
 const renderList = (role: RoleName) =>
-  renderPage(<PurchaseOrdersPage />, { role, path: '/purchase-orders', initialEntry: '/purchase-orders' });
+  renderPage(<PurchaseOrdersPage />, { role, path: '/purchase-orders', initialEntry: '/purchase-orders', withDetails: true });
 
 describe('PurchaseOrdersPage', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.mocked(purchaseOrdersApi.getById).mockResolvedValue(makePurchaseOrder());
     vi.mocked(suppliersApi.list).mockResolvedValue(page([]));
     vi.mocked(purchaseOrdersApi.list).mockResolvedValue(
       page([
@@ -35,7 +36,7 @@ describe('PurchaseOrdersPage', () => {
     );
   });
 
-  it('lists purchase orders and opens the detail page on row click', async () => {
+  it('lists purchase orders and opens one beside the list on row click', async () => {
     const user = userEvent.setup();
     renderList('ROLE_ADMIN');
 
@@ -44,16 +45,17 @@ describe('PurchaseOrdersPage', () => {
     expect(screen.getByText('Draft')).toBeInTheDocument();
     expect(screen.getByText('₹1,050.00')).toBeInTheDocument();
     expect(screen.getByText('20 Dec 2026')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'New Purchase Order' })).toHaveAttribute('href', '/purchase-orders/new');
+    expect(screen.getByRole('link', { name: 'New purchase order' })).toHaveAttribute('href', '/purchase-orders/new');
 
     await user.click(screen.getByText('Acme Components'));
-    expect(screen.getByTestId('location-path')).toHaveTextContent('/purchase-orders/7');
+    expect(screen.getByLabelText('Address')).toHaveTextContent('/purchase-orders/7');
+    expect(await screen.findByRole('dialog', { name: 'PO-20261211-0007' })).toBeInTheDocument();
   });
 
   it('hides the create button for employees', async () => {
     renderList('ROLE_EMPLOYEE');
     expect(await screen.findByText('PO-20261211-0007')).toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: 'New Purchase Order' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'New purchase order' })).not.toBeInTheDocument();
   });
 
   it('shows employees the orders without an amount column', async () => {
@@ -62,15 +64,15 @@ describe('PurchaseOrdersPage', () => {
     renderList('ROLE_EMPLOYEE');
 
     expect(await screen.findByText('PO-20261211-0007')).toBeInTheDocument();
-    expect(screen.getByRole('columnheader', { name: 'Items' })).toBeInTheDocument();
-    expect(screen.queryByRole('columnheader', { name: 'Total Cost' })).not.toBeInTheDocument();
+    expect(screen.getByRole('columnheader', { name: 'Products' })).toBeInTheDocument();
+    expect(screen.queryByRole('columnheader', { name: 'Total cost' })).not.toBeInTheDocument();
     expect(document.body).not.toHaveTextContent(/₹|—/);
   });
 
   it('keeps the amount column for the demo account', async () => {
     renderList('ROLE_DEMO');
     expect(await screen.findByText('₹1,050.00')).toBeInTheDocument();
-    expect(screen.getByRole('columnheader', { name: 'Total Cost' })).toBeInTheDocument();
+    expect(screen.getByRole('columnheader', { name: 'Total cost' })).toBeInTheDocument();
   });
 
   it('sends the status filter to the API', async () => {

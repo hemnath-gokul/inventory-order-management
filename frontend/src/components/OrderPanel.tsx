@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Box, Button, Table, TableBody, TableCell, TableHead, TableRow, Typography } from '@mui/material';
+import { Box, Button, TableCell, TableRow, Typography } from '@mui/material';
 import PrintOutlinedIcon from '@mui/icons-material/PrintOutlined';
 import { ordersApi } from '../api/ordersApi';
 import type { OrderResponse } from '../api/types';
 import { useOrderChange } from '../hooks/useOrderChange';
 import { extractErrorMessage } from '../utils/errorUtils';
 import { formatCurrency, formatInteger, formatWhen } from '../utils/formatters';
+import { BookTable } from './BookTable';
 import { ConfirmDialog } from './ConfirmDialog';
 import { ErrorState } from './ErrorState';
 import { GuardedButton } from './GuardedButton';
@@ -94,36 +95,30 @@ function Details({ order }: { order: OrderResponse }) {
         <StatusLabel status={order.status} />
         <Box component="span" sx={{ color: 'text.secondary', fontSize: '0.875rem', overflowWrap: 'anywhere' }}>Created by {order.createdByEmail}</Box>
       </Box>
-      <Table
-        aria-label="Products of this order"
-        sx={{
-          '&& tr > .MuiTableCell-root': { px: 0, bgcolor: 'transparent' },
-          '&& tr > .MuiTableCell-root:not(:first-of-type)': { pl: 1.5, whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' },
-          '& tbody tr:last-of-type td': { borderBottom: '3px double', borderColor: 'text.secondary' },
-        }}
-      >
-        <TableHead>
+      <BookTable
+        label="Products of this order"
+        closed
+        head={
           <TableRow>
             <TableCell>Product</TableCell>
             <TableCell align="right">Price</TableCell>
             <TableCell align="right">Qty</TableCell>
             <TableCell align="right">Amount</TableCell>
           </TableRow>
-        </TableHead>
-        <TableBody>
-          {order.items.map((item) => (
-            <TableRow key={item.id}>
-              <TableCell>
-                {item.productNameSnapshot}
-                <Typography component="div" sx={{ fontSize: '0.8125rem', lineHeight: 1.35, color: 'text.secondary' }}>{item.skuSnapshot}</Typography>
-              </TableCell>
-              <TableCell align="right"><Soft>{formatCurrency(item.unitPrice)}</Soft></TableCell>
-              <TableCell align="right">{formatInteger(item.quantity)}</TableCell>
-              <TableCell align="right">{formatCurrency(item.lineTotal)}</TableCell>
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
+        }
+      >
+        {order.items.map((item) => (
+          <TableRow key={item.id}>
+            <TableCell>
+              {item.productNameSnapshot}
+              <Typography component="div" sx={{ fontSize: '0.8125rem', lineHeight: 1.35, color: 'text.secondary' }}>{item.skuSnapshot}</Typography>
+            </TableCell>
+            <TableCell align="right"><Soft>{formatCurrency(item.unitPrice)}</Soft></TableCell>
+            <TableCell align="right">{formatInteger(item.quantity)}</TableCell>
+            <TableCell align="right">{formatCurrency(item.lineTotal)}</TableCell>
+          </TableRow>
+        ))}
+      </BookTable>
       <Sums subtotal={order.subtotal} discount={order.discount} tax={order.tax} total={order.total} />
       {order.notes ? (
         <div>

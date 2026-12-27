@@ -68,7 +68,7 @@ describe('an administrator becomes an employee while the app is open', () => {
     // The next answer never arrives, so an amount on the screen could only come from before.
     send.mockImplementation(() => new Promise(() => {}));
     await user.click(screen.getAllByRole('link', { name: 'Purchase orders' })[0]);
-    expect(await screen.findByRole('heading', { name: 'Purchase Orders' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Purchase orders' })).toBeInTheDocument();
     expect(document.body).not.toHaveTextContent('4,321');
     expect(screen.queryByText('PO-7')).not.toBeInTheDocument();
     expect(JSON.parse(sessionStorage.getItem('stockledger_user') ?? '{}').role).toBe('ROLE_EMPLOYEE');

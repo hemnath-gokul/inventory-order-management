@@ -66,7 +66,8 @@ describe('navigation', () => {
 
   it('names what is open below an entry', () => {
     expect(currentView('/inventory')).toBe('Stock levels');
-    expect(currentView('/purchase-orders/3')).toBe('Details');
+    expect(currentView('/purchase-orders/new')).toBe('New purchase order');
+    expect(currentView('/purchase-orders/3')).toBeUndefined();
     expect(currentView('/orders')).toBeUndefined();
   });
 });
