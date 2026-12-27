@@ -200,4 +200,11 @@ All open branches, 55 to 72, merged on one computer. No conflict.
 
 WebKit for Windows draws every weight of the font as normal, so titles look thin there. Look at them on a real iPhone. It also reports `SameSite` wrongly, so the header of the server was checked instead.
 
-**Not checked yet:** axe, a screen reader, a real phone, and people who did not build it.
+**After `main` was merged into the redesign, 2026-12-28:**
+
+| Check | Result |
+|---|---|
+| Sign-in, reload, sign-out, roles, lost order answer, search fields, 375 pixels, on the server version that is live, in Chrome, Firefox and WebKit | **Pass** |
+| axe (WCAG 2.2 A and AA, good practice), 78 states: all pages, light and dark, 375 and 1366 pixels | One empty table heading, corrected. One open finding for voice control, UI-003 |
+
+**Not checked yet:** a screen reader, a real phone, and people who did not build it.

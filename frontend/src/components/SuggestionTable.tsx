@@ -1,6 +1,7 @@
 import { Box, Checkbox, Table, TableBody, TableCell, TableContainer, TableHead, TableRow } from '@mui/material';
 import type { ReorderSuggestionResponse } from '../api/types';
 import { formatCurrency, formatInteger } from '../utils/formatters';
+import { HIDDEN } from '../utils/hidden';
 import { NameCell } from './NameCell';
 import { Soft } from './Soft';
 import { StockLevel } from './StockLevel';
@@ -24,7 +25,7 @@ export function SuggestionTable({ label, suggestions, withCost, left, onToggle }
       <Table aria-label={label}>
         <TableHead>
           <TableRow>
-            {onToggle ? <TableCell padding="checkbox" aria-label="Order it" /> : null}
+            {onToggle ? <TableCell padding="checkbox"><Box component="span" sx={HIDDEN}>Order it</Box></TableCell> : null}
             <TableCell>Product</TableCell>
             <TableCell sx={{ ...WIDE, width: '24%' }}>Level</TableCell>
             <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>Left / reorder at</TableCell>

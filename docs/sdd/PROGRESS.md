@@ -457,4 +457,14 @@ The deployment work is complete. These operational tasks are deferred. They need
 - **The second address redirects** to the same page of the main website, tried on a computer and a phone (OPS-002).
 - **Unchanged:** the page still calls the server directly, and the new sessions are switched off.
 - **Still open before the page uses the forwarding:** a request that waits for the wake-up of the server.
-- **Next, each with its own approval:** pull requests 58 and 59, then the change of `VITE_API_BASE_URL`.
+- **Next:** pull requests 58 and 59, see below.
+
+## 2026-12-28: the web part of the sessions is live, switched off (steps 7.4 and 7.5)
+
+- **Approved by the owner and merged:** pull requests [58](https://github.com/hemnath-gokul/inventory-order-management/pull/58) as `8d2a23f` and [59](https://github.com/hemnath-gokul/inventory-order-management/pull/59) as `f038de6`, each with green checks. Both Vercel projects published each merge. The server was not deployed.
+- **Nothing changes for a person.** On an isolated copy with the live server version, in Chrome, Firefox and WebKit: sign-in, reload, sign-out, roles, and an order whose answer was lost. It is saved once, also after a reload.
+- **Live, only with the demo:** sign-in, reload, search, sign-out and the closed pages. The page calls the server directly and asks for no session.
+- **First request after the server slept, through the website:** answered after 21 seconds, no error and no repeat needed.
+- **Redesign prepared:** `main` is merged into pull request [72](https://github.com/hemnath-gokul/inventory-order-management/pull/72). One conflict, the search correction of pull request 60 is kept. See the [test record](TESTING.md).
+- **Not checked on the live site:** a sign-in with a password after the merge, and creating an order.
+- **Next, each with its own approval:** the redesign, then the change of `VITE_API_BASE_URL` together with step 7.6.

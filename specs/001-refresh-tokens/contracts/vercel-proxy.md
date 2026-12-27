@@ -70,7 +70,7 @@ The variable is tested first with a throwaway value that exists only for preview
 - [x] Two visitors have separate login limits. **The plain forwarding rule fails here**, tested on 27 December, so the server needs the secret header first.
 - [x] A visitor cannot fake the address, neither through Vercel nor by calling the server directly.
 - [x] The way through Vercel adds less than 150 ms.
-- [ ] A request that waits for the wake-up of the server is not cut off.
+- [x] A request that waits for the wake-up of the server is not cut off.
 - [x] API responses are not cached, and a CSV export still downloads.
 
 ### Result of T040, 27 December 2026
