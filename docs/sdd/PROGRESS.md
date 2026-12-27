@@ -474,6 +474,7 @@ The deployment work is complete. These operational tasks are deferred. They need
 - **Approved by the owner and merged:** pull request [72](https://github.com/hemnath-gokul/inventory-order-management/pull/72) as `aa06f5d`, one release with milestones 8.1 to 8.10. All checks green, the same files as tested, both Vercel projects published it.
 - **Only the web app.** The server, the database, the settings and the way to sign in did not change.
 - **Checked live** with the read-only demo on three screens, see the [test record](TESTING.md). Nothing was saved.
+- **Real phone:** the owner looked at it on an iPhone, no problem reported.
 - **Open, not blocking:** UI-003 (names of some buttons, for voice control) and UI-004 (a screen reader by hand).
 - **Not checked on the live site:** a sign-in with a password and creating an order. The isolated copy covers both.
 - **Way back:** the deployment before this one stays available on Vercel.

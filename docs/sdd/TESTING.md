@@ -209,4 +209,6 @@ WebKit for Windows draws every weight of the font as normal, so titles look thin
 
 **On the live website, 2026-12-28, only with the read-only demo:** 12 pages, menu, reports, notifications, search, filters, pages of a list, loading, empty and error state, both themes, sign-out. Chrome at 1366 and 375 pixels, WebKit with the size of an iPhone 13. **Pass**, no failed request.
 
-**Not checked yet:** a screen reader (UI-004), a real phone, and people who did not build it.
+**Real phone, 2026-12-28:** the owner opened the live website on an iPhone and found the design good.
+
+**Not checked yet:** a screen reader (UI-004), and people who did not build it.
