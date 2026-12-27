@@ -184,17 +184,15 @@ Live since 2026-12-27. Only the web app changed. The rules, the limits and the t
 - [x] When the repeat finds out that the session has expired, the message says that the order may have been saved.
 - [x] Merged and published.
 
-### DATA-001: MySQL 9.7 does not check the creator of an order without a key — Not started
+### DATA-001: MySQL 9.6 and later do not check the creator of an order without a key — Specified, not started
 
-Found on 2026-12-27 while testing the tables of Feature 001. On MySQL 9.7.4 a foreign key is not checked when its only index also has a
-column that is empty in the new row. `orders.created_by` has only the index `(created_by, idempotency_key)`, so an order without a key
-could be saved with an unknown user. MySQL 8.0 refuses it.
+Found on 2026-12-27 while testing the tables of Feature 001. The live database could save an order without a key for an unknown user.
+MySQL 8.0 refuses it. **No wrong data today**, and the application cannot cause it, because it takes the user from the sign-in.
 
-**No wrong data today:** in a restored copy of the live database, no order has an unknown user. The server always
-takes the user from the sign-in, the application cannot delete users, and deleting one by hand is still refused. No other foreign key of
-the database is affected.
+An additional index, as first proposed here, does **not** help. The cause, the versions, the tested correction and the alternatives are in
+the [specification](specs/data-001-order-creator-key/spec.md). It changes the database, so it needs its own approval. It is not part of Phase 7.
 
-AC: an additional index on `created_by` alone, in its own migration, and a test on MySQL 9.7. A change of the database, so it needs approval.
+AC: the wrong rows of the specification are refused on MySQL 8.0 and 9.7, repeated orders work as before, and nothing else changes.
 
 ### OPS-001: Railway shows every line of the log as "info" — Not started
 

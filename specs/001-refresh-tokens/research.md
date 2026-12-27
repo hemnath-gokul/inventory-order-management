@@ -14,11 +14,12 @@ Checked on 2026-12-23 against commit `a137d0c` and the public live site (read-on
 | **D6** | Which requests need CSRF protection? | Every request that uses the login cookie: browser sign-in, renewal and logout. Origin is checked strictly as well. API clients keep a separate route that never uses cookies. | **Accepted** 2026-12-24. Replaces the earlier recommendation to leave sign-in out |
 | **D7** | Keep the cart if a new login is unavoidable? | Not in 001. It is in the [backlog](../../BACKLOG.md). Another user's cart must never be restored. | **Accepted** 2026-12-24 |
 | **D8** | What may be repeated automatically? | Only order creation, and only with the original key, the same content, the same user and the same session. | **Accepted** 2026-12-24 |
-| **D9** | What happens when the answer of a renewal is lost? | Recommended: the same new token again, for 30 seconds, under four conditions. The earlier proposal of 60 seconds with another new token was not approved. [Comparison](architecture.md#9-lost-renewal-answers-d9) | **Open** |
-| **D10** | When does the page renew? | Only when a person does something and less than 30 seconds are left. No timer and no polling. | **Approved in principle** 2026-12-27 |
-| **D11** | How is the visitor's address checked? | On a Vercel preview, before any code. No purchase and no test that disturbs the live server. | **Direction given** 2026-12-27, the exact steps are open |
-| **D12** | Is there an idle limit? | Recommended: 24 hours after the last renewal, in addition to the 7 days of D2. | **Open** |
-| **V11** | Which tables? | Two new ones, see [data-model.md](data-model.md). | **Approved in principle for the specification** 2026-12-27. The final SQL is open |
+| **D9** | What happens when the answer of a renewal is lost? | The same new token again, under four conditions. Recommended after a measurement: 10 seconds. The earlier proposal of 60 seconds with another new token was not approved. [Comparison](architecture.md#9-lost-renewal-answers-d9) | **Approved in principle** 2026-12-27, the 10 seconds are open |
+| **D10** | When does the page renew? | Only when a person does something and less than 30 seconds are left. No timer and no polling. | **Approved** 2026-12-27 |
+| **D11** | How is the visitor's address checked? | On a Vercel preview, before any code. No purchase and no test that disturbs the live server. | **Approved and done** 2026-12-27. The server saw Vercel's address, so D13 is new |
+| **D12** | Is there an idle limit? | 24 hours after the last renewal, in addition to the 7 days of D2. | **Approved** 2026-12-27 |
+| **D13** | How does the server learn the visitor's address behind Vercel? | Recommended: Vercel's own header, believed only together with a secret that Vercel adds. [Reasons](architecture.md#the-visitors-address-d11-and-d13) | **Open** |
+| **V11** | Which tables? | Two new ones, see [data-model.md](data-model.md). | **Approved in principle** 2026-12-27. The migration belongs to step 7.1 |
 
 The owner also confirmed these requirements on 2026-12-23: no order retry under a different user (FR-012), demo restrictions stay (FR-007), a database outage does not clear the login (FR-014), a request that cannot be verified is never allowed (FR-014), and old and new versions work together during a rollout (FR-015).
 
@@ -85,7 +86,7 @@ Do not relax origin controls to make tests pass.
 - **Transactions.** `AuthService.login` has no transaction on purpose, so that many failed sign-ins cannot use up the connections. The session gets its own short writing transaction after the password check. *(Corrected on 2026-12-27.)*
 - **Bell.** It asks when the page changes, not by the clock. So an idle tab never renews. *(New on 2026-12-27.)*
 - **A new token is a new session today.** `axiosClient.ts` stops running requests and removes the kept order whenever the token changes. A renewal needs its own function. *(New.)*
-- **Foreign keys on MySQL 9.7.** See the note about the index in [data-model.md](data-model.md#indexes-and-constraints). Tests must run on 9.7 too. *(New.)*
+- **Foreign keys on MySQL 9.7.** MySQL 9.6 and later use the first matching index. See [data-model.md](data-model.md#indexes-and-constraints). Tests must run on 9.7 too. *(New.)*
 - **Time.** V8 stores UTC epoch seconds to avoid time zone surprises. Follow it.
 - **Switch.** Add an opt-in setting that is off by default, like `DEMO_ENABLED`.
 - **Rollback.** The current verifier accepts any correctly signed token, including one whose session was revoked. Rolling back must therefore also change `JWT_SECRET`, which signs everybody out.
@@ -97,7 +98,10 @@ Do not relax origin controls to make tests pass.
 |---|---|---|
 | `SameSite=Lax` | `SameSite=Strict` | RFC 10017 recommends it, and only our own page uses these routes |
 | `__Host-` | `__Host-Http-` | The same source. Older browsers apply the rules of `__Host-` |
-| Reuse always ends the session | With the exception of D9, if approved | A reload at the wrong moment would sign an honest person out |
+| Reuse always ends the session | With the exception of D9 | A reload at the wrong moment would sign an honest person out |
+| D9: 30 seconds | 10 seconds, and the page waits 5 | Measured: every everyday case is covered |
+| Forwarding with `rewrites` only | `routes` with a secret header (D13) | The server saw Vercel instead of the visitor |
+| An additional index repairs a foreign key | Only if it comes first | Tested on MySQL 9.6, 9.7 and 26.10 |
 | Proxy (T027) after the web app | Before it | The cookie works only with one address, so the web app could not be tested on a preview |
 
 References: [RFC 10017](https://www.rfc-editor.org/rfc/rfc10017.html) for browser apps, [OWASP CSRF guidance](https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html) and [RFC 9700 section 4.14](https://www.rfc-editor.org/rfc/rfc9700.html#section-4.14) for rotation principles. StockLedger uses its own login flow.

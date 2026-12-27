@@ -1,8 +1,8 @@
 # Feature 001: final architecture for sign-in and sessions
 
-**Date:** 2026-12-27, checked against `main` at `a5b3e83`. **Status:** waiting for the owner's approval. **Nothing is built and no migration is applied.**
+**Date:** 2026-12-27, checked against `main` at `a5b3e83`. **Status:** approved in principle, step 7.0 is under review. D9 (10 seconds) and D13 (new) wait for a decision. **Nothing is built and no migration is applied.**
 
-This is the document to read and approve. Details are in [data-model.md](data-model.md) (exact tables), [contracts/auth.md](contracts/auth.md) (routes), [research.md](research.md) (decisions) and [tasks.md](tasks.md) (work list). Each part has a technical text and one **in simple words**.
+This is the document to read first. Details are in [data-model.md](data-model.md) (exact tables), [contracts/auth.md](contracts/auth.md) (routes), [research.md](research.md) (decisions) and [tasks.md](tasks.md) (work list). Each part has a technical text and one **in simple words**.
 
 **In one paragraph:** today a sign-in gives one pass for 24 hours that nobody can take back. The new design gives a short pass (15 minutes) and a renewal ticket that is changed at every use. The server keeps a list of open sessions, so a sign-out or a password change works at once.
 
@@ -108,7 +108,7 @@ sequenceDiagram
 | First token | 32 random bytes from `SecureRandom` |
 | Next token | Calculated: HMAC-SHA256 of the presented token, the session number and the next generation, with a server key. Without the key nobody can calculate it. The reason is in [section 9](#9-lost-renewal-answers-d9) |
 | Server key | Derived from `JWT_SECRET` with its own label. No new variable |
-| In the database | Only the SHA-256 digest |
+| In the database | Only the SHA-256 digest, see [below](#how-the-same-token-comes-back-without-being-stored) |
 | Generation | 1, 2, 3 and so on. The session row knows the current one |
 | Lifetime | The end of the session. A renewal never moves it |
 
@@ -143,6 +143,35 @@ Two rules matter in the code:
 
 **In simple words:** you hand in ticket 7 and get ticket 8. If someone comes with ticket 5, a copy is going around, and the reception crosses out the guest line.
 
+### How the same token comes back without being stored
+
+The server must be able to send token 8 a second time, but it never keeps token 8 itself.
+
+```text
+key     = HMAC-SHA256(JWT_SECRET, "stockledger refresh rotation v1")
+token 8 = HMAC-SHA256(key, token 7 | session number | 8)
+stored  = SHA-256(token 8)
+```
+
+1. First use of token 7: the server calculates token 8, stores its digest and sends token 8.
+2. Second use of token 7, inside the window: the browser brings token 7 again. The server calculates token 8 again and compares its digest with the stored one. Only if they are equal, it sends token 8.
+
+| Other way | Why not |
+|---|---|
+| Store token 8 as text | A leaked database would open every session |
+| Store it encrypted | Works, but needs one more column, a second key and a job that deletes it after the window |
+| Keep it in the memory of the server | Lost when the server restarts or falls asleep |
+
+**What each leak means:**
+
+| Leaked | Result |
+|---|---|
+| Only the database | Digests cannot be turned back, and without the key no next token can be calculated |
+| Only one used token | After the window it ends the session |
+| `JWT_SECRET` | The attacker can sign access tokens, as today, and with a copied refresh token also calculate the next ones. The answer is a new secret **and** ending all sessions |
+
+After a change of `JWT_SECRET` the refresh tokens still work, because they are found by their digest. Only a repeat inside the window fails, and that ends the session.
+
 ## 5. Where tokens are kept
 
 | Item | Place | Can a script read it? |
@@ -167,13 +196,15 @@ Two rules matter in the code:
 |---|---|---|
 | Access token | 15 minutes | Issue |
 | Session, absolute | 7 days (D2) | Sign-in, never extended |
-| Session, idle | **24 hours, new, needs a decision (D12)** | Last renewal |
+| Session, idle | 24 hours (D12) | Last renewal. A repeat inside the window does not count |
 
 **Renewal only when it is needed (D10):**
 
 1. A person does something that needs the server, and the access token has less than 30 seconds left. The page renews first, then sends the request once.
 2. After a reload, if the flag says that somebody is signed in.
 3. As a safety net, after an unexpected 401. Then only reads are repeated, and an order under the rules of [section 10](#10-cart-and-orders-bug-007-and-bug-010).
+
+**When a renewal gets no answer,** the page waits 5 seconds and repeats it once with the same token. After that it shows a message and lets the person decide.
 
 There is **no timer, no polling and no renewal in an idle tab**. The notification bell already works like this: it asks when the page changes, not by the clock.
 
@@ -295,7 +326,7 @@ sequenceDiagram
 
 | Source | Content, in my words |
 |---|---|
-| RFC 9700, section 4.14.2 | Public clients need rotation or tokens bound to the sender. On reuse, the active token is revoked. A lost answer is not mentioned. Tokens should also expire after inactivity |
+| RFC 9700, section 4.14.2 | Clients without a secret need rotation or tokens bound to the sender. On reuse, the active token is revoked. A lost answer is not mentioned. Tokens should also expire after inactivity |
 | RFC 10017, section 6.3.2.3 | The same rule for browser apps, plus a maximum or an idle lifetime. A renewal must not extend a fixed end |
 | RFC 10017, section 5.1.2 | Rotation alone does not stop an attacker who constantly reads the newest token from the browser |
 | OWASP, session management | Idle and absolute limits for all sessions. When an ID is renewed, the old one may stay valid for a short safety interval |
@@ -319,31 +350,71 @@ So no standard defines such a window, and none of the texts I read forbids it. I
 | **Work** | Small | Medium | Medium, one calculation more | Smallest | Large, key handling in the browser |
 | **Used by** | Auth0 default | Okta, Auth0 with overlap | Supabase, similar | Classic web sessions | Banks and high-risk APIs |
 
-### Recommendation: C, with 30 seconds
+### How long is long enough? Measured on 27 December
+
+The question: **how many seconds after its first use does an honest token come back?** Measured in Chromium with the real built files of the web app, a test page and a simulated network. The page sends three requests at its start, as planned.
+
+| Case | Home network | Slow 4G, phone | Slow 3G, phone | 10 s | 30 s |
+|---|---|---|---|---|---|
+| Two tabs together | 0.0 s | | | Enough | Enough |
+| The connection breaks, the page repeats | 0.1 s | 0.4 s | 1.1 s | Enough | Enough |
+| Reload during the renewal | 0.4 s | 1.1 s | 2.2 s | Enough | Enough |
+| No answer, the page repeats after 5 s | 5.0 s | 5.0 s | 5.0 s | Enough | Enough |
+| Reload, and the browser has no saved files | 0.5 s | 2.9 s | 9.5 s | Only just | Enough |
+| No network at all for 9 s | | 9.0 s | | Only just | Enough |
+| No network at all for 12 or 20 s | | 12 or 20 s | | **Sign in again** | Enough, if the page is still trying |
+
+These are the longest of 2 to 8 runs for each case. Not measured: Firefox, WebKit, a real phone, and Railway under load. A **slow server** is no problem, because the time starts when the server uses the token, not when the page sends it.
+
+| | 10 seconds | 30 seconds |
+|---|---|---|
+| Everyday cases above | All | All |
+| Long gap in the network at exactly the wrong moment | Sign in again | Mostly solved |
+| Time in which a copied, used token still works | A third | |
+| Share of the time between two renewals (15 minutes) | About 1% | About 3% |
+
+### Recommendation: C, with 10 seconds
+
+10 seconds are the shortest time that covers every everyday case, **if the page waits only 5 seconds** before its repeat. 5 seconds would not even cover that repeat. 30 seconds only add rare cases, and their cost is one sign-in, never a lost or doubled order.
 
 A used token is answered with the same successor only if **all** of these are true:
 
-1. It is the token directly before the current one. So its successor was never used.
-2. It was used at most **30 seconds** ago, counted from its first use. A repeat does not start the time again.
+1. It is the token **directly before** the current one. So its successor is current and was never used.
+2. It was first used **less than 10 seconds** ago. A repeat does not start the time again.
 3. The session is open, inside both limits, and the user is enabled.
 4. The calculated successor has the digest that is stored.
 
-Anything else ends the session. After a sign-out, a password change or a reset there is no second chance. Each use of the window is logged with the session number, never with a token. The value is a setting, and **0 means strict**.
+Anything else ends the session. Further rules:
 
-**Why this and not my earlier suggestion (B, 60 seconds):**
+- A repeat changes **nothing** in the database: not the first use, not the end of the session, not the idle time.
+- After a sign-out, a password change or a reset there is no second chance.
+- Each use of the window is logged with the session number, never with a token.
+- The value is a setting from 0 to 30. **0 means strict**, and the server refuses to start with more than 30.
+- Times are whole seconds, so the real window is between 9 and 10 seconds, never longer.
 
-- B fails when the first answer is only late. C does not, because both answers are the same.
-- C needs no "cancelled" state and no link between tokens. The generation number is enough.
-- 30 seconds are enough. A renewal is sent only after the server is awake, so the window does not have to cover a wake-up. The page waits at most 15 seconds and then repeats once.
-- 30 seconds are half the time for a thief.
+**Why this and not my first suggestion (B, 60 seconds):** B fails when the first answer is only late. C does not, because both answers are the same. C also needs no "cancelled" state, the generation number is enough.
 
-I checked this comparison with a small model: 20,000 random sequences of renewals under C never gave out anything but the one current token. The model is no product code and does not replace the tests.
+### Compared with the two RFCs
 
-**What remains:** somebody who copies the cookie can use it inside these 30 seconds without being noticed at that moment. The copy is noticed at the next renewal, unless one side stays silent or both renew within the same 30 seconds again. Renewals are about 15 minutes apart, so that is unlikely by chance. A thief who is first and a person who never returns are a gap in **every** kind of rotation. The idle limit and the absolute limit close it.
+**The window is our own decision. It is not part of OAuth, and no RFC asks for it.** StockLedger is no OAuth server either, so the RFCs are a measure, not a duty.
 
-**What is not covered:** an answer that is lost and a person who returns after minutes. That person signs in again. No order is at risk.
+| Point | RFC 9700 and RFC 10017 | This design |
+|---|---|---|
+| New refresh token at every use | Yes, or a token bound to the device | Yes |
+| A used token comes back | The active token is revoked | The same, **except** inside the window |
+| Fixed end, not moved by a renewal | Yes, or an idle limit | Both |
+| End after sign-out or a password change | Named as a possible measure | Yes, at once, also for the access token |
+| Tokens cannot be guessed | Required | 256 random bits, then HMAC-SHA256 |
+| Refresh token away from page scripts | Recommended by RFC 10017 for a server like ours | `HttpOnly` cookie |
 
-**If you prefer the simplest safe system,** D is an honest alternative: about half the code, but no sign of a stolen cookie.
+### What remains
+
+- **Inside the window** somebody with a copied cookie is not noticed at that moment. The copy is noticed at the next renewal, unless one side stays silent or both renew within the same 10 seconds again.
+- **A thief who is first and a person who never returns** are a gap in every kind of rotation. The idle limit and the fixed end close it.
+- **An honest late repeat** after more than 10 seconds looks like a theft and ends the session. The person signs in again.
+- **A harmful script** in the open page can use the session without copying anything. Rotation does not help against that.
+
+If you prefer the simplest safe system, D is an honest alternative: about half the code, but no sign of a stolen cookie.
 
 ```mermaid
 sequenceDiagram
@@ -358,13 +429,13 @@ sequenceDiagram
   S->>D: Lock the session: current is 8, 7 used 4 s ago, session open
   S->>S: Calculate 8 again from 7, compare its digest
   S-->>P: 200, access token, token 8
-  Note over P,S: After more than 30 s, or once 8 was used:
+  Note over P,S: After 10 s, or once 8 was used:
   P->>S: Token 7
   S->>D: Session ended, reason REUSE
   S-->>P: 401, sign in again
 ```
 
-**In simple words:** you hand in ticket 7, and the new ticket falls on the floor. If you come back within 30 seconds, you get the same ticket 8. After that, the reception must assume that somebody copied your ticket.
+**In simple words:** you hand in ticket 7, and the new ticket falls on the floor. If you come back within 10 seconds, you get the same ticket 8. After that, the reception must assume that somebody copied your ticket.
 
 ## 10. Cart and orders (BUG-007 and BUG-010)
 
@@ -445,7 +516,9 @@ erDiagram
   }
 ```
 
-**A finding from the test of the tables:** MySQL 9.7.4 does not check a foreign key when its only index also contains a column that is empty in the new row. My first draft had such an index and accepted a session of an unknown user. MySQL 8.0 refused it. The draft is corrected, and both versions now refuse it. The same effect exists on `orders.created_by`, see DATA-001 in the [backlog](../../BACKLOG.md).
+**A finding from the test of the tables:** since MySQL 9.6 a foreign key is not checked when the **first** index that starts with its column also has another column that is empty in the new row. My first draft had such an index and accepted a session of an unknown user. The draft is corrected, and both versions now refuse it. The same effect exists on `orders.created_by`. That is a defect of its own, [DATA-001](../data-001-order-creator-key/spec.md), and not part of Phase 7.
+
+**Simultaneous use, tested on throwaway MySQL 8.0.46 and 9.7.4:** 150 times ten renewals at once gave exactly one successor each. The details and the limits of a transaction are in [data-model.md](data-model.md#transactions-and-locks).
 
 **Kept:** a session and its tokens until one day after the end of the session, at most 8 days. So a used token is still recognised.
 **Cleanup:** at most 20 old sessions after a successful sign-in, and once an hour while the server is awake.
@@ -476,7 +549,7 @@ The tables are never dropped in a rollback. **Tested in isolation on 27 December
 | Topic | Rule |
 |---|---|
 | Sleep | No timer in the page or the server keeps it awake. An idle tab is silent |
-| Wake-up | A renewal waits for the wake-up like every other change. Last measured: 13.5 seconds |
+| Wake-up | A renewal waits for the wake-up like every other change. Last measured: 13.5 and 18.5 seconds. Vercel did not cut off the longer one |
 | A sleeping server | Never looks like a sign-out |
 | Sessions | In MySQL, so they survive sleep, restarts and releases |
 | Cleanup | At sign-in, because the hourly job does not run during sleep |
@@ -490,11 +563,11 @@ The tables are never dropped in a rollback. **Tested in isolation on 27 December
 | Topic | Expectation | Limit for a release |
 |---|---|---|
 | Each request | One query by primary key for session, user and role, **instead of** today's search by e-mail | No query more than today: 10 for a new order |
-| Renewal | One short transaction, about five statements | Median under 100 ms in isolation |
+| Renewal | One short transaction, about seven statements. Median 26 ms with 12 at once, on a laptop | Median under 100 ms in isolation |
 | How often | At most every 15 minutes for each active tab | |
 | Storage | About 0.32 KB for each token row with its indexes, measured with 59,800 rows. One person, 8 hours a day: about 70 KB in 7 days | |
 | Server memory | No cache and no session in memory | No measurable increase, compared with the version before |
-| Way through Vercel | Not known yet | Measured on the preview. More than 150 ms extra is a question for the owner |
+| Way through Vercel | No extra time seen in a first check with 9 requests for each way | Measured again in 7.3. More than 150 ms extra is a question for the owner |
 
 No cache for the session check: a cached answer would let an ended session work a little longer.
 
@@ -516,13 +589,58 @@ No cache for the session check: a cached answer would let an ended session work 
 
 Further rules: `Cache-Control: no-store` on all answers of these routes, constant-time comparison of digests, the calculation of tokens in one small class with its own tests, and the same message for every failed sign-in.
 
-**Visitor's address (D11).** The login limit counts for each address and e-mail. If all visitors had one address behind Vercel, one person could lock the account of another. Vercel documents that it sends the visitor's address and overwrites a value from outside. **How Railway treats this header is not documented**, so it is tested before anything is built:
+### The visitor's address (D11 and D13)
 
-1. A preview with only the forwarding rule. One read-only demo sign-in from a computer and one from a phone with mobile data, by opening `/api/auth/demo`. That changes no record. The server log must show two different, correct addresses.
-2. Two throwaway previews on Vercel, one forwarding to the other, show that cookies pass unchanged and that Vercel overwrites a faked address. Production is not involved.
-3. No other test against production, and no new paid service.
+The login limit counts for each address and e-mail. So the server must know the address of the visitor.
 
-If step 1 shows a wrong address, the plan stops here, and the limit needs another design.
+**Result of the test on 27 December: with only a forwarding rule, the server does not see the visitor.** Railway writes the address of whoever connects to it, and that is then a computer of Vercel.
+
+| Checked on a preview that is never merged | Result |
+|---|---|
+| Address in the server log for a demo sign-in through Vercel | **Wrong:** an address of Vercel, and another one at the next request |
+| Invented address headers sent to Vercel | Replaced by Vercel. None came through |
+| `x-vercel-forwarded-for`, the header of Vercel for the visitor | Correct for the computer, and it reaches a server outside Vercel |
+| A secret header that Vercel adds | Arrives, and a value from outside is replaced |
+| `Set-Cookie`, and a cookie with the new prefix | Passes |
+| Login limit on an isolated server | Works for each address. **With an address that a visitor may choose, it does not work** |
+
+**What it would mean without a correction:** wrong passwords would be counted for changing addresses of Vercel. The limit would be weak, and a stranger could sometimes lock a known account.
+
+**Correction (D13, needs a decision):**
+
+1. Vercel adds a secret header, `X-StockLedger-Proxy`, to every request that it forwards. The value is a protected variable, in no file. Vercel documents this way.
+2. The server believes `x-vercel-forwarded-for` **only if** the secret is correct (compared in constant time) and the value is one valid address.
+3. In every other case it uses the address of Railway, exactly as today. So scripts and direct requests keep working, and nobody can choose an address.
+4. The secret and the header are never logged. If the secret is wrong or missing on a forwarded request, the server writes a warning.
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant P as Visitor
+  participant V as Vercel
+  participant R as Railway
+  participant S as Server
+  P->>V: Sign-in, perhaps with an invented address
+  V->>V: Replace the address, add the secret header
+  V->>R: Forward
+  R->>S: Railway adds the address of Vercel
+  alt secret correct
+    S->>S: Count for the address from Vercel's header
+  else no or wrong secret
+    S->>S: Count for the address from Railway, as today
+  end
+```
+
+| Alternative | Why not |
+|---|---|
+| Believe the header without a secret | Everybody can call the server directly and invent an address |
+| A list of Vercel's addresses | They change, and other customers of Vercel use them too |
+| Count only by e-mail | Everybody could lock every known account |
+| Own domain for web and server | Needs a purchase |
+
+It is built and tested **before** the web app uses the forwarding (step 7.2 before 7.3). It needs one new variable on Vercel and one on Railway, each with its own approval.
+
+**In simple words:** the doorman of the first building writes on a note who you are, and stamps it. The second building believes only notes with the stamp.
 
 ## 17. Tests
 
@@ -531,7 +649,8 @@ Written first, and seen failing for the right reason.
 | Level | Content |
 |---|---|
 | Unit | One second before and after each limit with a fixed clock, token calculation, wrong key, demo lifetime |
-| MySQL 8.0 and 9.7 | Rotation, 10 renewals at once give one successor, use inside and after 30 seconds, successor already used, revocation survives an error, password change at the same moment, cleanup, **every foreign key refuses a wrong row** |
+| MySQL 8.0 and 9.7 | Rotation, 10 renewals at once give one successor, use after 9 and 10 seconds, successor already used, a repeat moves no time, revocation survives an error, password change at the same moment, cleanup, **every foreign key refuses a wrong row** |
+| Visitor's address | Correct secret, wrong secret, no secret, invented address, two addresses in one header. The limit counts for each visitor |
 | Routes | Each cookie route without and with a wrong CSRF token, foreign and missing `Origin`: 403 and nothing changed. `/login` sets no cookie. 405, 406, 413, 415 keep the common error form |
 | Database away | 503, the controller never runs, the page keeps the session |
 | Web app | One renewal for many requests, no request in an idle tab, renewal before sending, other person, sign-out in another tab, old server, kept order after a renewal |
@@ -546,10 +665,10 @@ One pull request for each step. Each merge needs its own yes.
 
 | Step | Pull request | Content | Tasks | Goes live? |
 |---|---|---|---|---|
-| **7.0** | Documents | This specification. Then the address test of D11 on a preview, which is not merged | T035, T036 | No |
+| **7.0** | Documents | This specification, the measurements for D9 and the address test of D11 on a preview, which is not merged | T035, T036 | No |
 | **7.1** | Server foundation | Switch (off), lifetimes, clock, V11, session service with rotation | T003 to T010, T013 | No |
-| **7.2** | Server routes | Session check, four routes, CSRF, revocation | T011, T012, T014 to T020, T033, T034 | **Server release with V11**, switch off, after a backup |
-| **7.3** | One address | Forwarding rule on Vercel and in development | T027 | Yes, a merge publishes it. Then one Vercel variable |
+| **7.2** | Server routes | Session check, four routes, CSRF, revocation, visitor's address (D13) | T011, T012, T014 to T020, T033, T034, T038 | **Server release with V11**, switch off, after a backup |
+| **7.3** | One address | Forwarding rule with the secret header, on Vercel and in development | T027 | Yes, a merge publishes it. Before it the secret on both sides, after it one Vercel variable |
 | **7.4** | Web app | Renewal, tabs, messages, kept order | T021 to T026, T029 | Yes, but it works as today while the switch is off |
 | **7.5** | Proof | Checkout, three browsers, way back, documents | T028, T030 to T032 | No |
 | **7.6** | None | Switch on, sign-in by the owner as employee and administrator, comparison | T037 | **Railway variables**, after a backup |
@@ -565,15 +684,16 @@ One pull request for each step. Each merge needs its own yes.
 
 ## 19. Decisions for the owner
 
-| # | Question | Recommendation |
+| # | Question | Status |
 |---|---|---|
-| **D9** | How is a lost renewal answer handled? | **C: the same token again, 30 seconds**, with the four conditions. 0 seconds makes it strict |
-| **D10** | Renew only when needed, before sending | Approved in principle on 27 December. The exact rules are in section 6 |
-| **V11** | The exact tables in [data-model.md](data-model.md) | Yes. The approval in principle was for the specification only |
-| **D11** | The address test of section 16, with two demo sign-ins on the live server through a preview | Yes, before 7.1 |
-| **D12** | An idle limit of 24 hours, in addition to the 7 days | Yes. RFC 9700 and OWASP recommend one. A closed weekend means one sign-in on Monday, like today |
+| **D9** | How is a lost renewal answer handled? | C approved in principle. **Open: 10 seconds**, recommended after the measurement |
+| **D10** | Renew only when needed, before sending | Approved on 27 December |
+| **D12** | Access 15 minutes, idle limit 24 hours, fixed end 7 days | Approved for the design on 27 December |
+| **V11** | The two tables in [data-model.md](data-model.md) | Approved in principle. The migration itself is part of 7.1 and needs that approval |
+| **D11** | Address test on a preview | Approved and done. It found a problem |
+| **D13** | The server believes Vercel's address header only with a secret | **Open**, recommended. Without it, 7.3 must not go live |
 
-Included in the approval of this document: `SameSite=Strict` and the new cookie names, ending the sessions of a disabled account, and one person for each browser.
+Approved in principle on 27 December: protected cookies, `SameSite=Strict` and CSRF protection, ending the sessions of a disabled account at once, one person for each browser, safe change of the person, one renewal for several tabs. Unchanged: cart recovery, order keys, hidden purchase amounts, read-only demo.
 
 ## 20. Sources
 
@@ -581,6 +701,6 @@ Included in the approval of this document: `SameSite=Strict` and the new cookie 
 - [RFC 10017, OAuth 2.0 for Browser-Based Applications](https://www.rfc-editor.org/rfc/rfc10017.html), August 2026
 - [OWASP Session Management](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html) and [OWASP CSRF Prevention](https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html)
 - [Okta, refresh tokens](https://developer.okta.com/docs/guides/refresh-tokens/main/), [Auth0, rotation settings](https://auth0.com/docs/secure/tokens/refresh-tokens/configure-refresh-token-rotation), [Supabase, sessions](https://supabase.com/docs/guides/auth/sessions)
-- [Vercel, rewrites](https://vercel.com/docs/routing/rewrites), [Vercel, request headers](https://vercel.com/docs/headers/request-headers), [Railway, public networking](https://docs.railway.com/networking/public-networking/specs-and-limits)
+- [Vercel, rewrites](https://vercel.com/docs/routing/rewrites), [Vercel, request headers](https://vercel.com/docs/headers/request-headers), [Railway, public networking](https://docs.railway.com/networking/public-networking/specs-and-limits), [answers in Railway's forum about address headers](https://station.railway.com/questions/which-client-address-headers-does-the-ra-fb9e36d7)
 
 StockLedger has its own sign-in and is not an OAuth server. The RFCs are used as guidance, not as a formal requirement.

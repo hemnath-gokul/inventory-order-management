@@ -11,10 +11,10 @@ Paths: `BE` is `backend/src/main/java/com/inventory`, `BT` is `backend/src/test/
 - [x] T001 Get owner answers for D1 to D8 in research.md and record them in docs/sdd/DECISIONS.md. Done 2026-12-24
 - [x] T002 Record branch, HEAD, migration head and a green baseline in docs/sdd/TESTING.md. Done 2026-12-24
 
-**Checkpoint**: D1 to D8 are made. **Before T003:** the owner approves [architecture.md](architecture.md) with D9, D12 and the SQL of V11.
+**Checkpoint**: D1 to D8 are made. **Before T003:** the owner approves step 7.1, the 10 seconds of D9, and D13.
 
-- [x] T035 Compare the approaches for D9, write the final architecture and correct these documents. Done 2026-12-27, waiting for approval
-- [ ] T036 Check the visitor's address on a Vercel preview, before any code (D11). Needs approval
+- [x] T035 Compare the approaches for D9, write the final architecture and correct these documents. Done 2026-12-27. Window measured, tables and locks tested on MySQL 8.0 and 9.7
+- [x] T036 Check the visitor's address on a Vercel preview, before any code (D11). Done 2026-12-27. Plain forwarding hides the visitor, so T038 is new. The second device, a phone on mobile data, is still open.
 
 ## Phase 2: Foundation (pack T02, T03)
 
@@ -24,7 +24,7 @@ Paths: `BE` is `backend/src/main/java/com/inventory`, `BT` is `backend/src/test/
 - [ ] T006 Add the off-by-default switch and lifetimes in BE/config, application.yml, application-prod.yml and .env.example (FR-010, FR-013)
 - [ ] T007 Inject a Clock into BE/service/JwtService.java (FR-010)
 - [ ] T008 Add the V11 migration, entities and locking repositories per data-model.md (FR-002, FR-006)
-- [ ] T009 Failing rotation, replay and rollback tests on MySQL 8.0 and 9.7 in BT/RefreshRotationConcurrencyTest.java: repeat inside and after 30 seconds, successor already used, after a sign-out, ten at once, and every foreign key refuses a wrong row (FR-006, D9)
+- [ ] T009 Failing rotation, replay and rollback tests on MySQL 8.0 and 9.7 in BT/RefreshRotationConcurrencyTest.java: repeat after 9 and 10 seconds, successor already used, after a sign-out, ten at once, and every foreign key refuses a wrong row (FR-006, D9)
 
 ## Phase 3: Sessions on the server (pack T04)
 
@@ -46,15 +46,17 @@ Paths: `BE` is `backend/src/main/java/com/inventory`, `BT` is `backend/src/test/
 - [ ] T033 [US2] Write before T019. Failing tests in BT/CsrfAndOriginIntegrationTest.java: each cookie route with no token, a wrong token, a foreign origin and a missing origin gives 403 and changes nothing (FR-008)
 - [ ] T034 [US4] Bearer-only tests in BT/ApiClientAuthIntegrationTest.java: /login sets no cookie, ignores one that is sent, needs no CSRF token, shares the login limit with /session, and its token stops after an admin reset (FR-008, FR-011, D5)
 
+- [ ] T038 [US2] Failing tests first, then the visitor's address in BE/config: `x-vercel-forwarded-for` only with the correct `PROXY_SHARED_SECRET`, else as today. Used by the login limit and the log. Never log the secret (FR-016, D13). Released **before** T027
+
 ## Phase 5: Browser (pack T06)
 
 - [ ] T021 [P] [US1] Failing tests in FE/__tests__/axiosClient.test.ts and AuthContext.test.tsx. Neither file exists yet (FR-002, FR-006, FR-015)
 - [ ] T022 [US1] Add session calls to FE/api/authApi.ts
 - [ ] T023 [US1] Start-up renewal and in-memory token in FE/context/AuthContext.tsx, removing legacy keys (FR-001, FR-002)
 - [ ] T024 [US1] Cross-tab coordination, sign-out broadcast and same-person check (FR-006, FR-012)
-- [ ] T025 [US1] One shared renewal in FE/api/axiosClient.ts. Renew before sending when less than 30 seconds are left, and never by a timer (D10). A renewal is not a new session, so running requests and the kept order stay. Repeat reads, and orders only under the four D8 conditions (FR-003, FR-006)
+- [ ] T025 [US1] One shared renewal in FE/api/axiosClient.ts. Renew before sending when less than 30 seconds are left, and never by a timer (D10). Wait 5 seconds for a renewal and repeat it once. A renewal is not a new session, so running requests and the kept order stay. Repeat reads, and orders only under the four D8 conditions (FR-003, FR-006)
 - [ ] T026 [US2] Offline messages and pending logout (FR-009)
-- [ ] T027 [US1] Same-origin routing in frontend/vite.config.ts and frontend/vercel.json (D1). **Before T021**, as its own pull request
+- [ ] T027 [US1] Same-origin routing in frontend/vite.config.ts and frontend/vercel.json (D1). **Before T021 and after T038 is live**, as its own pull request. Vercel adds the secret header
 
 ## Phase 6: Checkout proof (pack T07)
 
@@ -63,11 +65,11 @@ Paths: `BE` is `backend/src/main/java/com/inventory`, `BT` is `backend/src/test/
 
 ## Phase 7: Verify and document (pack T08)
 
-- [ ] T030 Run all of quickstart.md and record AC01 to AC15 in docs/sdd/TESTING.md
+- [ ] T030 Run all of quickstart.md and record AC01 to AC16 in docs/sdd/TESTING.md
 - [ ] T031 Rehearse both ways back on a restored backup: switch off, and the older version with a new JWT_SECRET
 - [ ] T032 Update README, docs/deployment.md and the Postman collection, and add the ADR to ARCHITECTURE_DECISIONS.md
 - [ ] T037 Switch on: backup, Railway variables, sign-in by the owner as employee and administrator, comparison. Needs its own approval
 
 ## Dependencies
 
-Phases run in order, except T027, which comes before T021. The pull requests 7.0 to 7.6 are in [architecture.md](architecture.md#18-milestones-and-pull-requests). T010 needs T008. T011 needs T007 and T010. T015 to T019 need T010. T033 comes before T019. T034 needs T015. T023 to T026 need T015 and T016. T028 needs T011.
+Phases run in order, except T027, which comes before T021. The pull requests 7.0 to 7.6 are in [architecture.md](architecture.md#18-milestones-and-pull-requests). T027 needs T038. T010 needs T008. T011 needs T007 and T010. T015 to T019 need T010. T033 comes before T019. T034 needs T015. T023 to T026 need T015 and T016. T028 needs T011.

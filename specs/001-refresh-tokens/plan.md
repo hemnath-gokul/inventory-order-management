@@ -24,7 +24,7 @@ Keep today's bearer token, but make it short-lived and tie it to a session row i
 | 2 Stock and idempotency | Pass if FR-003 and FR-012 hold |
 | 3 Money and time | Pass. Expiry uses UTC |
 | 4 Flyway | Pass. New V11, no edits to applied versions |
-| 5 Security | D1 to D8 decided, D9 and D12 open. CSRF and origin checks on every cookie route |
+| 5 Security | D1 to D8 and D12 decided, the seconds of D9 and D13 open. CSRF and origin checks on every cookie route |
 | 6 Evidence | Pass. Baseline is green in UTC and Asia/Kolkata. See `docs/sdd/TESTING.md` |
 | 7 Completion | Checked in the last phase |
 
@@ -36,7 +36,7 @@ Seven steps, 7.0 to 7.6, one pull request each. Content, order and what goes liv
 
 ```text
 backend/src/main/java/com/inventory/
-├── config/      SecurityConfig, JwtAuthenticationFilter, JwtProperties, + session settings
+├── config/      SecurityConfig, JwtAuthenticationFilter, JwtProperties, + session settings, + visitor's address
 ├── controller/  AuthController
 ├── entity/      + AuthSession, RefreshCredential
 ├── repository/  + matching repositories
