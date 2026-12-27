@@ -17,6 +17,10 @@ export const authApi = {
     return data;
   },
 
+  async changePassword(payload: { currentPassword: string; newPassword: string }): Promise<void> {
+    await axiosClient.post('/api/auth/change-password', payload);
+  },
+
   async me(): Promise<UserResponse> {
     const { data } = await axiosClient.get<UserResponse>('/api/auth/me');
     return data;

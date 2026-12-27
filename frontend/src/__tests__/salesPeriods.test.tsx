@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { SalesChart } from '../components/SalesChart';
 import type { SalesReportRowResponse } from '../api/types';
-import { axisSteps, compareWords, salesPoints, salesRequests } from '../utils/salesPeriods';
+import { axisSteps, compareWords, periodsBetween, salesPoints, salesRequests } from '../utils/salesPeriods';
 
 const row = (period: string, revenue: number) => ({ period, revenue, orderCount: 2 }) as SalesReportRowResponse;
 
@@ -37,6 +37,21 @@ describe('salesPoints', () => {
     expect(points).toHaveLength(12);
     expect(points[0]).toMatchObject({ key: '2026-02', revenue: 10 });
     expect(points.at(-1)).toMatchObject({ label: 'January 2027', revenue: 30, before: 20 });
+  });
+});
+
+describe('periodsBetween', () => {
+  it('names weeks like the server, also around New Year', () => {
+    // 1 January 2027 is a Friday, so its week still belongs to 2026.
+    expect(periodsBetween('2026-12-24', '2027-01-04', 'WEEK').map((p) => [p.key, p.label])).toEqual([
+      ['2026-W52', 'Week of 21 Dec'], ['2026-W53', 'Week of 28 Dec'], ['2027-W01', 'Week of 4 Jan'],
+    ]);
+    expect(periodsBetween('2024-12-30', '2024-12-30', 'WEEK')[0].key).toBe('2025-W01');
+  });
+
+  it('has every day and month once', () => {
+    expect(periodsBetween('2028-02-28', '2028-03-01', 'DAY').map((p) => p.label)).toEqual(['Mon 28 Feb', 'Tue 29 Feb', 'Wed 1 Mar']);
+    expect(periodsBetween('2026-11-30', '2027-01-01', 'MONTH').map((p) => p.key)).toEqual(['2026-11', '2026-12', '2027-01']);
   });
 });
 

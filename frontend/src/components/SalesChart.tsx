@@ -5,16 +5,16 @@ import { axisSteps, type SalesPoint } from '../utils/salesPeriods';
 
 interface SalesChartProps {
   points: SalesPoint[];
-  /** What the short line above a column means. */
-  markLabel: string;
+  /** What the short line above a column means. Without it, nothing is compared. */
+  markLabel?: string;
   asTable?: boolean;
 }
 
 const HEIGHT = 176;
 const HIDDEN = { position: 'absolute', width: '1px', height: '1px', overflow: 'hidden', clipPath: 'inset(50%)' } as const;
 
-function describe(point: SalesPoint, markLabel: string) {
-  return `${point.label}: sales ${formatCurrency(point.revenue)}, ${formatInteger(point.orders)} ${point.orders === 1 ? 'order' : 'orders'}. ${markLabel}: ${formatCurrency(point.before)}`;
+function describe(point: SalesPoint, markLabel?: string) {
+  return `${point.label}: sales ${formatCurrency(point.revenue)}, ${formatInteger(point.orders)} ${point.orders === 1 ? 'order' : 'orders'}.${markLabel ? ` ${markLabel}: ${formatCurrency(point.before)}` : ''}`;
 }
 
 /** Columns for the sales, a short line for the period before. The arrow keys read the columns one by one. */
@@ -30,7 +30,7 @@ export function SalesChart({ points, markLabel, asTable = false }: SalesChartPro
               <TableCell>Period</TableCell>
               <TableCell align="right">Sales</TableCell>
               <TableCell align="right">Orders</TableCell>
-              <TableCell align="right">{markLabel}</TableCell>
+              {markLabel ? <TableCell align="right">{markLabel}</TableCell> : null}
             </TableRow>
           </TableHead>
           <TableBody>
@@ -39,7 +39,7 @@ export function SalesChart({ points, markLabel, asTable = false }: SalesChartPro
                 <TableCell>{point.label}</TableCell>
                 <TableCell align="right">{formatCurrency(point.revenue)}</TableCell>
                 <TableCell align="right">{formatInteger(point.orders)}</TableCell>
-                <TableCell align="right" sx={{ color: 'text.secondary' }}>{formatCurrency(point.before)}</TableCell>
+                {markLabel ? <TableCell align="right" sx={{ color: 'text.secondary' }}>{formatCurrency(point.before)}</TableCell> : null}
               </TableRow>
             ))}
           </TableBody>
@@ -48,10 +48,10 @@ export function SalesChart({ points, markLabel, asTable = false }: SalesChartPro
     );
   }
 
-  const steps = axisSteps(Math.max(...points.flatMap((point) => [point.revenue, point.before])));
+  const steps = axisSteps(Math.max(...points.flatMap((point) => [point.revenue, point.before ?? 0])));
   const top = steps[steps.length - 1] ?? 1;
   const many = points.length > 12;
-  const every = many ? 5 : 1;
+  const every = many ? Math.max(5, Math.ceil(points.length / 8)) : 1;
   const share = (value: number) => `${Math.max(0, (value / top) * 100)}%`;
 
   return (
@@ -60,7 +60,7 @@ export function SalesChart({ points, markLabel, asTable = false }: SalesChartPro
         <Box
           tabIndex={0}
           role="group"
-          aria-label="Sales chart. Use the left and right arrow keys to read each column, or open the table."
+          aria-label="Sales chart. Use the left and right arrow keys to read each column. The table has the same numbers."
           onKeyDown={(event) => {
             const move = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
             if (move === undefined) return;
@@ -90,8 +90,7 @@ export function SalesChart({ points, markLabel, asTable = false }: SalesChartPro
                   Sales {formatCurrency(point.revenue)}
                   <br />
                   {formatInteger(point.orders)} {point.orders === 1 ? 'order' : 'orders'}
-                  <br />
-                  {markLabel} {formatCurrency(point.before)}
+                  {markLabel ? <><br />{markLabel} {formatCurrency(point.before)}</> : null}
                 </>
               }
             >
@@ -107,7 +106,7 @@ export function SalesChart({ points, markLabel, asTable = false }: SalesChartPro
                     width: many ? '62%' : 'min(56%, 26px)', height: share(point.revenue), bgcolor: 'chart.bar', borderRadius: '3px 3px 0 0',
                   }}
                 />
-                {point.before > 0 ? (
+                {point.before ? (
                   <Box
                     sx={{
                       position: 'absolute', bottom: share(point.before), left: '50%', transform: 'translate(-50%, 50%)',
@@ -135,10 +134,12 @@ export function SalesChart({ points, markLabel, asTable = false }: SalesChartPro
           <Box sx={{ width: 10, height: 10, borderRadius: 0.35, bgcolor: 'chart.bar' }} />
           Sales
         </span>
-        <span>
-          <Box sx={{ width: 14, height: 2, bgcolor: 'chart.mark' }} />
-          {markLabel}
-        </span>
+        {markLabel ? (
+          <span>
+            <Box sx={{ width: 14, height: 2, bgcolor: 'chart.mark' }} />
+            {markLabel}
+          </span>
+        ) : null}
       </Box>
     </Box>
   );

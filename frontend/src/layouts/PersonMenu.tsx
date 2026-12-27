@@ -1,20 +1,27 @@
-import { useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import { Avatar, Box, ButtonBase, Divider, ListItemIcon, Menu, MenuItem, Typography } from '@mui/material';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
+import KeyOutlinedIcon from '@mui/icons-material/KeyOutlined';
 import LogoutOutlinedIcon from '@mui/icons-material/LogoutOutlined';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
-import { formatRoleLabel } from '../utils/formatters';
+import { initialsOf, roleName } from '../utils/person';
 
-function initials(name = '') {
-  const words = name.trim().split(/\s+/);
-  return ((words[0]?.[0] ?? '') + (words.length > 1 ? words[words.length - 1][0] : '')).toUpperCase() || '?';
-}
+// Loaded when they are opened, so that the first page stays small.
+const ProfileDialog = lazy(() => import('../components/ProfileDialogs').then((m) => ({ default: m.ProfileDialog })));
+const ChangePasswordDialog = lazy(() => import('../components/ProfileDialogs').then((m) => ({ default: m.ChangePasswordDialog })));
 
 export function PersonMenu() {
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+  const [open, setOpen] = useState<'profile' | 'password' | null>(null);
+  const close = () => setOpen(null);
+  const signOut = () => {
+    setAnchor(null);
+    logout();
+    navigate('/login', { replace: true });
+  };
 
   return (
     <>
@@ -26,7 +33,7 @@ export function PersonMenu() {
         sx={{ display: 'flex', gap: 0.5, p: '3px 6px 3px 3px', minHeight: 40, borderRadius: 99, color: 'inherit' }}
       >
         <Avatar sx={{ width: 30, height: 30, fontSize: '0.78rem', fontWeight: 650, bgcolor: 'accent.wash', color: 'accent.ink' }}>
-          {initials(user?.fullName)}
+          {initialsOf(user?.fullName)}
         </Avatar>
         <ExpandMoreIcon aria-hidden="true" sx={{ fontSize: 18, display: { xs: 'none', md: 'block' } }} />
       </ButtonBase>
@@ -44,23 +51,32 @@ export function PersonMenu() {
             {user?.email}
           </Typography>
           <Typography variant="caption" color="text.secondary">
-            {formatRoleLabel(user?.role)}
+            {roleName(user?.role)}
           </Typography>
         </Box>
         <Divider />
         <MenuItem
           onClick={() => {
             setAnchor(null);
-            logout();
-            navigate('/login', { replace: true });
+            setOpen('profile');
           }}
         >
+          <ListItemIcon>
+            <KeyOutlinedIcon fontSize="small" />
+          </ListItemIcon>
+          Profile and password
+        </MenuItem>
+        <MenuItem onClick={signOut}>
           <ListItemIcon>
             <LogoutOutlinedIcon fontSize="small" />
           </ListItemIcon>
           Sign out
         </MenuItem>
       </Menu>
+      <Suspense fallback={null}>
+        {open === 'profile' ? <ProfileDialog onSignOut={signOut} onChangePassword={() => setOpen('password')} onClose={close} /> : null}
+        {open === 'password' ? <ChangePasswordDialog onClose={close} /> : null}
+      </Suspense>
     </>
   );
 }

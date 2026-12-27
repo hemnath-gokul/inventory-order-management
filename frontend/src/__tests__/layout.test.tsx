@@ -123,6 +123,21 @@ describe('AppLayout', () => {
     expect(logout).toHaveBeenCalledOnce();
     expect(screen.getByRole('heading', { name: 'Sign in' })).toBeInTheDocument();
   });
+
+  it.each([
+    ['ROLE_EMPLOYEE', 'The ones you created', false],
+    ['ROLE_DEMO', 'All orders', true],
+  ] as const)('shows %s the profile', async (role, orders, shared) => {
+    renderAt('/', role);
+    await userEvent.click(screen.getByRole('button', { name: 'Your account: Asha Rao' }));
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Profile and password' }));
+    const dialog = within(await screen.findByRole('dialog', { name: 'Profile and password' }));
+    expect(dialog.getByText(orders)).toBeInTheDocument();
+    const button = dialog.getByRole('button', { name: 'Change password' });
+    expect(button.getAttribute('aria-disabled') === 'true').toBe(shared);
+    await userEvent.click(button);
+    expect(Boolean(screen.queryByRole('dialog', { name: 'Change your password' }))).toBe(!shared);
+  });
 });
 
 describe('GlobalSearch', () => {

@@ -98,13 +98,6 @@ export function formatWhen(value: string): string {
   return days === 0 || days === 1 ? `${days ? 'Yesterday' : 'Today'}, ${timeFormatter.format(date)}` : formatDateTime(value);
 }
 
-export function formatRoleLabel(role: string | undefined): string {
-  if (!role) {
-    return 'User';
-  }
-  return role.replace(/^ROLE_/, '');
-}
-
 /** A business date (YYYY-MM-DD) counted back from today at the store, wherever the visitor is. */
 export function daysAgoDateParam(days: number): string {
   const parts = businessDateFormatter.formatToParts(new Date());

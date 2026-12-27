@@ -13,8 +13,7 @@ import type { DashboardSummaryResponse, OrderStatus } from '../api/types';
 import { Choice } from '../components/Choice';
 import { Compared } from '../components/Compared';
 import { EmptyState } from '../components/EmptyState';
-import { ErrorState } from '../components/ErrorState';
-import { LoadingState } from '../components/LoadingState';
+import { Loaded } from '../components/Loaded';
 import { PageTitle } from '../components/PageHeader';
 import { Panel } from '../components/Panel';
 import { SalesChart } from '../components/SalesChart';
@@ -304,13 +303,6 @@ function LowAside({ text, more }: { text: string; more: boolean }) {
   );
 }
 
-/** Loading, failed or there. Each card for itself, so that one failure does not hide the others. */
-function Loaded<T>({ query, rows, children }: { query: UseQueryResult<T>; rows: number; children: (data: T) => ReactNode }) {
-  if (query.data !== undefined) return <>{children(query.data)}</>;
-  if (query.isError) return <ErrorState message={extractErrorMessage(query.error)} onRetry={() => query.refetch()} />;
-  return <LoadingState variant="table" rows={rows - 1} />;
-}
-
 interface FiguresProps {
   summary?: DashboardSummaryResponse;
   withMoney: boolean;
@@ -384,7 +376,7 @@ function Figures({ summary, withMoney, lowText, today, points, range }: FiguresP
 function SalesPanel({ query, range, choice }: { query: UseQueryResult<SalesPoint[]>; range: SalesRange; choice: ReactNode }) {
   const [asTable, setAsTable] = useState(false);
   const words = RANGE_WORDS[range];
-  const sum = (points: SalesPoint[], key: 'revenue' | 'before') => points.reduce((total, point) => total + point[key], 0);
+  const sum = (points: SalesPoint[], key: 'revenue' | 'before') => points.reduce((total, point) => total + (point[key] ?? 0), 0);
   return (
     <Panel
       title="Sales"

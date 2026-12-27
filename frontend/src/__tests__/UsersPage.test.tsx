@@ -1,12 +1,10 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { UserResponse } from '../api/types';
 import { usersApi } from '../api/usersApi';
-import { AuthContext, type AuthContextValue } from '../context/auth-context';
-import { ToastProvider } from '../context/ToastContext';
 import { UsersPage } from '../pages/UsersPage';
+import { page, renderPage } from '../test/purchaseOrderTestUtils';
 
 vi.mock('../api/usersApi', () => ({
   usersApi: {
@@ -38,215 +36,150 @@ const employee: UserResponse = {
   updatedAt: '2026-12-02T10:00:00Z',
 };
 
-function renderUsers(role: 'ROLE_ADMIN' | 'ROLE_DEMO' = 'ROLE_ADMIN') {
-  const queryClient = new QueryClient({
-    defaultOptions: { queries: { retry: false } },
-  });
+const demo: UserResponse = { ...employee, id: 3, fullName: 'Dana Demo', email: 'demo@inventory.local', role: 'ROLE_DEMO', enabled: true };
 
-  const authValue: AuthContextValue = {
-    user: { id: 1, fullName: 'Alice Admin', email: 'alice@inventory.local', role },
-    token: 'mock-jwt',
-    isAuthenticated: true,
-    isLoading: false,
-    login: vi.fn().mockResolvedValue(undefined),
-    loginAsDemo: vi.fn().mockResolvedValue(undefined),
-    logout: vi.fn(),
-    hasRole: (roles) => roles.includes(role),
-  };
-
-  return render(
-    <QueryClientProvider client={queryClient}>
-      <AuthContext.Provider value={authValue}>
-        <ToastProvider>
-          <UsersPage />
-        </ToastProvider>
-      </AuthContext.Provider>
-    </QueryClientProvider>,
-  );
-}
+// The signed-in person has the id 1, like Alice.
+const renderUsers = (role: 'ROLE_ADMIN' | 'ROLE_DEMO' = 'ROLE_ADMIN') =>
+  renderPage(<UsersPage />, { role, path: '/users', initialEntry: '/users' });
 
 describe('UsersPage', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.mocked(usersApi.list).mockResolvedValue({
-      content: [admin, employee],
-      page: 0,
-      size: 20,
-      totalElements: 2,
-      totalPages: 1,
-    });
+    vi.mocked(usersApi.list).mockResolvedValue(page([admin, employee, demo]));
   });
 
-  it('shows the user list to the demo account without any edit controls', async () => {
+  it('lets the demo look, but change nothing', async () => {
+    const user = userEvent.setup();
     renderUsers('ROLE_DEMO');
-
-    expect(await screen.findByText('Ben Employee')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /create user/i })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /edit alice admin/i })).not.toBeInTheDocument();
+    for (const name of ['Edit Ben Employee', 'Set a new password for Ben Employee', 'Enable Ben Employee', 'Add user']) {
+      const button = await screen.findByRole('button', { name });
+      expect(button).toHaveAttribute('aria-disabled', 'true');
+      await user.click(button);
+    }
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
-  it('lists users with role and status chips', async () => {
+  it('lists everybody with role and state, and what can be changed', async () => {
     renderUsers();
-
-    expect(await screen.findByText('Alice Admin')).toBeInTheDocument();
+    expect(await screen.findByText('Alice Admin (you)')).toBeInTheDocument();
     expect(screen.getByText('ben@inventory.local')).toBeInTheDocument();
-    expect(screen.getByText('ADMIN')).toBeInTheDocument();
-    expect(screen.getByText('EMPLOYEE')).toBeInTheDocument();
-    expect(screen.getByText('Active')).toBeInTheDocument();
+    expect(screen.getByText('Administrator')).toBeInTheDocument();
+    expect(screen.getByText('Employee')).toBeInTheDocument();
     expect(screen.getByText('Disabled')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Disable Alice Admin' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Enable Ben Employee' })).toBeInTheDocument();
+    // The server refuses both, so they are not offered.
+    expect(screen.queryByRole('button', { name: 'Disable Alice Admin' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Edit Dana Demo' })).not.toBeInTheDocument();
+    expect(screen.getByText('Set up on the server')).toBeInTheDocument();
   });
 
-  it('sends the debounced search term to the API', async () => {
+  it('searches after a short pause', async () => {
     const user = userEvent.setup();
     renderUsers();
-    await screen.findByText('Alice Admin');
-
-    await user.type(screen.getByLabelText('Search users'), 'ben');
-
-    await waitFor(() =>
-      expect(usersApi.list).toHaveBeenCalledWith(expect.objectContaining({ search: 'ben', page: 0 })),
-    );
+    await user.type(await screen.findByLabelText('Name or email'), 'ben');
+    await waitFor(() => expect(usersApi.list).toHaveBeenLastCalledWith(expect.objectContaining({ search: 'ben', page: 0 })));
   });
 
-  it('rejects a weak password when creating a user', async () => {
+  async function fillNewUser(password: string) {
     const user = userEvent.setup();
     renderUsers();
-    await screen.findByText('Alice Admin');
+    await user.click(await screen.findByRole('button', { name: 'Add user' }));
+    const dialog = within(await screen.findByRole('dialog', { name: 'Add user' }));
+    await user.type(dialog.getByLabelText('Name'), 'Cara Clerk');
+    await user.type(dialog.getByLabelText('Email'), 'cara@inventory.local');
+    await user.type(dialog.getByLabelText('First password'), password);
+    await user.click(dialog.getByRole('button', { name: 'Add user' }));
+    return dialog;
+  }
 
-    await user.click(screen.getByRole('button', { name: 'Create User' }));
-    const dialog = await screen.findByRole('dialog');
-    await user.type(within(dialog).getByLabelText('Full Name'), 'Cara Clerk');
-    await user.type(within(dialog).getByLabelText('Email'), 'cara@inventory.local');
-    await user.type(within(dialog).getByLabelText('Password'), 'password');
-    await user.click(within(dialog).getByRole('button', { name: 'Create User' }));
-
-    expect(
-      await within(dialog).findByText('At least 8 characters with 1 letter and 1 digit'),
-    ).toBeInTheDocument();
+  it('refuses a weak password for a new user', async () => {
+    const dialog = await fillNewUser('password');
+    await waitFor(() => expect(dialog.getByLabelText('First password')).toBeInvalid());
     expect(usersApi.create).not.toHaveBeenCalled();
   });
 
-  it('creates an employee by default with a valid form', async () => {
-    const user = userEvent.setup();
-    vi.mocked(usersApi.create).mockResolvedValue({ ...employee, id: 3, fullName: 'Cara Clerk' });
-
-    renderUsers();
-    await screen.findByText('Alice Admin');
-
-    await user.click(screen.getByRole('button', { name: 'Create User' }));
-    const dialog = await screen.findByRole('dialog');
-    await user.type(within(dialog).getByLabelText('Full Name'), 'Cara Clerk');
-    await user.type(within(dialog).getByLabelText('Email'), 'cara@inventory.local');
-    await user.type(within(dialog).getByLabelText('Password'), 'Passw0rd1');
-    await user.click(within(dialog).getByRole('button', { name: 'Create User' }));
-
-    await waitFor(() => expect(usersApi.create).toHaveBeenCalled());
-    expect(vi.mocked(usersApi.create).mock.calls[0][0]).toEqual({
-      fullName: 'Cara Clerk',
-      email: 'cara@inventory.local',
-      password: 'Passw0rd1',
-      role: 'EMPLOYEE',
+  it('adds an employee unless another role is chosen', async () => {
+    vi.mocked(usersApi.create).mockResolvedValue({ ...employee, id: 4, fullName: 'Cara Clerk' });
+    await fillNewUser('Passw0rd1');
+    expect(await screen.findByText('User added')).toBeInTheDocument();
+    expect(usersApi.create).toHaveBeenCalledWith({
+      fullName: 'Cara Clerk', email: 'cara@inventory.local', password: 'Passw0rd1', role: 'EMPLOYEE',
     });
-    expect(await screen.findByText('User created')).toBeInTheDocument();
   });
 
-  it('pre-fills the edit form with the mapped role and saves changes', async () => {
-    const user = userEvent.setup();
-    vi.mocked(usersApi.update).mockResolvedValue({ ...admin, fullName: 'Alice A. Admin' });
+  it('keeps what was typed when the server refuses the new user', async () => {
+    vi.mocked(usersApi.create).mockRejectedValue(new Error('Email already in use'));
+    const dialog = await fillNewUser('Passw0rd1');
+    expect(await dialog.findByText('Email already in use')).toBeInTheDocument();
+    expect(dialog.getByLabelText('Name')).toHaveValue('Cara Clerk');
+  });
 
+  it('changes name and role, and leaves the account as it was', async () => {
+    const user = userEvent.setup();
+    vi.mocked(usersApi.update).mockResolvedValue(employee);
+    renderUsers();
+    await user.click(await screen.findByRole('button', { name: 'Edit Ben Employee' }));
+    const dialog = within(await screen.findByRole('dialog', { name: 'Edit user' }));
+    await user.click(dialog.getByRole('combobox', { name: 'Role' }));
+    await user.click(await screen.findByRole('option', { name: /^Administrator/ }));
+    await user.click(dialog.getByRole('button', { name: 'Save user' }));
+    await waitFor(() => expect(usersApi.update).toHaveBeenCalledWith(2, { fullName: 'Ben Employee', role: 'ADMIN', enabled: false }));
+    expect(await screen.findByText('User saved')).toBeInTheDocument();
+  });
+
+  it('does not offer to change the own role', async () => {
+    const user = userEvent.setup();
+    vi.mocked(usersApi.update).mockResolvedValue(admin);
     renderUsers();
     await user.click(await screen.findByRole('button', { name: 'Edit Alice Admin' }));
-
-    const dialog = await screen.findByRole('dialog');
-    const nameInput = within(dialog).getByLabelText('Full Name');
-    expect(nameInput).toHaveValue('Alice Admin');
-    expect(within(dialog).getByRole('combobox')).toHaveTextContent('Admin');
-    expect(within(dialog).getByLabelText('Account enabled')).toBeChecked();
-
-    await user.clear(nameInput);
-    await user.type(nameInput, 'Alice A. Admin');
-    await user.click(within(dialog).getByRole('button', { name: 'Save Changes' }));
-
-    await waitFor(() =>
-      expect(usersApi.update).toHaveBeenCalledWith(1, {
-        fullName: 'Alice A. Admin',
-        role: 'ADMIN',
-        enabled: true,
-      }),
-    );
-    expect(await screen.findByText('User updated')).toBeInTheDocument();
+    const dialog = within(await screen.findByRole('dialog', { name: 'Edit user' }));
+    expect(dialog.queryByRole('combobox')).not.toBeInTheDocument();
+    expect(dialog.getByText(/You cannot change your own role/)).toBeInTheDocument();
+    await user.type(dialog.getByLabelText('Name'), ' Rao');
+    await user.click(dialog.getByRole('button', { name: 'Save user' }));
+    await waitFor(() => expect(usersApi.update).toHaveBeenCalledWith(1, { fullName: 'Alice Admin Rao', role: 'ADMIN', enabled: true }));
   });
 
-  it('disables an active user after confirmation', async () => {
+  it.each([
+    [false, 'Enable', 'User enabled'],
+    [true, 'Disable', 'User disabled'],
+  ])('switches an account (enabled: %s) only after a question', async (enabled, verb, toast) => {
     const user = userEvent.setup();
-    vi.mocked(usersApi.updateStatus).mockResolvedValue({ ...admin, enabled: false });
-
+    vi.mocked(usersApi.list).mockResolvedValue(page([admin, { ...employee, enabled }]));
+    vi.mocked(usersApi.updateStatus).mockResolvedValue(employee);
     renderUsers();
-    await user.click(await screen.findByRole('button', { name: 'Disable Alice Admin' }));
-
-    const dialog = await screen.findByRole('dialog', { name: 'Disable user?' });
-    expect(within(dialog).getByText(/They will no longer be able to sign in/)).toBeInTheDocument();
-    await user.click(within(dialog).getByRole('button', { name: 'Disable' }));
-
-    await waitFor(() => expect(usersApi.updateStatus).toHaveBeenCalledWith(1, false));
-    expect(await screen.findByText('User disabled')).toBeInTheDocument();
+    await user.click(await screen.findByRole('button', { name: `${verb} Ben Employee` }));
+    const dialog = within(await screen.findByRole('dialog', { name: `${verb} Ben Employee?` }));
+    expect(usersApi.updateStatus).not.toHaveBeenCalled();
+    await user.click(dialog.getByRole('button', { name: `${verb} user` }));
+    await waitFor(() => expect(usersApi.updateStatus).toHaveBeenCalledWith(2, !enabled));
+    expect(await screen.findByText(toast)).toBeInTheDocument();
   });
 
-  it('re-enables a disabled user after confirmation', async () => {
-    const user = userEvent.setup();
-    vi.mocked(usersApi.updateStatus).mockResolvedValue({ ...employee, enabled: true });
-
-    renderUsers();
-    await user.click(await screen.findByRole('button', { name: 'Enable Ben Employee' }));
-
-    const dialog = await screen.findByRole('dialog', { name: 'Enable user?' });
-    await user.click(within(dialog).getByRole('button', { name: 'Enable' }));
-
-    await waitFor(() => expect(usersApi.updateStatus).toHaveBeenCalledWith(2, true));
-    expect(await screen.findByText('User enabled')).toBeInTheDocument();
-  });
-
-  it('resets a password once it meets the policy', async () => {
+  it('sets a new password once it is strong enough', async () => {
     const user = userEvent.setup();
     vi.mocked(usersApi.resetPassword).mockResolvedValue(undefined);
-
     renderUsers();
-    await user.click(await screen.findByRole('button', { name: 'Reset password for Ben Employee' }));
-
-    const dialog = await screen.findByRole('dialog');
-    const passwordInput = within(dialog).getByLabelText('New Password');
-
-    await user.type(passwordInput, 'short1');
-    await user.click(within(dialog).getByRole('button', { name: 'Reset Password' }));
-    expect(
-      await within(dialog).findByText('At least 8 characters with 1 letter and 1 digit'),
-    ).toBeInTheDocument();
+    await user.click(await screen.findByRole('button', { name: 'Set a new password for Ben Employee' }));
+    const dialog = within(await screen.findByRole('dialog', { name: 'Set a new password' }));
+    const field = dialog.getByLabelText('New password');
+    await user.type(field, 'short1');
+    await user.click(dialog.getByRole('button', { name: 'Set password' }));
+    await waitFor(() => expect(field).toBeInvalid());
     expect(usersApi.resetPassword).not.toHaveBeenCalled();
 
-    await user.clear(passwordInput);
-    await user.type(passwordInput, 'NewPassw0rd');
-    await user.click(within(dialog).getByRole('button', { name: 'Reset Password' }));
-
+    await user.clear(field);
+    await user.type(field, 'NewPassw0rd');
+    await user.click(dialog.getByRole('button', { name: 'Set password' }));
     await waitFor(() => expect(usersApi.resetPassword).toHaveBeenCalledWith(2, 'NewPassw0rd'));
-    expect(await screen.findByText('Password reset')).toBeInTheDocument();
+    expect(await screen.findByText('Password set')).toBeInTheDocument();
   });
 
-  it('shows the API error when creating a user fails', async () => {
+  it('asks for the current password when it is the own one', async () => {
     const user = userEvent.setup();
-    vi.mocked(usersApi.create).mockRejectedValue(new Error('Email already in use'));
-
     renderUsers();
-    await screen.findByText('Alice Admin');
-
-    await user.click(screen.getByRole('button', { name: 'Create User' }));
-    const dialog = await screen.findByRole('dialog');
-    await user.type(within(dialog).getByLabelText('Full Name'), 'Dup User');
-    await user.type(within(dialog).getByLabelText('Email'), 'alice@inventory.local');
-    await user.type(within(dialog).getByLabelText('Password'), 'Passw0rd1');
-    await user.click(within(dialog).getByRole('button', { name: 'Create User' }));
-
-    expect(await screen.findByText('Email already in use')).toBeInTheDocument();
+    await user.click(await screen.findByRole('button', { name: 'Change your password' }));
+    const dialog = within(await screen.findByRole('dialog', { name: 'Change your password' }));
+    expect(dialog.getByLabelText('Current password')).toBeInTheDocument();
   });
 });

@@ -72,6 +72,12 @@ async function serve(config: InternalAxiosRequestConfig): Promise<unknown> {
     return reply(config, 200, signedIn(server.session.person, server.session.id), headers);
   }
   if (!server.valid.has(token)) return reply(config, 401);
+  if (url === '/api/auth/change-password') {
+    if (JSON.parse(config.data).currentPassword !== 'Password123') return reply(config, 400, { message: 'Current password is incorrect' });
+    server.session = null;
+    server.valid.clear();
+    return reply(config, 200);
+  }
   if (url === '/api/products') return reply(config, 200, page([product]));
   if (url === '/api/orders' && config.method === 'post') return reply(config, 201, { id: 9, orderNumber: 'ORD-9', items: [] });
   if (url === '/api/categories' && config.method === 'post') return reply(config, 201, { id: 1 });
@@ -273,6 +279,27 @@ describe('a browser with a cookie session', () => {
     otherTab(null);
     expect(await screen.findByLabelText(/email/i)).toBeInTheDocument();
     expect(sessionStorage.getItem('stockledger_open_order')).toBeNull();
+  });
+
+  it('after a password change asks for the new password, because the server ended every session', async () => {
+    await openSignedIn();
+    await userEvent.click(screen.getByRole('button', { name: /^Your account/ }));
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Profile and password' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Change password' }));
+    const current = await screen.findByLabelText('Current password');
+    await userEvent.type(current, 'Wrong1234');
+    await userEvent.type(screen.getByLabelText('New password'), 'Better456');
+    await userEvent.click(screen.getByRole('button', { name: 'Change password' }));
+    expect(await screen.findByText('Current password is incorrect')).toBeInTheDocument();
+    expect(server.session).not.toBeNull();
+
+    await userEvent.clear(current);
+    await userEvent.type(current, 'Password123');
+    await userEvent.click(screen.getByRole('button', { name: 'Change password' }));
+    expect(await screen.findByText('Password changed. Sign in with the new one.')).toBeInTheDocument();
+    expect(screen.getByLabelText(/email/i)).toBeInTheDocument();
+    await waitFor(() => expect(localStorage).toHaveLength(0));
+    expect(JSON.stringify(sessionStorage)).not.toContain('Better456');
   });
 
   it('finishes a sign-out without an answer at the next visit, and renews nothing before', async () => {

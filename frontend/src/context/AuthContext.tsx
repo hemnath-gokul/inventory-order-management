@@ -240,9 +240,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     startSession(await authApi.demoLogin());
   }, [startSession]);
 
-  const logout = useCallback(() => {
+  const logout = useCallback((reason?: string) => {
     const finished = browserSession.signOut();
-    setNotice(null);
+    setNotice(reason ?? null);
     clearSession();
     finished.catch(() => setNotice(SIGN_OUT_UNCONFIRMED));
   }, [clearSession]);

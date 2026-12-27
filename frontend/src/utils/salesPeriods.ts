@@ -21,7 +21,8 @@ export interface SalesPoint {
   short: string;
   revenue: number;
   orders: number;
-  before: number;
+  /** Left out when there is no period to compare with. */
+  before?: number;
 }
 
 interface Part {
@@ -92,6 +93,38 @@ export function salesPoints(range: SalesRange, today: string, rows: SalesReportR
       before: byPeriod.get(earlier)?.revenue ?? 0,
     };
   });
+}
+
+/** The Monday of the week of a day. */
+function mondayOf(date: string): string {
+  return addDays(date, -((new Date(`${date}T00:00:00Z`).getUTCDay() + 6) % 7));
+}
+
+/** The name the server gives to a week, for example 2026-W53. A week belongs to the year of its Thursday. */
+function weekKey(monday: string): string {
+  const thursday = addDays(monday, 3);
+  const year = thursday.slice(0, 4);
+  const day = (Date.parse(`${thursday}T00:00:00Z`) - Date.parse(`${year}-01-01T00:00:00Z`)) / 86_400_000;
+  return `${year}-W${String(Math.floor(day / 7) + 1).padStart(2, '0')}`;
+}
+
+/** Every day, week or month from one day to another, also those without a sale. */
+export function periodsBetween(from: string, to: string, groupBy: SalesGroupBy) {
+  const periods: Pick<SalesPoint, 'key' | 'label' | 'short'>[] = [];
+  if (groupBy === 'DAY') {
+    for (let day = from; day <= to; day = addDays(day, 1)) {
+      periods.push({ key: day, label: `${weekday(day)} ${dayMonth(day)}`, short: dayMonth(day) });
+    }
+  } else if (groupBy === 'WEEK') {
+    for (let monday = mondayOf(from); monday <= to; monday = addDays(monday, 7)) {
+      periods.push({ key: weekKey(monday), label: `Week of ${dayMonth(monday)}`, short: dayMonth(monday) });
+    }
+  } else {
+    for (let key = from.slice(0, 7); key <= to.slice(0, 7); key = addMonths(key, 1)) {
+      periods.push({ key, label: monthYear(`${key}-01`), short: month(`${key}-01`) });
+    }
+  }
+  return periods;
 }
 
 /** Compares two amounts in words. Nothing to compare with gives no percentage. */

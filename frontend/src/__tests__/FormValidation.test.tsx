@@ -98,8 +98,8 @@ const forms = {
     valid: { Name: 'Asha' }, save: () => customersApi.create,
   },
   user: {
-    element: <UsersPage />, open: ['Create User'], submit: 'Create User',
-    valid: { 'Full Name': 'Ravi', Email: 'ravi@example.com', Password: 'Password1' }, save: () => usersApi.create,
+    element: <UsersPage />, open: ['Add user'], submit: 'Add user',
+    valid: { Name: 'Ravi', Email: 'ravi@example.com', 'First password': 'Password1' }, save: () => usersApi.create,
   },
 } satisfies Record<string, FormUnderTest>;
 
@@ -175,11 +175,11 @@ describe('form validation', () => {
     ['customer', 'Name', 'Enter a name', ' '],
     ['customer', 'Email (optional)', 'This is not a complete email address', 'asha.example.com'],
     ['customer', 'Address (optional)', 'Max 255 characters', 'x'.repeat(256)],
-    ['user', 'Full Name', 'Full name is required', ''],
-    ['user', 'Email', 'Email is required', ''],
-    ['user', 'Email', 'Enter a valid email', 'ravi@example'],
+    ['user', 'Name', 'Enter a name', ''],
+    ['user', 'Email', 'Enter an email address', ''],
+    ['user', 'Email', 'This is not a complete email address', 'ravi@example'],
     ['user', 'Email', 'Max 150 characters', `${'x'.repeat(150)}@example.com`],
-    ['user', 'Password', 'At least 8 characters with 1 letter and 1 digit', 'password'],
+    ['user', 'First password', 'At least 8 characters, with a letter and a number', 'password'],
   ])('%s: checks %s and says "%s"', async (name, label, message, value) => {
     const dialog = await submit(name, { [label]: value });
 

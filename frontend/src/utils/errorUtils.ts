@@ -13,7 +13,7 @@ export function extractErrorMessage(error: unknown, fallback = 'Something went w
         }
       }
       if (data.message) {
-        return data.message;
+        return data.message + reference(error.response);
       }
     }
     if (isServerUnreachable(error)) {
@@ -30,6 +30,12 @@ export function extractErrorMessage(error: unknown, fallback = 'Something went w
     return error.message;
   }
   return fallback;
+}
+
+/** An unexpected failure of the server is in its log under this number. */
+function reference(response?: { status: number; headers?: Record<string, unknown> }): string {
+  const id = response && response.status >= 500 ? response.headers?.['x-request-id'] : undefined;
+  return typeof id === 'string' && id ? ` If it happens again, give your administrator this reference: ${id}` : '';
 }
 
 /** Someone else changed the same thing first, or the server refused because of the current state. */
