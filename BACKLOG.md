@@ -205,6 +205,14 @@ or errors by level finds nothing, also when there are some. Until this is change
 
 AC: a warning and an error of the server are found with the level filter of Railway.
 
+### OPS-002: Nobody can sign in at the second Vercel address — Not started
+
+Found on 2026-12-27. Two Vercel projects publish `main`. The server allows only the address of the first one (`CORS_ALLOWED_ORIGINS`), so the second one shows the sign-in page, but every request is refused. **Decide before the forwarding is switched on in production (step C2):** redirect the second address to the first, or close the project, or support both. Both would need the allowed address, the proxy secret and later the session cookies for each. A redirect is the simplest. Vercel or Railway settings change only with approval of the owner.
+
+### UI-002: The redesign needs the correction of the selection fields — Not started
+
+Pull requests 64 to 72 were built on the version of `SearchSelect` that puts the old name back over the typed text. The correction is in `main` since pull request 60 (commit `4424e25`). **Done when:** `main` is merged into the redesign, `useMemo` for the current value **and** the new properties are both there, the four tests "keeps what is typed while the list arrives" pass, and the search is tried in a browser with more than 100 customers. **Before step D.**
+
 ### DEPS-002: Update the Java libraries with known findings — Done
 
 Tomcat, Jackson, Commons Lang and the Log4j API, on 2026-12-24. The versions, the checks and the rollback are in the

@@ -427,4 +427,11 @@ The deployment work is complete. These operational tasks are deferred. They need
 - **Found before the merge:** a field with an "All …" entry put its old name back over the text being typed, so the search looked for the wrong text. The unit tests had tried typing only without such an entry. Four new tests failed before the correction and pass now.
 - **Tests:** a throwaway database with 205 customers and 130 suppliers, categories and products. Search with the keyboard only, a kept choice after a search without result, an order for customer 187, filters, the product window, purchase orders and an employee, in Chrome, Firefox and WebKit.
 - **For the redesign:** pull requests 64 to 72 were built on the version with the fault. They need this correction before they are merged.
-- **Next:** the secret on a Vercel preview (T040), then pull requests 57 to 59. Needs its own approval.
+- **Next:** the secret on a Vercel preview (T040), see below.
+
+## 2026-12-27: the proxy secret on a preview (T040)
+
+- **Tested with a throwaway value:** Vercel adds the protected variable to forwarded requests, a value from outside is replaced, and a wrong or missing secret is never accepted. It is in no public file, answer or log. [Results](../../specs/001-refresh-tokens/contracts/vercel-proxy.md#result-of-t040-27-december-2026).
+- **The live server was not contacted**, and nothing was merged. The temporary branch is deleted.
+- **New in the backlog:** OPS-002, nobody can sign in at the second Vercel address. UI-002, the redesign needs the correction of the selection fields.
+- **Next, each with its own approval:** decide OPS-002, then the secret on both servers, then pull requests 57 to 59.

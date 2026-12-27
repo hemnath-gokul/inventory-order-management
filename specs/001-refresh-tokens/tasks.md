@@ -47,7 +47,7 @@ Paths: `BE` is `backend/src/main/java/com/inventory`, `BT` is `backend/src/test/
 - [x] T034 [US4] Bearer-only tests in BT/ApiClientAuthIntegrationTest.java: /login sets no cookie, ignores one that is sent, needs no CSRF token, shares the login limit with /session, and its token stops after an admin reset (FR-008, FR-011, D5)
 
 - [x] T038 [US2] Failing tests first, then the visitor's address in BE/config: `x-vercel-forwarded-for` only with the correct `PROXY_SHARED_SECRET` or, during a change, `PROXY_SHARED_SECRET_PREVIOUS`, else as today. All cases of the table in architecture.md, section 16. Used by the login limit and the log. Never log the secret (FR-016, D13). Released **before** T027
-- [ ] T040 [US2] Test the real Vercel variable on a preview that is never merged, with a throwaway value: it arrives as header, a value from outside is replaced, and it is not in the built files. **Before T027.** Creating the variable needs its own approval (FR-016, D13)
+- [x] T040 [US2] Test the real Vercel variable on a preview that is never merged, with a throwaway value: it arrives as header, a value from outside is replaced, and it is not in the built files. **Before T027.** Creating the variable needs its own approval (FR-016, D13). Done 2026-12-27, results in [vercel-proxy.md](contracts/vercel-proxy.md#result-of-t040-27-december-2026)
 
 ## Phase 5: Browser (pack T06)
 
