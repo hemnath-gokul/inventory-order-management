@@ -29,12 +29,14 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.support.PageableExecutionUtils;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -83,8 +85,7 @@ public class OrderService {
             String idempotencyKey,
             String requestFingerprint) {
         List<OrderItemRequest> sortedItems = validateAndSortItems(request.items());
-        User actor = userRepository.findByEmailIgnoreCase(actingUserEmail)
-                .orElseThrow(() -> new ResourceNotFoundException("User", "email", actingUserEmail));
+        User actor = findUser(actingUserEmail);
 
         Customer customer = resolveActiveCustomerOrNull(request.customerId());
 
@@ -191,8 +192,7 @@ public class OrderService {
             String actingUserEmail,
             String idempotencyKey,
             String requestFingerprint) {
-        User actor = userRepository.findByEmailIgnoreCase(actingUserEmail)
-                .orElseThrow(() -> new ResourceNotFoundException("User", "email", actingUserEmail));
+        User actor = findUser(actingUserEmail);
         return orderRepository.findWithDetailsByCreatedByIdAndIdempotencyKey(actor.getId(), idempotencyKey)
                 .map(order -> {
                     if (!Objects.equals(order.getRequestFingerprint(), requestFingerprint)) {
@@ -215,18 +215,20 @@ public class OrderService {
             String callerEmail,
             boolean isAdmin,
             Pageable pageable) {
-        String createdByFilter = isAdmin ? null : callerEmail;
-        Pageable safePageable = QueryUtils.sanitizePageable(pageable, ALLOWED_SORT_FIELDS, "createdAt");
-        Page<OrderSummaryResponse> page = orderRepository
-                .searchOrders(
-                        status,
-                        customerId,
-                        businessClock.parseFilterToUtc(dateFrom),
-                        businessClock.parseFilterToUtc(dateTo),
-                        QueryUtils.trimToNull(search),
-                        createdByFilter,
-                        safePageable)
-                .map(orderMapper::toOrderSummaryResponse);
+        Long createdById = isAdmin ? null : findUser(callerEmail).getId();
+        LocalDateTime from = businessClock.parseFilterToUtc(dateFrom);
+        LocalDateTime to = businessClock.parseFilterToUtc(dateTo);
+        String text = QueryUtils.trimToNull(search);
+        Pageable safePageable = QueryUtils.withIdLast(
+                QueryUtils.sanitizePageable(pageable, ALLOWED_SORT_FIELDS, "createdAt"));
+
+        List<Long> ids = orderRepository.findPageOfIds(status, customerId, from, to, text, createdById, safePageable);
+        Map<Long, Order> orders = orderRepository.findForListByIdIn(ids).stream()
+                .collect(Collectors.toMap(Order::getId, Function.identity()));
+        Page<OrderSummaryResponse> page = PageableExecutionUtils.getPage(
+                ids.stream().map(orders::get).map(orderMapper::toOrderSummaryResponse).toList(),
+                safePageable,
+                () -> orderRepository.countForList(status, customerId, from, to, text, createdById));
         return PageResponse.from(page);
     }
 
@@ -339,6 +341,11 @@ public class OrderService {
             throw new InsufficientStockException(
                     "Insufficient stock for products: " + String.join(", ", shortages));
         }
+    }
+
+    private User findUser(String email) {
+        return userRepository.findByEmailIgnoreCase(email)
+                .orElseThrow(() -> new ResourceNotFoundException("User", "email", email));
     }
 
     private Order findOrderWithDetails(Long id) {
