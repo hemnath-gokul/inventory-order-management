@@ -11,31 +11,34 @@ Paths: `BE` is `backend/src/main/java/com/inventory`, `BT` is `backend/src/test/
 - [x] T001 Get owner answers for D1 to D8 in research.md and record them in docs/sdd/DECISIONS.md. Done 2026-12-24
 - [x] T002 Record branch, HEAD, migration head and a green baseline in docs/sdd/TESTING.md. Done 2026-12-24
 
-**Checkpoint**: all decisions are made. Phase 2 can start.
+**Checkpoint**: D1 to D8 are made. **Before T003:** the owner approves [architecture.md](architecture.md) with D9, D12 and the SQL of V11.
+
+- [x] T035 Compare the approaches for D9, write the final architecture and correct these documents. Done 2026-12-27, waiting for approval
+- [ ] T036 Check the visitor's address on a Vercel preview, before any code (D11). Needs approval
 
 ## Phase 2: Foundation (pack T02, T03)
 
-- [ ] T003 [P] Failing token tests: session claim, expiry boundary, separate demo expiry in BT/service/JwtServiceTest.java (FR-010, FR-013)
+- [ ] T003 [P] Failing token tests: session claim, expiry boundary, idle limit, separate demo expiry, calculated next token in BT/service/JwtServiceTest.java (FR-010, FR-013)
 - [ ] T004 [P] Failing login, renewal and account-state tests in BT/AuthSessionIntegrationTest.java (FR-001, FR-002, FR-005)
 - [ ] T005 [P] Tests that a disabled user and a changed role apply to an existing token in BT/AuthAndUserIntegrationTest.java. These should pass today (FR-005)
 - [ ] T006 Add the off-by-default switch and lifetimes in BE/config, application.yml, application-prod.yml and .env.example (FR-010, FR-013)
 - [ ] T007 Inject a Clock into BE/service/JwtService.java (FR-010)
 - [ ] T008 Add the V11 migration, entities and locking repositories per data-model.md (FR-002, FR-006)
-- [ ] T009 Failing rotation, replay and rollback tests on MySQL in BT/RefreshRotationConcurrencyTest.java (FR-006)
+- [ ] T009 Failing rotation, replay and rollback tests on MySQL 8.0 and 9.7 in BT/RefreshRotationConcurrencyTest.java: repeat inside and after 30 seconds, successor already used, after a sign-out, ten at once, and every foreign key refuses a wrong row (FR-006, D9)
 
 ## Phase 3: Sessions on the server (pack T04)
 
 - [ ] T010 [US1] Session service: issue, rotate, revoke, purge in BE/service (FR-001, FR-002, FR-006)
 - [ ] T011 [US2] Check session state in BE/config/JwtAuthenticationFilter.java, with the demo exception (FR-004, FR-007)
 - [ ] T012 [US1] Return 503 on database failure during authentication (FR-014). Already true for reading the user. Extend it to the session check
-- [ ] T013 [US1] Create the session in a writing transaction in BE/service/AuthService.java (FR-001)
+- [ ] T013 [US1] Create the session in its own short writing transaction, after the password check, in BE/service/AuthService.java (FR-001)
 
 ## Phase 4: HTTP contract (pack T05)
 
 - [ ] T014 [US2] Failing two-client logout and password tests in BT/AuthSessionIntegrationTest.java (FR-004, FR-005, FR-011)
 - [ ] T015 [US1] Add /csrf, /session and /refresh in BE/controller/AuthController.java (FR-002, FR-015)
 - [ ] T016 [US2] Add /logout (FR-004)
-- [ ] T017 [US2] Revoke sessions in AuthService.changePassword and UserService.resetPassword (FR-005, FR-011)
+- [ ] T017 [US2] Revoke sessions in AuthService.changePassword, UserService.resetPassword and when an account is disabled (FR-005, FR-011)
 - [ ] T018 [US2] Permit /csrf, /session, /refresh and /logout before the write rule in BE/config/SecurityConfig.java (FR-004)
 - [ ] T019 [US2] CSRF and strict origin checks on /session, /refresh and /logout, and a new CSRF token after sign-in and logout, in BE/config/SecurityConfig.java (FR-008, D6)
 - [ ] T020 [US3] Prove in BT/DemoAccountIntegrationTest.java that /demo never sets, reads or clears a cookie. The browser logs a regular user out before starting the demo, which is tested with T023 (FR-007, D6)
@@ -49,9 +52,9 @@ Paths: `BE` is `backend/src/main/java/com/inventory`, `BT` is `backend/src/test/
 - [ ] T022 [US1] Add session calls to FE/api/authApi.ts
 - [ ] T023 [US1] Start-up renewal and in-memory token in FE/context/AuthContext.tsx, removing legacy keys (FR-001, FR-002)
 - [ ] T024 [US1] Cross-tab coordination, sign-out broadcast and same-person check (FR-006, FR-012)
-- [ ] T025 [US1] One shared renewal in FE/api/axiosClient.ts. Repeat reads, and orders only under the four D8 conditions (FR-003, FR-006)
+- [ ] T025 [US1] One shared renewal in FE/api/axiosClient.ts. Renew before sending when less than 30 seconds are left, and never by a timer (D10). A renewal is not a new session, so running requests and the kept order stay. Repeat reads, and orders only under the four D8 conditions (FR-003, FR-006)
 - [ ] T026 [US2] Offline messages and pending logout (FR-009)
-- [ ] T027 [US1] Same-origin routing in frontend/vite.config.ts and frontend/vercel.json (D1)
+- [ ] T027 [US1] Same-origin routing in frontend/vite.config.ts and frontend/vercel.json (D1). **Before T021**, as its own pull request
 
 ## Phase 6: Checkout proof (pack T07)
 
@@ -61,9 +64,10 @@ Paths: `BE` is `backend/src/main/java/com/inventory`, `BT` is `backend/src/test/
 ## Phase 7: Verify and document (pack T08)
 
 - [ ] T030 Run all of quickstart.md and record AC01 to AC15 in docs/sdd/TESTING.md
-- [ ] T031 Rehearse rollback, including the JWT_SECRET change
+- [ ] T031 Rehearse both ways back on a restored backup: switch off, and the older version with a new JWT_SECRET
 - [ ] T032 Update README, docs/deployment.md and the Postman collection, and add the ADR to ARCHITECTURE_DECISIONS.md
+- [ ] T037 Switch on: backup, Railway variables, sign-in by the owner as employee and administrator, comparison. Needs its own approval
 
 ## Dependencies
 
-Phases run in order. T010 needs T008. T011 needs T007 and T010. T015 to T019 need T010. T033 comes before T019. T034 needs T015. T023 to T026 need T015 and T016. T028 needs T011.
+Phases run in order, except T027, which comes before T021. The pull requests 7.0 to 7.6 are in [architecture.md](architecture.md#18-milestones-and-pull-requests). T010 needs T008. T011 needs T007 and T010. T015 to T019 need T010. T033 comes before T019. T034 needs T015. T023 to T026 need T015 and T016. T028 needs T011.

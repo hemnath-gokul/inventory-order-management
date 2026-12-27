@@ -1,6 +1,6 @@
 # Research and decisions
 
-Checked on 2026-12-23 against commit `a137d0c` and the public live site (read-only requests).
+Checked on 2026-12-23 against commit `a137d0c` and the public live site (read-only requests). **Checked again on 2026-12-27** against `a5b3e83`. The complete design is in [architecture.md](architecture.md).
 
 ## Owner decisions
 
@@ -14,6 +14,11 @@ Checked on 2026-12-23 against commit `a137d0c` and the public live site (read-on
 | **D6** | Which requests need CSRF protection? | Every request that uses the login cookie: browser sign-in, renewal and logout. Origin is checked strictly as well. API clients keep a separate route that never uses cookies. | **Accepted** 2026-12-24. Replaces the earlier recommendation to leave sign-in out |
 | **D7** | Keep the cart if a new login is unavoidable? | Not in 001. It is in the [backlog](../../BACKLOG.md). Another user's cart must never be restored. | **Accepted** 2026-12-24 |
 | **D8** | What may be repeated automatically? | Only order creation, and only with the original key, the same content, the same user and the same session. | **Accepted** 2026-12-24 |
+| **D9** | What happens when the answer of a renewal is lost? | Recommended: the same new token again, for 30 seconds, under four conditions. The earlier proposal of 60 seconds with another new token was not approved. [Comparison](architecture.md#9-lost-renewal-answers-d9) | **Open** |
+| **D10** | When does the page renew? | Only when a person does something and less than 30 seconds are left. No timer and no polling. | **Approved in principle** 2026-12-27 |
+| **D11** | How is the visitor's address checked? | On a Vercel preview, before any code. No purchase and no test that disturbs the live server. | **Direction given** 2026-12-27, the exact steps are open |
+| **D12** | Is there an idle limit? | Recommended: 24 hours after the last renewal, in addition to the 7 days of D2. | **Open** |
+| **V11** | Which tables? | Two new ones, see [data-model.md](data-model.md). | **Approved in principle for the specification** 2026-12-27. The final SQL is open |
 
 The owner also confirmed these requirements on 2026-12-23: no order retry under a different user (FR-012), demo restrictions stay (FR-007), a database outage does not clear the login (FR-014), a request that cannot be verified is never allowed (FR-014), and old and new versions work together during a rollout (FR-015).
 
@@ -31,7 +36,7 @@ Today browsers and API clients share `POST /api/auth/login`. One route cannot bo
 **What Spring Security provides**
 
 - `CookieCsrfTokenRepository`, because the app keeps no server-side HTTP session. The cookie uses the `__Host-` prefix, so a neighbouring subdomain cannot plant one.
-- `XorCsrfTokenRequestAttributeHandler`, the default in Spring Security 6, which changes the visible token on every response.
+- `XorCsrfTokenRequestAttributeHandler`, the default, which changes the visible token on every response. The project uses Spring Security 7.2, whose ready setting for web apps (`csrf.spa()`) expects a cookie that scripts can read. Here the page gets the token from `/csrf`, so the parts are set one by one.
 - The CSRF filter covers the three cookie routes only. All other writes need a bearer header, which a browser never adds by itself.
 - Sign-in runs in our own controller, so Spring does not replace the CSRF token automatically. The code must do it after sign-in and logout.
 
@@ -77,10 +82,22 @@ Do not relax origin controls to make tests pass.
 
 - **Lookup cost.** `JwtAuthenticationFilter` already reads the user on every request. The session check adds to that read. It does not introduce the first one. Measure it.
 - **Route order.** `SecurityConfig` refuses writes from anonymous and demo users. `/refresh` and `/logout` must be permitted before that rule, or an expired user gets 401 and a demo user 403.
-- **Transactions.** `AuthService.login` is `readOnly = true`. Creating a session needs a writing transaction.
+- **Transactions.** `AuthService.login` has no transaction on purpose, so that many failed sign-ins cannot use up the connections. The session gets its own short writing transaction after the password check. *(Corrected on 2026-12-27.)*
+- **Bell.** It asks when the page changes, not by the clock. So an idle tab never renews. *(New on 2026-12-27.)*
+- **A new token is a new session today.** `axiosClient.ts` stops running requests and removes the kept order whenever the token changes. A renewal needs its own function. *(New.)*
+- **Foreign keys on MySQL 9.7.** See the note about the index in [data-model.md](data-model.md#indexes-and-constraints). Tests must run on 9.7 too. *(New.)*
 - **Time.** V8 stores UTC epoch seconds to avoid time zone surprises. Follow it.
 - **Switch.** Add an opt-in setting that is off by default, like `DEMO_ENABLED`.
 - **Rollback.** The current verifier accepts any correctly signed token, including one whose session was revoked. Rolling back must therefore also change `JWT_SECRET`, which signs everybody out.
 - **Tab coordination.** Use Web Locks or an equivalent tested mechanism. Without coordination, require sign-in after conflicting rotation. Never pass refresh secrets through JavaScript.
 
-References: [OWASP CSRF guidance](https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html) and [RFC 9700 section 4.14](https://www.rfc-editor.org/rfc/rfc9700.html#section-4.14) for rotation principles. StockLedger uses its own login flow.
+## Corrections on 2026-12-27
+
+| Before | Now | Why |
+|---|---|---|
+| `SameSite=Lax` | `SameSite=Strict` | RFC 10017 recommends it, and only our own page uses these routes |
+| `__Host-` | `__Host-Http-` | The same source. Older browsers apply the rules of `__Host-` |
+| Reuse always ends the session | With the exception of D9, if approved | A reload at the wrong moment would sign an honest person out |
+| Proxy (T027) after the web app | Before it | The cookie works only with one address, so the web app could not be tested on a preview |
+
+References: [RFC 10017](https://www.rfc-editor.org/rfc/rfc10017.html) for browser apps, [OWASP CSRF guidance](https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html) and [RFC 9700 section 4.14](https://www.rfc-editor.org/rfc/rfc9700.html#section-4.14) for rotation principles. StockLedger uses its own login flow.
