@@ -18,20 +18,20 @@ Paths: `BE` is `backend/src/main/java/com/inventory`, `BT` is `backend/src/test/
 
 ## Phase 2: Foundation (pack T02, T03)
 
-- [ ] T003 [P] Failing token tests: session claim, expiry boundary, idle limit, separate demo expiry, calculated next token in BT/service/JwtServiceTest.java (FR-010, FR-013)
-- [ ] T004 [P] Failing tests of the session service: sign-in, renewal and account state in BT/AuthSessionIntegrationTest.java. The tests of the routes come with T014 and T015, because every pull request must be green (FR-001, FR-002, FR-005)
+- [x] T003 [P] Failing token tests: session claim, expiry boundary, idle limit, separate demo expiry, calculated next token in BT/service/JwtServiceTest.java (FR-010, FR-013)
+- [x] T004 [P] Failing tests of the session service: sign-in, renewal and account state in BT/AuthSessionIntegrationTest.java. The tests of the routes come with T014 and T015, because every pull request must be green (FR-001, FR-002, FR-005)
 - [ ] T005 [P] Tests that a disabled user and a changed role apply to an existing token in BT/AuthAndUserIntegrationTest.java. These should pass today (FR-005)
-- [ ] T006 Add the off-by-default switch, the lifetimes and `REFRESH_RECOVERY_SECONDS` (10, allowed 0 to 30, 0 is strict) in BE/config, application.yml, application-prod.yml and .env.example (FR-010, FR-013, D9)
-- [ ] T007 Inject a Clock into BE/service/JwtService.java (FR-010)
-- [ ] T008 Add the V11 migration, entities and locking repositories per data-model.md (FR-002, FR-006)
-- [ ] T009 Failing rotation, replay and rollback tests on MySQL 8.0 and 9.7 in BT/RefreshRotationConcurrencyTest.java: repeat after 9 and 10 seconds, successor already used, no second chance after a sign-out, a password change, a reset or a disabled account, a repeat moves no time, setting 0 is strict, no token in the log, ten at once, and every foreign key refuses a wrong row (FR-006, D9)
+- [x] T006 Add the off-by-default switch, the lifetimes and `REFRESH_RECOVERY_SECONDS` (10, allowed 0 to 30, 0 is strict) in BE/config, application.yml, application-prod.yml and .env.example (FR-010, FR-013, D9)
+- [x] T007 Inject a Clock into BE/service/JwtService.java (FR-010)
+- [x] T008 Add the V11 migration, entities and locking repositories per data-model.md (FR-002, FR-006)
+- [x] T009 Failing rotation, replay and rollback tests on MySQL 8.0 and 9.7 in BT/RefreshRotationConcurrencyTest.java: repeat after 9 and 10 seconds, successor already used, no second chance after a sign-out, a password change, a reset or a disabled account, a repeat moves no time, setting 0 is strict, no token in the log, ten at once, and every foreign key refuses a wrong row (FR-006, D9)
 
 ## Phase 3: Sessions on the server (pack T04)
 
-- [ ] T010 [US1] Session service: issue, rotate, revoke, purge in BE/service (FR-001, FR-002, FR-006)
+- [x] T010 [US1] Session service: issue, rotate, revoke, purge in BE/service (FR-001, FR-002, FR-006)
 - [ ] T011 [US2] Check session state in BE/config/JwtAuthenticationFilter.java, with the demo exception (FR-004, FR-007)
 - [ ] T012 [US1] Return 503 on database failure during authentication (FR-014). Already true for reading the user. Extend it to the session check
-- [ ] T013 [US1] Create the session in its own short writing transaction, after the password check, in BE/service/AuthService.java (FR-001)
+- [x] T013 [US1] Create the session in its own short writing transaction, after the password check, in BE/service/AuthService.java (FR-001)
 
 ## Phase 4: HTTP contract (pack T05)
 
