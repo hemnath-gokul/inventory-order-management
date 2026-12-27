@@ -55,6 +55,25 @@ describe('SearchSelect', () => {
     expect(field).toHaveValue(`Shop ${number}`);
   });
 
+  it.each([
+    ['nothing chosen', { emptyLabel: 'All shops' }],
+    ['an entry of the first page', { start: '3', emptyLabel: 'All shops' }],
+    ['an entry beyond it', { start: '900', emptyLabel: 'All shops' }],
+    ['a required field', { start: '3' }],
+  ])('keeps what is typed while the list arrives, with %s', async (_name, props) => {
+    const { user, field } = renderField(props);
+    await user.click(field);
+    await screen.findByRole('option', { name: 'Shop 0003' });
+    await user.clear(field);
+    for (const [index, key] of [...'0101'].entries()) {
+      await user.keyboard(key);
+      expect(field).toHaveValue('0101'.slice(0, index + 1));
+    }
+    await user.click(await screen.findByRole('option', { name: 'Shop 0101' }));
+    expect(list.mock.calls.map(([params]) => params.search)).toEqual([undefined, '0101']);
+    expect(field).toHaveValue('Shop 0101');
+  });
+
   it('asks for nothing before it is opened, and once for a whole word', async () => {
     const { user, field } = renderField();
     expect(list).not.toHaveBeenCalled();
