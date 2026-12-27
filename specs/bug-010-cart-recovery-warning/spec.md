@@ -1,6 +1,6 @@
 # Bug fix: a changed cart after a lost answer becomes a second order without a warning
 
-**ID:** BUG-010, from question B1 of [BUG-007](../bug-007-order-replay/spec.md#question-for-the-owner). **Created:** 2026-12-26, against `a5a250d`. **Approved:** 2026-12-26, up to a draft pull request. **Status:** built and tested on a computer, not merged, not live. Work list: [tasks.md](tasks.md).
+**ID:** BUG-010, from question B1 of [BUG-007](../bug-007-order-replay/spec.md#question-for-the-owner). **Created:** 2026-12-26, against `a5a250d`. **Approved:** 2026-12-26, up to a draft pull request. **Status:** live since 2026-12-27. On the live site only the demo was used, which cannot create orders, so the warning itself was not seen there. Work list: [tasks.md](tasks.md).
 
 ## Problem
 

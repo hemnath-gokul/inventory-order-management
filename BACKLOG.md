@@ -169,12 +169,12 @@ when somebody turns the page.
 
 AC: every list that is shown in pages has a last, unique sort rule.
 
-### BUG-010: A changed cart after a lost answer becomes a second order without a warning — In progress
+### BUG-010: A changed cart after a lost answer becomes a second order without a warning — Done
 
 Question B1 of BUG-007. The server saved the order, the answer got lost, and the person changes the cart or reloads the page. The
 next Place Order was a second order, and nobody said so.
 
-Built and tested on 2026-12-26, not merged and not live. Only the web app changes. The rules, the limits and the tests are in the
+Live since 2026-12-27. Only the web app changed. The rules, the limits and the tests are in the
 [specification](specs/bug-010-cart-recovery-warning/spec.md).
 
 - [x] The page says that the last order may have been saved, and links to Orders.
@@ -182,7 +182,19 @@ Built and tested on 2026-12-26, not merged and not live. Only the web app change
 - [x] A changed cart is sent only after a confirmation.
 - [x] Nothing is kept after a sign-out, and nothing is shown to another user.
 - [x] When the repeat finds out that the session has expired, the message says that the order may have been saved.
-- [ ] Merged. Needs approval, and publishes the web app at once.
+- [x] Merged and published.
+
+### DATA-001: MySQL 9.7 does not check the creator of an order without a key — Not started
+
+Found on 2026-12-27 while testing the tables of Feature 001. On MySQL 9.7.4 a foreign key is not checked when its only index also has a
+column that is empty in the new row. `orders.created_by` has only the index `(created_by, idempotency_key)`, so an order without a key
+could be saved with an unknown user. MySQL 8.0 refuses it.
+
+**No wrong data today:** in a restored copy of the live database, no order has an unknown user. The server always
+takes the user from the sign-in, the application cannot delete users, and deleting one by hand is still refused. No other foreign key of
+the database is affected.
+
+AC: an additional index on `created_by` alone, in its own migration, and a test on MySQL 9.7. A change of the database, so it needs approval.
 
 ### OPS-001: Railway shows every line of the log as "info" — Not started
 

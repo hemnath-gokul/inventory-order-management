@@ -30,6 +30,11 @@ Planning decisions and their status. When a decision is built, add it to [ARCHIT
 | D6 | CSRF token and strict origin check on browser sign-in, renewal and logout. A separate cookie-free route for API clients | Accepted 2026-12-24. Supersedes the draft that left sign-in out |
 | D7 | Cart saving is not part of 001. Never restore another user's cart | Accepted 2026-12-24, in the backlog |
 | D8 | Repeat only orders, with the original key, identical content, same user and same session | Accepted 2026-12-24 |
+| D9 | A lost renewal answer: the same new token again, 30 seconds, four conditions | **Open**, recommended 2026-12-27. The 60-second proposal was not approved |
+| D10 | Renew only when a person needs it, no timer | Approved in principle 2026-12-27 |
+| D11 | Check the visitor's address on a preview, without purchases or disturbing tests | Direction given 2026-12-27, exact steps open |
+| D12 | Idle limit of 24 hours, in addition to 7 days | **Open**, recommended 2026-12-27 |
+| V11 | Two new tables for sessions | Approved in principle for the specification 2026-12-27. Final SQL open |
 
 The reasoning is in [research.md](../../specs/001-refresh-tokens/research.md).
 

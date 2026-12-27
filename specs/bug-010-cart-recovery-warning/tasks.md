@@ -10,4 +10,4 @@
 - [x] T006 Backlog, progress, roadmap, ADR-002
 - [x] T007 Draft pull request
 - [x] T008 Final review against the released server: keyboard, expired session, stored data, a customer who is switched off, three browsers. One correction, the message after an expired session
-- [ ] T009 Merge. **Needs approval.** A merge publishes the web app at once
+- [x] T009 Merged on 2026-12-27 as `a5b3e83`, [pull request 51](https://github.com/hemnath-gokul/inventory-order-management/pull/51), approved by the owner. Live on Vercel since then

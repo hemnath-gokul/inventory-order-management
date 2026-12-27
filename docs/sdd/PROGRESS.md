@@ -7,8 +7,9 @@
 **BUG-008, profit without the collected tax:** live since 2026-12-25, web app and server. See [BUG-008 live](#2026-12-25-bug-008-live).
 **DEPS-003, Spring Boot 4.2.1:** live since 2026-12-26. See [Spring Boot 4.2.1 live](#2026-12-26-spring-boot-421-live) and the [specification](../../specs/deps-003-spring-boot-4/spec.md).
 **BUG-007, a repeated order gets a wrong refusal:** live since 2026-12-26. See [BUG-007 live](#2026-12-27-bug-007-live) and the [specification](../../specs/bug-007-order-replay/spec.md).
-**Feature 001:** specification approved, no feature code written. It starts at task T003, see [tasks.md](../../specs/001-refresh-tokens/tasks.md).
-**Baseline:** 453 backend tests and 276 frontend tests on `a5a250d`. See [TESTING.md](TESTING.md).
+**BUG-010, warning after a lost answer:** live since 2026-12-27, web app only. See the [specification](../../specs/bug-010-cart-recovery-warning/spec.md).
+**Feature 001, Phase 7:** the [final architecture](../../specs/001-refresh-tokens/architecture.md) waits for approval, no feature code written. After it: T036, then T003, see [tasks.md](../../specs/001-refresh-tokens/tasks.md).
+**Baseline:** 453 backend tests and 295 frontend tests on `a5b3e83`. See [TESTING.md](TESTING.md).
 **Next:** see the order of work in the [roadmap](ROADMAP.md).
 
 Append after each session: date, branch, HEAD, completed IDs, changed files, checks and evidence, blockers, next task. Never store token samples. Finished sprints are summarized in [DEVELOPMENT_PROGRESS.md](../../DEVELOPMENT_PROGRESS.md).
@@ -348,3 +349,12 @@ The deployment work is complete. These operational tasks are deferred. They need
 - **BUG-010:** final review against the released version. One correction: when a repeat finds out that the session has expired, the message says that the order may have been saved. 295 frontend tests, and Chromium, Firefox and WebKit. Still a draft pull request, not merged.
 - **Phase 7:** a proposal is with the owner. Nothing is built.
 - **Next:** the owner reviews the draft pull request, and decides about Phase 7.
+
+## 2026-12-27: BUG-010 live, architecture of Phase 7
+
+- **Merged, approved by the owner:** [pull request 51](https://github.com/hemnath-gokul/inventory-order-management/pull/51) as `a5b3e83`, the same files as the reviewed commit `a8d8abd`. Vercel published it, both builds are ready. Railway did not deploy: the server still runs `a5a250d`.
+- **CI on `a5b3e83`:** green. 453 backend and 295 frontend tests, coverage gate met, npm audit without a finding.
+- **Live check, only reading:** the demo opens every checked page, no message in the console, the new text is in the published file, and a sign-out empties the tab. The demo cannot open New Order, so the warning itself was not seen live.
+- **Feature 001:** branch `docs/001-final-architecture`, only documents. [Final architecture](../../specs/001-refresh-tokens/architecture.md), comparison for D9, SQL of V11, corrected task list. The SQL was tested on throwaway MySQL 9.7.4 and 8.0.46. No code, no migration, no setting changed.
+- **New in the backlog:** DATA-001, a foreign key that MySQL 9.7 does not check. No wrong data.
+- **Next:** the owner decides D9, D12, V11 and the test for D11. Then T036.
