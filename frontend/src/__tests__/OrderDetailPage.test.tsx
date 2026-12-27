@@ -210,7 +210,7 @@ describe('OrderDetailPage', () => {
 
     expect(await screen.findByText('Order not found with id 42')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Back to Orders' })).toHaveAttribute('href', '/orders');
-    expect(screen.getByRole('button', { name: 'Try Again' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument();
   });
 
   it('does not request an order when the route id is invalid', async () => {

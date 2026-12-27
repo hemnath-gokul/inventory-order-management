@@ -1,12 +1,13 @@
 import axios, { type InternalAxiosRequestConfig } from 'axios';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../App';
 import { axiosClient, getInMemoryToken, setInMemoryToken } from '../api/axiosClient';
 import { markServerUnreachable } from '../api/serverStatus';
 import { AuthProvider } from '../context/AuthContext';
 import { useAuth } from '../hooks/useAuth';
+import { loadAllPages } from '../test/loadAllPages';
 
 /** The whole application with a pretend server. Only the network is replaced. */
 const users = {
@@ -54,6 +55,8 @@ async function fillCart(user: ReturnType<typeof userEvent.setup>) {
   await user.click(await screen.findByRole('button', { name: 'Add' }));
   return screen.findByRole('button', { name: 'Place Order' });
 }
+
+beforeAll(loadAllPages, 60_000);
 
 describe('changing the user while the server is waking', () => {
   beforeEach(() => {

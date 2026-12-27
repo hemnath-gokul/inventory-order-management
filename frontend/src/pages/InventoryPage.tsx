@@ -444,7 +444,7 @@ export function InventoryPage() {
         >
           <DialogContent>
             {receiveTarget ? (
-              <Box sx={{ mb: 2, p: 1.5, bgcolor: '#F8FAFC', borderRadius: 1, border: '1px solid #E2E8F0' }}>
+              <Box sx={{ mb: 2, p: 1.5, bgcolor: 'surface.sunk', borderRadius: 1, border: '1px solid', borderColor: 'divider' }}>
                 <Typography variant="subtitle2" fontWeight={700}>
                   {receiveTarget.name}
                 </Typography>
@@ -499,7 +499,7 @@ export function InventoryPage() {
         >
           <DialogContent>
             {adjustTarget ? (
-              <Box sx={{ mb: 2, p: 1.5, bgcolor: '#F8FAFC', borderRadius: 1, border: '1px solid #E2E8F0' }}>
+              <Box sx={{ mb: 2, p: 1.5, bgcolor: 'surface.sunk', borderRadius: 1, border: '1px solid', borderColor: 'divider' }}>
                 <Typography variant="subtitle2" fontWeight={700}>
                   {adjustTarget.name}
                 </Typography>

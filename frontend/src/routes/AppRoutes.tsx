@@ -1,23 +1,26 @@
+import { lazy } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { AppLayout } from '../layouts/AppLayout';
-import { CategoriesPage } from '../pages/CategoriesPage';
-import { CustomersPage } from '../pages/CustomersPage';
-import { DashboardPage } from '../pages/DashboardPage';
-import { InventoryPage } from '../pages/InventoryPage';
 import { LoginPage } from '../pages/LoginPage';
-import { NewOrderPage } from '../pages/NewOrderPage';
-import { OrderDetailPage } from '../pages/OrderDetailPage';
-import { OrdersPage } from '../pages/OrdersPage';
-import { NewPurchaseOrderPage } from '../pages/NewPurchaseOrderPage';
-import { ProductsPage } from '../pages/ProductsPage';
-import { PurchaseOrderDetailPage } from '../pages/PurchaseOrderDetailPage';
-import { PurchaseOrdersPage } from '../pages/PurchaseOrdersPage';
-import { ReorderSuggestionsPage } from '../pages/ReorderSuggestionsPage';
-import { ReportsPage } from '../pages/ReportsPage';
-import { SuppliersPage } from '../pages/SuppliersPage';
-import { UsersPage } from '../pages/UsersPage';
 import { ProtectedRoute } from './ProtectedRoute';
 import { RoleRoute } from './RoleRoute';
+
+// A page is loaded when it is opened, so that the sign-in page is small.
+const CategoriesPage = lazy(() => import('../pages/CategoriesPage').then((m) => ({ default: m.CategoriesPage })));
+const CustomersPage = lazy(() => import('../pages/CustomersPage').then((m) => ({ default: m.CustomersPage })));
+const DashboardPage = lazy(() => import('../pages/DashboardPage').then((m) => ({ default: m.DashboardPage })));
+const InventoryPage = lazy(() => import('../pages/InventoryPage').then((m) => ({ default: m.InventoryPage })));
+const NewOrderPage = lazy(() => import('../pages/NewOrderPage').then((m) => ({ default: m.NewOrderPage })));
+const OrderDetailPage = lazy(() => import('../pages/OrderDetailPage').then((m) => ({ default: m.OrderDetailPage })));
+const OrdersPage = lazy(() => import('../pages/OrdersPage').then((m) => ({ default: m.OrdersPage })));
+const NewPurchaseOrderPage = lazy(() => import('../pages/NewPurchaseOrderPage').then((m) => ({ default: m.NewPurchaseOrderPage })));
+const ProductsPage = lazy(() => import('../pages/ProductsPage').then((m) => ({ default: m.ProductsPage })));
+const PurchaseOrderDetailPage = lazy(() => import('../pages/PurchaseOrderDetailPage').then((m) => ({ default: m.PurchaseOrderDetailPage })));
+const PurchaseOrdersPage = lazy(() => import('../pages/PurchaseOrdersPage').then((m) => ({ default: m.PurchaseOrdersPage })));
+const ReorderSuggestionsPage = lazy(() => import('../pages/ReorderSuggestionsPage').then((m) => ({ default: m.ReorderSuggestionsPage })));
+const ReportsPage = lazy(() => import('../pages/ReportsPage').then((m) => ({ default: m.ReportsPage })));
+const SuppliersPage = lazy(() => import('../pages/SuppliersPage').then((m) => ({ default: m.SuppliersPage })));
+const UsersPage = lazy(() => import('../pages/UsersPage').then((m) => ({ default: m.UsersPage })));
 
 export function AppRoutes() {
   return (

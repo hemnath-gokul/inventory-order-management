@@ -9,7 +9,7 @@ import type { PurchaseOrderStatus, PurchaseOrderSummaryResponse } from '../api/t
 import { DataTable, type DataTableColumn } from '../components/DataTable';
 import { PageHeader } from '../components/PageHeader';
 import { SearchSelect } from '../components/SearchSelect';
-import { PurchaseOrderStatusChip } from '../components/PurchaseOrderStatusChip';
+import { StatusLabel } from '../components/StatusLabel';
 import { useDebounce } from '../hooks/useDebounce';
 import { usePermissions } from '../hooks/usePermissions';
 import { extractErrorMessage } from '../utils/errorUtils';
@@ -90,7 +90,7 @@ export function PurchaseOrdersPage() {
       id: 'status',
       label: 'Status',
       sortField: 'status',
-      render: (po) => <PurchaseOrderStatusChip status={po.status} />,
+      render: (po) => <StatusLabel status={po.status} />,
     },
     {
       id: 'expectedDate',

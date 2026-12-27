@@ -2,6 +2,7 @@ import axios, { AxiosError, type InternalAxiosRequestConfig } from 'axios';
 import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { loadAllPages } from '../test/loadAllPages';
 
 /**
  * The whole app on one address with the API, against a small pretend server that keeps the rules of the real one:
@@ -117,7 +118,10 @@ const pass = (ms: number) => vi.setSystemTime(Date.now() + ms);
 
 describe('a browser with a cookie session', () => {
   // The first load of the whole app is slow on a busy machine. It is not part of what is tested.
-  beforeAll(() => import('../App'), 60_000);
+  beforeAll(async () => {
+    await import('../App');
+    await loadAllPages();
+  }, 60_000);
 
   beforeEach(() => {
     vi.stubEnv('VITE_API_BASE_URL', '');

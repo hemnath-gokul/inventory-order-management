@@ -413,7 +413,7 @@ export function NewOrderPage() {
                               display: 'flex',
                               flexDirection: 'column',
                               justifyContent: 'space-between',
-                              bgcolor: outOfStock ? '#F8FAFC' : 'background.paper',
+                              bgcolor: outOfStock ? 'surface.sunk' : 'background.paper',
                             }}
                           >
                             <Box>
@@ -568,7 +568,7 @@ export function NewOrderPage() {
                         borderRadius: 1.5,
                         border: '1px solid',
                         borderColor: 'divider',
-                        bgcolor: '#F8FAFC',
+                        bgcolor: 'surface.sunk',
                       }}
                     >
                       <Stack direction="row" justifyContent="space-between" alignItems="flex-start" spacing={1}>

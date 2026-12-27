@@ -7,7 +7,7 @@ import { Link as RouterLink, useNavigate } from 'react-router-dom';
 import { ordersApi } from '../api/ordersApi';
 import type { OrderStatus, OrderSummaryResponse } from '../api/types';
 import { DataTable, type DataTableColumn } from '../components/DataTable';
-import { OrderStatusChip } from '../components/OrderStatusChip';
+import { StatusLabel } from '../components/StatusLabel';
 import { PageHeader } from '../components/PageHeader';
 import { SearchSelect } from '../components/SearchSelect';
 import { usePermissions } from '../hooks/usePermissions';
@@ -88,7 +88,7 @@ export function OrdersPage() {
       id: 'status',
       label: 'Status',
       sortField: 'status',
-      render: (o) => <OrderStatusChip status={o.status} />,
+      render: (o) => <StatusLabel status={o.status} />,
     },
     {
       id: 'total',

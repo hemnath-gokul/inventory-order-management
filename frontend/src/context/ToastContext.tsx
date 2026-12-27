@@ -33,16 +33,17 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       {children}
       <Snackbar
         open={toast.open}
-        autoHideDuration={4500}
+        autoHideDuration={9000}
         onClose={handleClose}
-        anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+        anchorOrigin={{ vertical: 'bottom', horizontal: 'left' }}
+        sx={{ ml: { lg: '232px' }, mb: { xs: 8, md: 0 } }}
       >
         <Alert
           onClose={handleClose}
           severity={toast.severity}
-          variant="filled"
+          variant="standard"
           aria-live="polite"
-          sx={{ width: '100%', boxShadow: '0 8px 24px rgba(15, 23, 42, 0.14)' }}
+          sx={{ width: '100%', boxShadow: 'shadow.menu' }}
         >
           {toast.message}
         </Alert>

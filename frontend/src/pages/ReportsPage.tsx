@@ -319,7 +319,7 @@ export function ReportsPage() {
             <EmptyState title="No completed sales in range" description="Adjust your date window and try again." />
           ) : (
             <>
-              <Box sx={{ p: 2, borderBottom: '1px solid', borderColor: 'divider', bgcolor: '#F8FAFC' }}>
+              <Box sx={{ p: 2, borderBottom: '1px solid', borderColor: 'divider', bgcolor: 'surface.sunk' }}>
                 <Stack direction="row" spacing={1.5} flexWrap="wrap" useFlexGap>
                   <Chip label={`Orders: ${formatInteger(salesTotals.orders)}`} variant="outlined" />
                   <Chip label={`Revenue: ${formatCurrency(salesTotals.revenue)}`} color="primary" variant="outlined" />

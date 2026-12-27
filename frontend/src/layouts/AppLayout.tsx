@@ -32,6 +32,7 @@ import WarehouseOutlinedIcon from '@mui/icons-material/WarehouseOutlined';
 import { Link as RouterLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import type { RoleName } from '../api/types';
 import { NotificationsBell } from '../components/NotificationsBell';
+import { PageFrame } from '../components/PageFrame';
 import { ServerStatusNotice } from '../components/ServerStatusNotice';
 import { useAuth } from '../hooks/useAuth';
 import { formatRoleLabel } from '../utils/formatters';
@@ -147,7 +148,7 @@ export function AppLayout() {
                 borderRadius: 1.5,
                 mb: 0.5,
                 '&.Mui-selected': {
-                  bgcolor: 'rgba(15, 76, 129, 0.09)',
+                  bgcolor: 'accent.wash',
                   color: 'primary.main',
                   '& .MuiListItemIcon-root': { color: 'primary.main' },
                 },
@@ -244,7 +245,7 @@ export function AppLayout() {
             '& .MuiDrawer-paper': {
               boxSizing: 'border-box',
               width: DRAWER_WIDTH,
-              borderRight: '1px solid #E2E8F0',
+              borderRight: '1px solid',
               borderTop: 'none',
               borderBottom: 'none',
               borderLeft: 'none',
@@ -270,7 +271,9 @@ export function AppLayout() {
           </Alert>
         ) : null}
         <ServerStatusNotice />
-        <Outlet />
+        <PageFrame>
+          <Outlet />
+        </PageFrame>
       </Box>
     </Box>
   );

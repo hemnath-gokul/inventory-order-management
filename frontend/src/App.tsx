@@ -25,7 +25,7 @@ onSessionEnd(() => {
 
 export function App() {
   return (
-    <ThemeProvider theme={theme}>
+    <ThemeProvider theme={theme} defaultMode="light">
       <CssBaseline />
       <QueryClientProvider client={queryClient}>
         <ToastProvider>

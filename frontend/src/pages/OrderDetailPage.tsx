@@ -24,7 +24,7 @@ import { ordersApi } from '../api/ordersApi';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { ErrorState } from '../components/ErrorState';
 import { LoadingState } from '../components/LoadingState';
-import { OrderStatusChip } from '../components/OrderStatusChip';
+import { StatusLabel } from '../components/StatusLabel';
 import { PageHeader } from '../components/PageHeader';
 import { usePermissions } from '../hooks/usePermissions';
 import { useToast } from '../hooks/useToast';
@@ -174,7 +174,7 @@ export function OrderDetailPage() {
               {order.orderNumber}
             </Typography>
             <Box sx={{ mt: 0.5 }}>
-              <OrderStatusChip status={order.status} />
+              <StatusLabel status={order.status} />
             </Box>
           </Box>
         </Stack>
@@ -240,7 +240,7 @@ export function OrderDetailPage() {
         <Grid2 container spacing={2} justifyContent="space-between" alignItems="flex-end">
           <Grid2 size={{ xs: 12, sm: 6 }}>
             {order.notes ? (
-              <Box sx={{ p: 1.5, bgcolor: '#F8FAFC', borderRadius: 1, border: '1px solid #E2E8F0' }}>
+              <Box sx={{ p: 1.5, bgcolor: 'surface.sunk', borderRadius: 1, border: '1px solid', borderColor: 'divider' }}>
                 <Typography variant="caption" color="text.secondary" fontWeight={600}>
                   Notes
                 </Typography>

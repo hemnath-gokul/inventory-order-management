@@ -35,7 +35,7 @@ export function ErrorState({
       </Typography>
       {onRetry ? (
         <Button variant="outlined" size="small" onClick={onRetry} sx={{ mt: 1 }}>
-          Try Again
+          Try again
         </Button>
       ) : null}
     </Box>

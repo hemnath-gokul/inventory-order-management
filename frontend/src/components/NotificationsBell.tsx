@@ -180,7 +180,7 @@ export function NotificationsBell() {
                     sx={{
                       px: 2,
                       py: 1.5,
-                      bgcolor: item.read ? 'transparent' : 'rgba(15, 76, 129, 0.04)',
+                      bgcolor: item.read ? 'transparent' : 'accent.wash',
                     }}
                   >
                     <WarningAmberOutlinedIcon

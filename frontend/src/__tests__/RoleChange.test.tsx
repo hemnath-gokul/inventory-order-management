@@ -1,10 +1,11 @@
 import axios, { AxiosError, type InternalAxiosRequestConfig } from 'axios';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../App';
 import { axiosClient, setInMemoryToken } from '../api/axiosClient';
 import type { RoleName } from '../api/types';
+import { loadAllPages } from '../test/loadAllPages';
 
 /** The whole application with a pretend server that answers each role the way the real one does. */
 const account = (role: RoleName) => ({ id: 1, fullName: 'Asha Rao', email: 'asha@example.test', role });
@@ -37,6 +38,8 @@ function reply(config: InternalAxiosRequestConfig) {
 
 const profileChecks = () => send.mock.calls.filter(([config]) => config.url === '/api/auth/me').length;
 
+beforeAll(loadAllPages, 60_000);
+
 describe('an administrator becomes an employee while the app is open', () => {
   beforeEach(() => {
     role = 'ROLE_ADMIN';
@@ -59,6 +62,7 @@ describe('an administrator becomes an employee while the app is open', () => {
 
     role = 'ROLE_EMPLOYEE';
     await user.click(screen.getAllByRole('link', { name: 'Reports' })[0]);
+    await screen.findByRole('heading', { name: /Reports/ });
     await waitFor(() => expect(screen.queryByRole('tab', { name: 'Inventory Valuation' })).not.toBeInTheDocument());
 
     // The next answer never arrives, so an amount on the screen could only come from before.
