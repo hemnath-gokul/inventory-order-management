@@ -18,7 +18,7 @@ const loginSchema = z.object({
 type LoginFormValues = z.infer<typeof loginSchema>;
 
 export function LoginPage() {
-  const { isAuthenticated, login, loginAsDemo } = useAuth();
+  const { isAuthenticated, isLoading, login, loginAsDemo, notice } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -129,6 +129,12 @@ export function LoginPage() {
 
         <ServerStatusNotice />
 
+        {notice && !submitError ? (
+          <Alert severity="info" sx={{ mb: 2.5 }} role="status">
+            {notice}
+          </Alert>
+        ) : null}
+
         {submitError ? (
           <Alert severity="error" sx={{ mb: 2.5 }} aria-live="polite">
             {submitError}
@@ -163,7 +169,7 @@ export function LoginPage() {
               variant="contained"
               size="large"
               fullWidth
-              disabled={isSubmitting || demoLoading}
+              disabled={isSubmitting || demoLoading || isLoading}
               sx={{ mt: 0.5 }}
             >
               {isSubmitting ? 'Signing in…' : 'Sign In'}

@@ -17,6 +17,8 @@ export interface ApiErrorResponse {
   timestamp: string;
   status: number;
   message: string;
+  /** Only for errors that the app must tell apart, for example CSRF_TOKEN. */
+  code?: string;
   path: string;
   fieldErrors?: Record<string, string>;
 }

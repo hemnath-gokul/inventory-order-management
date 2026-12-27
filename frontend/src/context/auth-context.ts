@@ -10,6 +10,8 @@ export interface AuthContextValue {
   /** Signs in as the read-only demo account (no password needed). */
   loginAsDemo: () => Promise<void>;
   logout: () => void;
+  /** Why the last session ended. Shown on the sign-in page. */
+  notice?: string | null;
   hasRole: (roles: RoleName[]) => boolean;
 }
 

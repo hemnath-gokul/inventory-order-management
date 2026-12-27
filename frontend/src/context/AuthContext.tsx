@@ -1,6 +1,7 @@
 import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import { authApi } from '../api/authApi';
+import * as browserSession from '../api/browserSession';
 import {
   forgetLoadedData,
   registerForbiddenHandler,
@@ -10,15 +11,14 @@ import {
 } from '../api/axiosClient';
 import { isServerUnreachable } from '../api/serverStatus';
 import type { LoginRequest, LoginResponse, RoleName, UserResponse, UserSummary } from '../api/types';
+import { hasOpenOrder } from '../utils/openOrder';
 import { AuthContext, type AuthContextValue } from './auth-context';
 
 /**
- * Auth storage tradeoff:
- * We hold the JWT in module/React memory and mirror it to sessionStorage so that
- * page reloads within the same browser tab preserve the session while closing
- * the tab clears it (safer than localStorage). Unlike HttpOnly cookies, tokens in
- * sessionStorage remain accessible to JS if XSS occurs, so strict CSP/sanitization
- * and avoiding dangerouslySetInnerHTML are essential.
+ * Where the sign-in is kept:
+ * - With a cookie session (browserSession.ts) the access token is only in memory. A reload renews it.
+ * - Otherwise, and always for the demo, the token is also in sessionStorage, so a reload in the same tab keeps it.
+ *   Scripts can read it there, so avoid dangerouslySetInnerHTML.
  */
 const TOKEN_STORAGE_KEY = 'stockledger_access_token';
 const USER_STORAGE_KEY = 'stockledger_user';
@@ -40,13 +40,22 @@ function readStoredUser(): UserSummary | null {
   }
 }
 
+const ENDED = 'Your session has ended. Please sign in again.';
+const ORDER_UNCLEAR = ' Your last order may have been saved. Check the order list before you enter it again.';
+const SIGN_OUT_UNCONFIRMED =
+  'You are signed out here, but the server did not answer. Open this page again later to finish the sign-out, above all on a shared computer.';
+const NOT_RESTORED = 'The server did not answer. Reload the page to continue, or sign in again.';
+
 export function AuthProvider({ children }: { children: ReactNode }) {
+  const [restoring, setRestoring] = useState(() => browserSession.canRestore());
+  const [notice, setNotice] = useState<string | null>(null);
   const [token, setToken] = useState<string | null>(() => {
+    if (restoring) return null;
     const initial = readStoredToken();
     setInMemoryToken(initial);
     return initial;
   });
-  const [user, setUser] = useState<UserSummary | null>(() => readStoredUser());
+  const [user, setUser] = useState<UserSummary | null>(() => (restoring ? null : readStoredUser()));
   const [isLoading, setIsLoading] = useState<boolean>(() => Boolean(readStoredToken()));
 
   const [roleChanges, setRoleChanges] = useState(0);
@@ -79,8 +88,82 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  const startSession = useCallback(
+    (response: LoginResponse) => {
+      const inCookie = browserSession.hasCookieTokenOf(response);
+      if (inCookie) clearSession();
+      setInMemoryToken(response.accessToken);
+      setToken(response.accessToken);
+      setUser(response.user);
+      setNotice(null);
+      if (inCookie) return;
+      try {
+        sessionStorage.setItem(TOKEN_STORAGE_KEY, response.accessToken);
+        sessionStorage.setItem(USER_STORAGE_KEY, JSON.stringify(response.user));
+      } catch {
+        // Ignore storage errors.
+      }
+    },
+    [clearSession],
+  );
+
+  const restore = useCallback(async () => {
+    try {
+      const response = await browserSession.restore();
+      if (response) {
+        startSession(response);
+      } else {
+        setNotice(ENDED + (hasOpenOrder() ? ORDER_UNCLEAR : ''));
+        clearSession();
+        // Also needed when nothing was loaded yet, because the kept order survives a reload.
+        forgetLoadedData();
+      }
+    } catch {
+      setNotice(NOT_RESTORED);
+    } finally {
+      setRestoring(false);
+    }
+  }, [clearSession, startSession]);
+
+  useEffect(() => {
+    if (browserSession.canRestore()) {
+      void restore();
+    } else {
+      browserSession.finishSignOut().catch(() => setNotice(SIGN_OUT_UNCONFIRMED));
+    }
+  }, [restore]);
+
+  useEffect(() => {
+    let stopWaiting = () => {};
+    const unregister = browserSession.registerSessionHandlers({
+      onEnded: (reason) => {
+        if (reason === 'ended') setNotice(ENDED + (hasOpenOrder() ? ORDER_UNCLEAR : ''));
+        clearSession();
+      },
+      onChanged: () => {
+        clearSession();
+        setRestoring(true);
+        stopWaiting();
+        // A tab in the background asks the server only when somebody looks at it.
+        const resume = () => {
+          if (document.hidden) return;
+          stopWaiting();
+          void restore();
+        };
+        stopWaiting = () => document.removeEventListener('visibilitychange', resume);
+        document.addEventListener('visibilitychange', resume);
+        resume();
+      },
+    });
+    return () => {
+      stopWaiting();
+      unregister();
+    };
+  }, [clearSession, restore]);
+
   useEffect(() => {
     registerUnauthorizedHandler(() => {
+      if (browserSession.hasCookieSession()) setNotice(ENDED);
       clearSession();
     });
     return () => registerUnauthorizedHandler(null);
@@ -112,7 +195,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [role, saveProfile]);
 
   useEffect(() => {
-    if (!token) {
+    // The answer that brought a cookie session already has the current profile.
+    if (!token || browserSession.hasCookieSession()) {
       setIsLoading(false);
       return;
     }
@@ -142,28 +226,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, [token, clearSession, saveProfile]);
 
-  const startSession = useCallback((response: LoginResponse) => {
-    setInMemoryToken(response.accessToken);
-    setToken(response.accessToken);
-    setUser(response.user);
-    try {
-      sessionStorage.setItem(TOKEN_STORAGE_KEY, response.accessToken);
-      sessionStorage.setItem(USER_STORAGE_KEY, JSON.stringify(response.user));
-    } catch {
-      // Ignore storage errors.
-    }
-  }, []);
-
   const login = useCallback(
     async (credentials: LoginRequest) => {
-      startSession(await authApi.login(credentials));
+      startSession((await browserSession.signIn(credentials)) ?? (await authApi.login(credentials)));
     },
     [startSession],
   );
 
   const loginAsDemo = useCallback(async () => {
+    // The demo route knows nothing about the cookie, so an earlier session is ended first.
+    await browserSession.signOut();
     startSession(await authApi.demoLogin());
   }, [startSession]);
+
+  const logout = useCallback(() => {
+    const finished = browserSession.signOut();
+    setNotice(null);
+    clearSession();
+    finished.catch(() => setNotice(SIGN_OUT_UNCONFIRMED));
+  }, [clearSession]);
 
   const hasRole = useCallback(
     (roles: RoleName[]) => Boolean(user && roles.includes(user.role)),
@@ -175,13 +256,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       user,
       token,
       isAuthenticated: Boolean(token && user),
-      isLoading,
+      isLoading: isLoading || restoring,
       login,
       loginAsDemo,
-      logout: clearSession,
+      logout,
+      notice,
       hasRole,
     }),
-    [user, token, isLoading, login, loginAsDemo, clearSession, hasRole],
+    [user, token, isLoading, restoring, login, loginAsDemo, logout, notice, hasRole],
   );
 
   return (

@@ -54,6 +54,33 @@ export function onSessionEnd(listener: () => void): () => void {
   return () => sessionEndListeners.delete(listener);
 }
 
+/** A renewed token of the same person and the same session. Running requests and the kept order stay. */
+export function replaceInMemoryToken(token: string) {
+  inMemoryToken = token;
+}
+
+/** Set by browserSession.ts. Without a cookie session nothing is ever renewed. */
+interface SessionRenewer {
+  isActive: () => boolean;
+  isDue: () => boolean;
+  /** Fails when nothing may be sent: the session ended, or the server does not answer. */
+  renew: () => Promise<void>;
+}
+
+let renewer: SessionRenewer | null = null;
+
+export function registerSessionRenewer(next: SessionRenewer) {
+  renewer = next;
+}
+
+/** The server refused before it did anything, and only reads and orders may be repeated (D8). */
+export class NotSavedError extends Error {
+  constructor() {
+    super('This was not saved, because your sign-in had to be renewed. Please try again.');
+    this.name = 'NotSavedError';
+  }
+}
+
 export function getInMemoryToken(): string | null {
   return inMemoryToken;
 }
@@ -80,11 +107,31 @@ declare module 'axios' {
     isRepeat?: boolean;
     /** The session the request was made in. A repeat keeps it. */
     sessionId?: number;
+    /** Sign-in, renewal and sign-out themselves. They belong to no session and are never repeated here. */
+    isAuthCall?: boolean;
+    /** Set on the one repeat after a renewal. */
+    isRepeatAfterRenewal?: boolean;
   }
 }
 
 function isRead(config: InternalAxiosRequestConfig): boolean {
   return (config.method ?? 'get').toLowerCase() === 'get';
+}
+
+function isOrderWithKey(config: InternalAxiosRequestConfig): boolean {
+  return config.method?.toLowerCase() === 'post' && config.url === '/api/orders'
+    && Boolean(config.headers.get('Idempotency-Key'));
+}
+
+/** Only after a 401, which comes before the server does anything. Same person, same session, same content. */
+async function renewAndRepeat(config: InternalAxiosRequestConfig) {
+  if (config.headers.Authorization === `Bearer ${inMemoryToken}`) {
+    await waitInSession(renewer!.renew(), session.end.signal);
+  }
+  if (!isRead(config) && !isOrderWithKey(config)) {
+    throw new NotSavedError();
+  }
+  return axiosClient({ ...config, isRepeatAfterRenewal: true });
 }
 
 /** Waits for the server, but stops waiting as soon as the session ends. */
@@ -97,10 +144,17 @@ function waitInSession(serverAwake: Promise<void>, end: AbortSignal): Promise<vo
 }
 
 axiosClient.interceptors.request.use(async (config) => {
+  if (config.isAuthCall) {
+    await ensureServerAwake();
+    return config;
+  }
   config.sessionId ??= session.id;
   if (config.sessionId === session.id) {
     // A change waits for the server before it is sent, so it never has to be sent twice.
     await waitInSession(isRead(config) ? waitUntilServerAwake() : ensureServerAwake(), session.end.signal);
+    if (renewer?.isDue()) {
+      await waitInSession(renewer.renew(), session.end.signal);
+    }
   }
   // The token below belongs to whoever is signed in now, so this must be the last check before it is added.
   if (config.sessionId !== session.id) {
@@ -119,12 +173,20 @@ axiosClient.interceptors.request.use(async (config) => {
 axiosClient.interceptors.response.use(
   (response) => {
     markServerAnswered();
-    if (response.config.sessionId !== session.id) {
+    if (!response.config.isAuthCall && response.config.sessionId !== session.id) {
       throw new SessionEndedError(!isRead(response.config));
     }
     return response;
   },
   (error) => {
+    if (error.config?.isAuthCall) {
+      if (isServerUnreachable(error)) {
+        markServerUnreachable();
+      } else if (error.response) {
+        markServerAnswered();
+      }
+      return Promise.reject(error);
+    }
     if (error.config && error.config.sessionId !== session.id) {
       // A late answer to an earlier user must not be repeated, and must not sign out the current one.
       return Promise.reject(new SessionEndedError(!isRead(error.config)));
@@ -144,6 +206,9 @@ axiosClient.interceptors.response.use(
     const requestUrl = error.config?.url ?? '';
     const isLoginEndpoint = requestUrl.includes('/api/auth/login');
     if (error.response?.status === 401 && !isLoginEndpoint) {
+      if (renewer?.isActive() && !error.config.isRepeatAfterRenewal) {
+        return renewAndRepeat(error.config);
+      }
       unauthorizedHandler?.();
     }
     if (error.response?.status === 403) {
