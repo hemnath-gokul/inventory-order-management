@@ -364,7 +364,7 @@ The deployment work is complete. These operational tasks are deferred. They need
 - **Approved in principle by the owner:** approach C for D9, D10, D12, the two tables of V11, the address test of D11, protected cookies, one person for each browser. Only step 7.0 may start.
 - **D9 measured:** an honest token comes back after at most 5 seconds in everyday cases, 9.5 on a very slow network without saved files. Recommendation: 10 instead of 30 seconds.
 - **V11 tested:** rotation, window, ending and cleanup at the same time on throwaway MySQL 8.0.46 and 9.7.4. No wrong result and no deadlock.
-- **D11 done:** through plain forwarding the server sees Vercel, not the visitor. New decision D13, new task T038. The second device, a phone on mobile data, is still open.
+- **D11 done:** through plain forwarding the server sees Vercel, not the visitor. New decision D13, new task T038. Two devices on separate connections, a computer and an iPhone on mobile data, got two different codes, and the test cookie worked on both. The preview branch is removed.
 - **DATA-001 corrected:** MySQL 9.6 and later are affected. The additional index that the backlog proposed does **not** repair it. See the [specification](../../specs/data-001-order-creator-key/spec.md).
 - **Nothing changed:** no code, no migration, no setting, no release. The preview branch of the test is never merged.
 - **Next:** the owner decides the 10 seconds of D9, D13, and step 7.1.

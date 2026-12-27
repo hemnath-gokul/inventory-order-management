@@ -14,7 +14,7 @@ Paths: `BE` is `backend/src/main/java/com/inventory`, `BT` is `backend/src/test/
 **Checkpoint**: D1 to D8 are made. **Before T003:** the owner approves step 7.1, the 10 seconds of D9, and D13.
 
 - [x] T035 Compare the approaches for D9, write the final architecture and correct these documents. Done 2026-12-27. Window measured, tables and locks tested on MySQL 8.0 and 9.7
-- [x] T036 Check the visitor's address on a Vercel preview, before any code (D11). Done 2026-12-27. Plain forwarding hides the visitor, so T038 is new. The second device, a phone on mobile data, is still open.
+- [x] T036 Check the visitor's address on a Vercel preview, before any code (D11). Done 2026-12-27. Plain forwarding hides the visitor, so T038 is new. Two devices on separate connections, a computer and an iPhone on mobile data, got two different codes, and the test cookie worked on both.
 
 ## Phase 2: Foundation (pack T02, T03)
 

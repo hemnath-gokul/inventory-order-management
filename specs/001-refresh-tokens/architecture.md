@@ -600,8 +600,10 @@ The login limit counts for each address and e-mail. So the server must know the 
 | Address in the server log for a demo sign-in through Vercel | **Wrong:** an address of Vercel, and another one at the next request |
 | Invented address headers sent to Vercel | Replaced by Vercel. None came through |
 | `x-vercel-forwarded-for`, the header of Vercel for the visitor | Correct for the computer, and it reaches a server outside Vercel |
+| Two devices on separate connections: a computer, and an iPhone on mobile data | Vercel tells them apart: two different codes. The value of the phone was not compared with its real address |
+| A cookie with the prefix `__Host-Http-` | Works in Chromium on the computer and on the iPhone |
 | A secret header that Vercel adds | Arrives, and a value from outside is replaced |
-| `Set-Cookie`, and a cookie with the new prefix | Passes |
+| `Set-Cookie` from the server behind Vercel | Passes |
 | Login limit on an isolated server | Works for each address. **With an address that a visitor may choose, it does not work** |
 
 **What it would mean without a correction:** wrong passwords would be counted for changing addresses of Vercel. The limit would be weak, and a stranger could sometimes lock a known account.
